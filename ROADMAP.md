@@ -3,7 +3,7 @@
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Desktop architecture, Go/Wails shell, React navigation, SQLite initialization, and Windows verification | Complete |
-| 2 | Interactive board, chess rules, and local PGN/FEN import | Planned |
+| 2 | Interactive board, chess rules, PGN/FEN import and export, and SQLite game library | Complete |
 | 3 | Stockfish UCI integration and position analysis | Planned |
 | 4 | Chess.com completed-game import and full-game analysis | Planned |
 | 5 | Player profile and recurring weakness detection | Planned |

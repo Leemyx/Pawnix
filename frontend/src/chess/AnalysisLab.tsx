@@ -1,0 +1,279 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Chess, DEFAULT_POSITION, type Color, type Move, type Square } from 'chess.js'
+import {
+  ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
+  Download, FilePlus, History, RotateCcw, Save, Undo2,
+} from 'lucide-react'
+import { ExportPGN, GamePGN, SaveGames } from '../../wailsjs/go/main/App'
+import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
+import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
+import { Dialog, NotationDialog } from './NotationDialog'
+import { importMessage, storePGN } from './library'
+import {
+  errorMessage, exportPGN, gameRecord, importPGN, newStudy, pieceNames, playMove, positionAt,
+  positionStatus, promotions, validatePosition, type Promotion, type Study,
+} from './study'
+
+function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: (ply: number) => void }) {
+  const active = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const rows = useMemo(() => {
+    const numbers = new Map<string, { white?: number; black?: number }>()
+    moves.forEach((move, index) => {
+      const number = move.before.split(' ')[5]
+      const row = numbers.get(number) ?? {}
+      if (move.color === 'w') row.white = index + 1
+      else row.black = index + 1
+      numbers.set(number, row)
+    })
+    return Array.from(numbers)
+  }, [moves])
+
+  useEffect(() => {
+    if (!list.current || !active.current) return
+    const container = list.current.getBoundingClientRect()
+    const button = active.current.getBoundingClientRect()
+    if (button.bottom > container.bottom) list.current.scrollTop += button.bottom - container.bottom + 4
+    if (button.top < container.top) list.current.scrollTop += button.top - container.top - 4
+  }, [ply])
+
+  const entry = (index?: number) => index === undefined ? <span className="move-blank">…</span> : (
+    <button className="move-entry" type="button" aria-current={index === ply ? 'step' : undefined}
+      ref={index === ply ? active : undefined} onClick={() => onJump(index)}>{moves[index - 1].san}</button>
+  )
+
+  return (
+    <section className="panel move-panel" aria-label="Move history">
+      <header className="move-heading">
+        <History size={17} aria-hidden="true" /><h2>Move history</h2>
+        <span>{moves.length ? 'Ply ' + ply + ' / ' + moves.length : 'Starting position'}</span>
+      </header>
+      <div ref={list} className="move-list" aria-label="Recorded moves">
+        {rows.length === 0 && <p>Select or drag a piece to make a move.</p>}
+        {rows.map(([number, row]) => (
+          <div className="move-row" key={number}>
+            <span className="move-number">{number}.</span>{entry(row.white)}{entry(row.black)}
+          </div>
+        ))}
+      </div>
+      <div className="move-navigation">
+        <button type="button" className="chess-icon-button" title="First position" aria-label="First position" disabled={!ply} onClick={() => onJump(0)}><ChevronsLeft size={19} /></button>
+        <button type="button" className="chess-icon-button" title="Previous position" aria-label="Previous position" disabled={!ply} onClick={() => onJump(ply - 1)}><ChevronLeft size={19} /></button>
+        <button type="button" className="chess-icon-button" title="Next position" aria-label="Next position" disabled={ply === moves.length} onClick={() => onJump(ply + 1)}><ChevronRight size={19} /></button>
+        <button type="button" className="chess-icon-button" title="Last position" aria-label="Last position" disabled={ply === moves.length} onClick={() => onJump(moves.length)}><ChevronsRight size={19} /></button>
+      </div>
+    </section>
+  )
+}
+
+export function AnalysisLab({ gameId }: { gameId?: number }) {
+  const [study, setStudy] = useState(newStudy)
+  const [ply, setPly] = useState(0)
+  const [orientation, setOrientation] = useState<Color>('w')
+  const [selected, setSelected] = useState<Square>()
+  const [animation, setAnimation] = useState<BoardMove>()
+  const [promotion, setPromotion] = useState<BoardMove>()
+  const [dialog, setDialog] = useState<'PGN' | 'FEN' | 'reset'>()
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(Boolean(gameId))
+  const [busy, setBusy] = useState(false)
+  const [coordinates, setCoordinates] = useState(true)
+  const chess = useMemo(() => new Chess(positionAt(study, ply)), [study, ply])
+  const status = useMemo(() => positionStatus(study, ply, chess), [study, ply, chess])
+  const pieces = useMemo(() => new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : [])), [chess])
+  const movable = useMemo(() => new Set(status.result ? [] : chess.moves({ verbose: true }).map((move) => move.from)), [chess, status.result])
+  const choices = selected && !status.result ? chess.moves({ square: selected, verbose: true }) : []
+  const targets = new Set(choices.map((move) => move.to))
+  const checkedKing = chess.inCheck()
+    ? Array.from(pieces.entries()).find(([, piece]) => piece.type === 'k' && piece.color === chess.turn())?.[0]
+    : undefined
+  const canSave = Boolean(study.originalPGN || study.moves.length || study.initialFen !== DEFAULT_POSITION)
+
+  function load(next: Study, cursor = 0) {
+    setStudy(next)
+    setPly(cursor)
+    setSelected(undefined)
+    setAnimation(undefined)
+    setError('')
+    setNotice('')
+  }
+
+  useEffect(() => {
+    if (!gameId) {
+      setLoading(false)
+      return
+    }
+    let active = true
+    setLoading(true)
+    GamePGN(gameId).then((pgn) => {
+      if (active) load(importPGN(pgn)[0])
+    }).catch((cause: unknown) => {
+      if (active) setError(errorMessage(cause))
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [gameId])
+
+  function jump(index: number) {
+    setAnimation(index === ply + 1 ? study.moves[index - 1] : undefined)
+    setPly(index)
+    setSelected(undefined)
+    setError('')
+  }
+
+  function applyMove(from: Square, to: Square, promoted?: Promotion) {
+    try {
+      const following = study.moves[ply]
+      if (following?.from === from && following.to === to && following.promotion === promoted) {
+        jump(ply + 1)
+        return
+      }
+      const next = playMove(study, ply, from, to, promoted)
+      setStudy(next)
+      setPly(ply + 1)
+      setAnimation({ from, to })
+      setSelected(undefined)
+      setNotice('')
+      setError('')
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setPromotion(undefined)
+    }
+  }
+
+  function attemptMove(from: Square, to: Square) {
+    if (loading || status.result || from === to) return
+    const options = chess.moves({ square: from, verbose: true }).filter((move) => move.to === to)
+    if (options.length === 0) {
+      setError('That move is illegal in this position.')
+      return
+    }
+    if (options.some((move) => move.promotion)) setPromotion({ from, to })
+    else applyMove(from, to)
+  }
+
+  function selectSquare(square: Square) {
+    if (loading || status.result) return
+    if (selected && targets.has(square)) {
+      attemptMove(selected, square)
+    } else {
+      const piece = pieces.get(square)
+      setSelected(selected !== square && piece?.color === chess.turn() ? square : undefined)
+      setError('')
+    }
+  }
+
+  function undo() {
+    const moves = study.moves.slice(0, -1)
+    load({ ...study, moves, result: '*', originalPGN: undefined }, moves.length)
+  }
+
+  async function action(run: () => Promise<string>) {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      setNotice(await run())
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resultText = { '1-0': 'Recorded result · White won', '0-1': 'Recorded result · Black won', '1/2-1/2': 'Recorded result · Draw', '*': '' }
+  const recorded = ply === study.moves.length && !status.result ? resultText[study.result] : ''
+  const players = [study.headers.White, study.headers.Black]
+  const matchTitle = players.some((player) => player && player !== '?') ? players.map((player) => !player || player === '?' ? 'Unknown' : player).join(' vs ') : ''
+
+  return (
+    <>
+      <div className="analysis-grid" aria-busy={loading}>
+        <section className="board-panel" aria-label="Position">
+          <div className="board-status" role="status">
+            <span className={'turn-marker ' + (chess.turn() === 'w' ? 'white-side' : 'black-side')} />
+            <strong>{loading ? 'Opening game…' : recorded || status.text}</strong>
+            {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
+          </div>
+          <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
+            movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
+            coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
+          <div className="board-controls">
+            <button type="button" className="chess-button" onClick={() => {
+              setAnimation(undefined)
+              setOrientation(orientation === 'w' ? 'b' : 'w')
+            }}><ArrowDownUp size={15} /> Flip</button>
+            <button type="button" className="chess-button" onClick={undo} disabled={loading || !ply || ply !== study.moves.length}>
+              <Undo2 size={15} /> Undo
+            </button>
+            <button type="button" className="chess-button" onClick={() => setDialog('reset')} disabled={loading || !canSave}>
+              <RotateCcw size={15} /> Reset
+            </button>
+            <label className="coordinates-toggle">
+              <input type="checkbox" checked={coordinates} onChange={(event) => setCoordinates(event.target.checked)} />
+              Coordinates
+            </label>
+          </div>
+        </section>
+        <div className="analysis-side">
+          <MoveList moves={study.moves} ply={ply} onJump={jump} />
+          <section className="panel notation-panel" aria-label="Game and position tools">
+            <h2>Game &amp; position</h2>
+            <div className="notation-actions">
+              <button className="chess-button" type="button" disabled={busy || loading} onClick={() => setDialog('PGN')}><FilePlus size={16} /> Import PGN</button>
+              <button className="chess-button" type="button" disabled={busy || loading} onClick={() => setDialog('FEN')}><FilePlus size={16} /> Import FEN</button>
+              <button className="chess-button" type="button" disabled={busy || loading || !canSave} onClick={() => void action(async () =>
+                (await ExportPGN(exportPGN(study))) ? 'PGN exported.' : '',
+              )}><Download size={16} /> Export PGN</button>
+              <button className="chess-button" type="button" disabled={busy || loading} onClick={() => void action(async () => {
+                if (!await ClipboardSetText(positionAt(study, ply))) throw new Error('The FEN could not be copied.')
+                return 'FEN copied to clipboard.'
+              })}><ClipboardCopy size={16} /> Copy FEN</button>
+              <button className="chess-button primary save-game" type="button" disabled={busy || loading || !canSave}
+                onClick={() => void action(async () => importMessage(await SaveGames([gameRecord(study)])))}>
+                <Save size={16} /> Save to My Games
+              </button>
+            </div>
+            {status.claimable && !recorded && ply === study.moves.length && <button type="button" className="chess-button draw-claim"
+              onClick={() => {
+                setStudy({ ...study, result: '1/2-1/2', originalPGN: undefined })
+                setNotice('Draw claimed by ' + status.claimable + '.')
+              }} title={'Claim draw by ' + status.claimable}><Check size={16} /> Claim draw</button>}
+            {error && <p className="chess-message error" role="alert">{error}</p>}
+            {notice && <p className="chess-message success" role="status">{notice}</p>}
+          </section>
+        </div>
+      </div>
+      {(dialog === 'PGN' || dialog === 'FEN') && <NotationDialog kind={dialog} onClose={() => setDialog(undefined)} onImport={async (text) => {
+        if (dialog === 'FEN') {
+          load(newStudy(validatePosition(text)))
+          setNotice('Position loaded.')
+        } else {
+          const imported = await storePGN(text)
+          load(imported.study)
+          setNotice(importMessage(imported.result))
+        }
+      }} />}
+      {dialog === 'reset' && <Dialog title="Reset board" onClose={() => setDialog(undefined)}>
+        <p className="dialog-copy">Return to the standard starting position and clear this workspace.</p>
+        <div className="dialog-actions">
+          <button className="chess-button" type="button" onClick={() => setDialog(undefined)}>Cancel</button>
+          <button className="chess-button primary" type="button" onClick={() => { load(newStudy()); setDialog(undefined) }}>Reset board</button>
+        </div>
+      </Dialog>}
+      {promotion && <Dialog title="Choose promotion" onClose={() => setPromotion(undefined)}>
+        <div className="promotion-choices">
+          {promotions.map((piece) => (
+            <button className="chess-button" key={piece} type="button" aria-label={'Promote to ' + pieceNames[piece]}
+              onClick={() => applyMove(promotion.from, promotion.to, piece)}>
+              <PieceImage piece={{ type: piece, color: chess.turn() }} /><span>{pieceNames[piece]}</span>
+            </button>
+          ))}
+        </div>
+      </Dialog>}
+    </>
+  )
+}

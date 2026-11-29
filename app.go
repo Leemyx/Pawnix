@@ -9,6 +9,7 @@ import (
 
 // App defines the desktop API consumed by the frontend.
 type App struct {
+	ctx        context.Context
 	store      *storage.Store
 	storageErr error
 }

@@ -12,16 +12,16 @@ export type Section = {
   planned?: string
 }
 
-export const overview = { id: 'overview', label: 'Overview', icon: LayoutGrid }
-export const settings = { id: 'settings', label: 'Settings', icon: Settings }
+export const overview: Section = { id: 'overview', label: 'Overview', icon: LayoutGrid }
+export const settings: Section = { id: 'settings', label: 'Settings', icon: Settings }
 
 export const navigation: { label: string; sections: Section[] }[] = [
   {
     label: 'Workspace',
     sections: [
       overview,
-      { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'Your local game library.', planned: 'PGN and FEN import is planned for Phase 2.' },
-      { id: 'analysis', label: 'Analysis Lab', icon: FlaskConical, summary: 'Review positions and compare lines.', planned: 'Stockfish position analysis is planned for Phase 3.' },
+      { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'Import, find, and reopen games stored on this device.' },
+      { id: 'analysis', label: 'Analysis Lab', icon: FlaskConical, summary: 'Play through games and explore positions on the board.' },
       { id: 'coach', label: 'AI Coach', icon: Sparkles, summary: 'Get explanations based on Stockfish analysis.', planned: 'Local coaching with LM Studio is planned for Phase 6.' },
     ],
   },
@@ -43,7 +43,10 @@ export const navigation: { label: string; sections: Section[] }[] = [
   },
 ]
 
-export function currentSection(): Section {
-  const id = window.location.hash.slice(1)
-  return navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
+export function currentRoute() {
+  const [id, game] = window.location.hash.slice(1).split('/')
+  const section = navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
+  const candidate = /^\d+$/.test(game ?? '') ? Number(game) : 0
+  const gameId = section.id === 'analysis' && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined
+  return { section, gameId }
 }

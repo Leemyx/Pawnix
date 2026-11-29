@@ -5,7 +5,7 @@
   "info": {
     "companyName": "Chess Nexus",
     "productName": "Chess Nexus",
-    "productVersion": "0.1.0",
+    "productVersion": "0.2.0",
     "comments": "Local chess workspace"
   },
   "frontend:install": "npm ci --no-audit --no-fund",

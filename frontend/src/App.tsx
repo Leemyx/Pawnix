@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Monitor, ShieldCheck } from 'lucide-react'
-import { currentSection, navigation } from './navigation'
+import { currentRoute, navigation } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
+import { AnalysisLab } from './chess/AnalysisLab'
+import { MyGames } from './chess/MyGames'
 
 export function App() {
-  const [section, setSection] = useState(currentSection)
+  const [{ section, gameId }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    const handleNavigation = () => setSection(currentSection())
+    const handleNavigation = () => setRoute(currentRoute())
     window.addEventListener('hashchange', handleNavigation)
     return () => window.removeEventListener('hashchange', handleNavigation)
   }, [])
 
   useEffect(() => {
     main.current?.scrollTo(0, 0)
-  }, [section])
+  }, [section, gameId])
 
   return (
     <div className="shell grid">
@@ -46,9 +48,9 @@ export function App() {
             </div>
           ))}
         </nav>
-        <div className="sidebar-footer flex items-center" title="Desktop · v0.1.0">
+        <div className="sidebar-footer flex items-center" title="Desktop · v0.2.0">
           <Monitor size={15} aria-hidden="true" />
-          <span>Desktop <span className="footer-divider">·</span> v0.1.0</span>
+          <span>Desktop <span className="footer-divider">·</span> v0.2.0</span>
         </div>
       </aside>
 
@@ -61,13 +63,15 @@ export function App() {
           <span className="offline-label flex items-center"><ShieldCheck size={15} aria-hidden="true" /> Offline workspace</span>
         </header>
         <main className="main-view" ref={main}>
-          <div className="content" key={section.id}>
-            <div className="page-heading">
+          <div className="content">
+            <div className="page-heading" key={section.id}>
               <h1>{section.label}</h1>
               <p>{section.id === 'overview' ? 'Your home for games, analysis, and training.' : section.summary ?? 'View your desktop workspace and local storage details.'}</p>
             </div>
             {section.id === 'overview' && <Overview storage={storage} />}
             {section.id === 'settings' && <StoragePanel storage={storage} details />}
+            {section.id === 'games' && <MyGames />}
+            <div hidden={section.id !== 'analysis'}><AnalysisLab gameId={gameId} /></div>
             {section.planned && <PlannedSection section={section} />}
           </div>
         </main>

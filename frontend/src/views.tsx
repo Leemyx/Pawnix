@@ -2,6 +2,9 @@ import { ArrowRight, ArrowUpRight, Database, LibraryBig } from 'lucide-react'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
 import type { StorageState } from './storage'
+import pieceCopyright from './assets/pieces/COPYRIGHT.txt?raw'
+import pieceLicense from './assets/pieces/LICENSE.txt?raw'
+import chessLicense from '../node_modules/chess.js/LICENSE?raw'
 
 export function Overview({ storage }: { storage: StorageState }) {
   return (
@@ -24,8 +27,8 @@ export function Overview({ storage }: { storage: StorageState }) {
             <div><h2 id="games-heading">Game library</h2><p>Your games on this device</p></div>
           </header>
           <div className="empty-state">
-            <h3>No games yet</h3>
-            <p>PGN game import and FEN position import are planned for Phase 2.</p>
+            <h3>Review your saved games</h3>
+            <p>Import PGN files and reopen games from My Games.</p>
           </div>
         </section>
         <StoragePanel storage={storage} />
@@ -56,6 +59,13 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
           </dl>
         )}
       </div>
+      {details && <details className="third-party-notices">
+        <summary>Third-party notices</summary>
+        <h3>Chessnut pieces</h3>
+        <pre>{pieceCopyright + '\n' + pieceLicense}</pre>
+        <h3>chess.js</h3>
+        <pre>{chessLicense}</pre>
+      </details>}
       {!details && <a className="text-link inline-flex items-center" href="#settings">Storage settings <ArrowUpRight size={15} aria-hidden="true" /></a>}
     </section>
   )

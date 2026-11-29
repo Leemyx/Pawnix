@@ -17,8 +17,11 @@ import (
 //go:embed migrations/001_settings.sql
 var settingsMigration string
 
+//go:embed migrations/002_games.sql
+var gamesMigration string
+
 // The index of each migration is its previous schema version.
-var migrations = []string{settingsMigration}
+var migrations = []string{settingsMigration, gamesMigration}
 
 type Store struct {
 	db   *sql.DB

@@ -34,6 +34,7 @@ func run() error {
 		defer store.Close()
 	}
 
+	app := &App{store: store, storageErr: storageErr}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,
@@ -43,6 +44,7 @@ func run() error {
 		BackgroundColour: options.NewRGB(15, 16, 24),
 		AssetServer:      &assetserver.Options{Assets: assets},
 		Windows:          &windows.Options{Theme: windows.Dark},
-		Bind:             []any{&App{store: store, storageErr: storageErr}},
+		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
+		Bind:             []any{app},
 	})
 }

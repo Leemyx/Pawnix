@@ -1,0 +1,115 @@
+package storage
+
+import (
+	"database/sql"
+	"fmt"
+	"path/filepath"
+	"testing"
+)
+
+func sampleGame() GameInput {
+	return GameInput{
+		PGN:        "[White \"Ștefan_100%\"]\n[Black \"Ilya\"]\n[Result \"1-0\"]\n\n1. e4 e5 1-0",
+		InitialFEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+		Moves:      []string{"e2e4", "e7e5"},
+		White:      "Ștefan_100%",
+		Black:      "Ilya",
+		Event:      "Local test",
+		Site:       "?",
+		Round:      "1",
+		PlayedOn:   "2026.11.29",
+		Result:     "1-0",
+	}
+}
+
+func TestUpgradeAndReopenGameLibrary(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "chess-nexus.db")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.ExecContext(ctx, settingsMigration+" INSERT INTO settings VALUES ('legacy', 'keep'); PRAGMA user_version = 1;"); err != nil {
+		old.Close()
+		t.Fatal(err)
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	var oldValue string
+	if err := store.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = 'legacy'").Scan(&oldValue); err != nil || oldValue != "keep" {
+		t.Fatalf("previous schema data was lost: %q, %v", oldValue, err)
+	}
+
+	game := sampleGame()
+	duplicate := game
+	duplicate.PGN = game.PGN + "\n{different annotations}"
+	duplicate.White = "  ștefan_100% "
+	result, err := store.SaveGames(ctx, []GameInput{game, duplicate})
+	if err != nil || result.Added != 1 || result.Duplicates != 1 || result.FirstID == 0 {
+		t.Fatalf("import = %+v, error = %v", result, err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	saved, err := reopened.GamePGN(ctx, result.FirstID)
+	if err != nil || saved != game.PGN {
+		t.Fatalf("reopened PGN = %q, error = %v", saved, err)
+	}
+	page, err := reopened.ListGames(ctx, "ȘTEFAN_100%", "1-0", 0)
+	if err != nil || len(page.Games) != 1 || page.Games[0].Plies != 2 {
+		t.Fatalf("game search = %+v, error = %v", page, err)
+	}
+	for _, test := range []struct{ query, result string }{{"100_%", ""}, {"", "0-1"}, {"' OR 1=1 --", ""}} {
+		page, err := reopened.ListGames(ctx, test.query, test.result, 0)
+		if err != nil || len(page.Games) != 0 {
+			t.Fatalf("unexpected match for %+v: %+v, %v", test, page, err)
+		}
+	}
+}
+
+func TestGameBatchValidationAndPagination(t *testing.T) {
+	ctx := t.Context()
+	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	good, bad := sampleGame(), sampleGame()
+	bad.Moves = []string{"invalid"}
+	if _, err := store.SaveGames(ctx, []GameInput{good, bad}); err == nil {
+		t.Fatal("accepted invalid batch")
+	}
+	page, err := store.ListGames(ctx, "", "", 0)
+	if err != nil || len(page.Games) != 0 {
+		t.Fatalf("partial import: %+v, %v", page, err)
+	}
+	games := make([]GameInput, gamePageSize+1)
+	for i := range games {
+		games[i] = good
+		games[i].Round = fmt.Sprint(i + 1)
+	}
+	imported, err := store.SaveGames(ctx, games)
+	if err != nil || imported.Added != len(games) {
+		t.Fatalf("import = %+v, error = %v", imported, err)
+	}
+	page, err = store.ListGames(ctx, "", "", 0)
+	if err != nil || !page.HasMore || len(page.Games) != gamePageSize {
+		t.Fatalf("first page = %+v, error = %v", page, err)
+	}
+	next, err := store.ListGames(ctx, "", "", gamePageSize)
+	if err != nil || next.HasMore || len(next.Games) != 1 || next.Games[0].ID != imported.FirstID {
+		t.Fatalf("next page = %+v, error = %v", next, err)
+	}
+}

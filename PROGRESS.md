@@ -1,5 +1,15 @@
 # Chess Nexus progress
 
+## 2026-11-29 — Phase 2
+
+Analysis Lab now has a reusable board with click-to-move, pointer drag, legal destinations, promotion, SAN history, position navigation, rotation, undo, reset, and coordinate labels. It supports local PGN files and clipboard PGN, FEN import and clipboard export, and PGN file export. My Games stores imports in SQLite schema v2 and supports search, result filtering, and reopening. Imports skip duplicates and preserve the original PGN.
+
+Verified with `go test ./...`, `go vet ./...`, `npm test` in `frontend`, and the Wails Windows x64 production build. The Windows desktop smoke test used a separate SQLite library. It covered both move gestures, move review, rotation and coordinates, undo and reset, promotion, checkmate, FEN import and export, PGN file and clipboard import, duplicate rejection, library search and filtering, saved-game reopening, and PGN export.
+
+Game review follows the PGN mainline. Original comments and variations are retained for re-export. Automatic dead-position detection covers the library's insufficient-material cases. Imports accept standard chess, up to 500 games and 4 MiB per batch.
+
+The next phase adds Stockfish UCI and engine-backed position analysis.
+
 ## 2026-11-29 — Phase 1
 
 Implemented the Go and Wails desktop host, React navigation, and SQLite initialization with schema v1. Settings displays live database status and location. Windows stores the database at `%LOCALAPPDATA%\ChessNexus\chess-nexus.db`.

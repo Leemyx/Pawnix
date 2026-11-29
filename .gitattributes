@@ -1,0 +1,2 @@
+# Keep the upstream Chessnut SVGs byte-for-byte.
+frontend/src/assets/pieces/*.svg -text -whitespace
