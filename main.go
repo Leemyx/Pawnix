@@ -1,0 +1,48 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"log"
+	"os"
+	"time"
+
+	"chessnexus/internal/storage"
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
+)
+
+//go:embed all:frontend/dist
+var assets embed.FS
+
+func main() {
+	if err := run(); err != nil {
+		log.Print(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	store, storageErr := storage.OpenDefault(ctx)
+	cancel()
+	if storageErr != nil {
+		log.Printf("Initialize local storage: %v", storageErr)
+	} else {
+		defer store.Close()
+	}
+
+	return wails.Run(&options.App{
+		Title:            "Chess Nexus",
+		Width:            1240,
+		Height:           800,
+		MinWidth:         640,
+		MinHeight:        520,
+		BackgroundColour: options.NewRGB(15, 16, 24),
+		AssetServer:      &assetserver.Options{Assets: assets},
+		Windows:          &windows.Options{Theme: windows.Dark},
+		Bind:             []any{&App{store: store, storageErr: storageErr}},
+	})
+}

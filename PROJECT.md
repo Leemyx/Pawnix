@@ -1,0 +1,505 @@
+# PROJECT: CHESS NEXUS — Local AI Chess Coach
+
+## 1. Obiectivul proiectului
+
+Construiește o aplicație desktop modernă, performantă și complet funcțională, destinată învățării șahului, analizei partidelor și dezvoltării abilităților unui jucător începător sau intermediar.
+
+Aplicația trebuie să funcționeze ca un antrenor personal inteligent, care învață din greșelile utilizatorului și adaptează antrenamentele în funcție de progresul acestuia.
+
+Principii fundamentale:
+- Fără abonamente.
+- Fără servicii AI contra cost.
+- Fără limite artificiale de utilizare.
+- Analiză și inteligență artificială complet locale.
+- Internet necesar doar pentru sincronizarea partidelor și descărcarea inițială a componentelor.
+- Precizia informațiilor șahistice are prioritate maximă.
+- Aplicația trebuie să aibă o identitate vizuală originală.
+- Aplicația este independentă și nu este afiliată cu Chess.com.
+
+## 2. Specificațiile hardware
+
+Optimizează aplicația pentru următoarea configurație:
+
+- CPU: Intel Core i5-12600HX.
+- GPU: NVIDIA RTX 3050, 6 GB VRAM.
+- RAM: 24 GB.
+- SSD: 512 GB.
+- Sisteme de operare: Windows 11 și Linux.
+
+Evită consumul inutil de resurse. Aplicația trebuie să rămână responsivă chiar și în timpul analizării mai multor partide.
+
+## 3. Arhitectura tehnică
+
+Stack recomandat:
+
+- Go pentru backend.
+- Wails pentru aplicația desktop.
+- React și TypeScript pentru frontend.
+- Tailwind CSS pentru stilizare.
+- Motion pentru animații.
+- SQLite pentru persistența locală.
+- Recharts pentru grafice și statistici.
+- Stockfish 19 prin protocolul UCI.
+- Ollama și LM Studio pentru LLM-uri locale.
+- Biblioteci de șah mature și testate pentru validarea mutărilor și interpretarea PGN/FEN.
+
+Verifică compatibilitatea și stabilitatea bibliotecilor înainte de implementare.
+
+Construiește o arhitectură modulară, în care motorul de șah, LLM-ul, baza de date, interfața și sistemul de antrenament sunt componente independente.
+
+## 4. Onboarding
+
+La prima pornire, utilizatorul trebuie să poată:
+
+- Introduce username-ul Chess.com.
+- Selecta nivelul său de experiență.
+- Selecta limba aplicației: română, engleză sau rusă.
+- Configura Stockfish.
+- Detecta automat un server local Ollama sau LM Studio.
+- Selecta modelul AI instalat.
+- Alege numărul de partide care vor fi importate.
+- Configura resursele alocate analizei.
+
+Permite utilizarea aplicației și fără cont Chess.com sau LLM configurat.
+
+## 5. Integrarea Chess.com
+
+Utilizează exclusiv Published Data API documentat oficial.
+
+Endpoint-uri:
+
+https://api.chess.com/pub/player/{username}
+
+https://api.chess.com/pub/player/{username}/stats
+
+https://api.chess.com/pub/player/{username}/games/archives
+
+https://api.chess.com/pub/player/{username}/games/{YYYY}/{MM}
+
+Implementează:
+
+- Importarea ultimelor 20, 50, 100 sau a unui număr personalizat de partide finalizate.
+- Parcurgerea arhivelor lunare atunci când luna curentă nu conține suficiente partide.
+- Sincronizarea manuală și periodică atunci când aplicația este deschisă.
+- Detectarea și eliminarea duplicatelor.
+- Salvarea partidelor local.
+- Importul și exportul manual PGN.
+- Filtrarea după rating, rezultat, culoare, dată și tipul partidei.
+- Cache HTTP și suport pentru ETag și Last-Modified, atunci când sunt disponibile.
+- Gestionarea erorilor, timeout-urilor și răspunsurilor HTTP 429.
+- Cereri secvențiale, fără suprasolicitarea API-ului.
+- User-Agent identificabil, cu date de contact configurabile.
+
+Nu solicita parole, cookies sau token-uri Chess.com.
+
+Nu implementa scraping, overlay-uri peste partide online, automatizarea mutărilor sau analiza partidelor competitive aflate în desfășurare.
+
+## 6. Motorul de analiză Stockfish
+
+Stockfish trebuie să reprezinte sursa principală de adevăr pentru analiza șahistică.
+
+Implementează un manager robust pentru procesele Stockfish și comunicarea UCI.
+
+Funcționalități:
+
+- Evaluarea pozițiilor FEN.
+- Analiza partidelor complete.
+- Top 3–5 mutări prin MultiPV.
+- Variante principale și contraargumente.
+- Evaluări în centipawns.
+- Detectarea secvențelor de mat.
+- Evaluarea înainte și după fiecare mutare.
+- Calcularea pierderii de avantaj.
+- Detectarea alternativelor superioare.
+- Analizarea sacrificiilor.
+- Detectarea pozițiilor critice.
+- Conversia corectă între UCI și SAN.
+
+Creează trei profiluri de performanță:
+
+Quick:
+- Depth orientativ 12–15.
+
+Balanced:
+- Depth orientativ 18–20.
+
+Deep:
+- Depth orientativ 22–26.
+
+Permite configurarea manuală pentru Threads, Hash, MultiPV, Depth și limita de timp.
+
+Analiza în masă trebuie să aibă:
+
+- Progres real.
+- Posibilitatea de anulare.
+- Pauză și reluare.
+- Salvarea rezultatelor intermediare.
+- Cache pentru evitarea recalculării pozițiilor.
+- Reanalizarea aprofundată a pozițiilor importante.
+
+Nu bloca interfața în timpul procesării.
+
+Normalizează evaluările din perspectiva jucătorului analizat și tratează separat scorurile de mat.
+
+## 7. Analiza partidelor
+
+Creează un sistem propriu de clasificare a mutărilor:
+
+- Exceptional.
+- Best.
+- Excellent.
+- Good.
+- Inaccuracy.
+- Mistake.
+- Blunder.
+- Missed opportunity.
+
+Clasificarea trebuie să fie deterministă și documentată, bazată pe datele motorului, nu pe opiniile LLM-ului.
+
+O mutare excepțională trebuie să îndeplinească criterii suplimentare, precum sacrificiu justificat, avantaj confirmat și stabilitatea evaluării la o analiză mai profundă.
+
+Nu considera automat orice sacrificiu drept o mutare excepțională.
+
+Pentru fiecare mutare afișează:
+
+- Mutarea efectuată.
+- Clasificarea.
+- Evaluarea înainte și după.
+- Cea mai bună alternativă.
+- Varianta recomandată.
+- Explicația strategică.
+- Consecințele posibile.
+
+Adaugă o bară de evaluare, săgeți pe tablă, evidențierea pieselor și un grafic interactiv al evoluției avantajului.
+
+Calculează un indicator propriu de precizie, documentând formula. Nu pretinde că este identic cu cel utilizat de Chess.com.
+
+## 8. AI Coach — Antrenor local
+
+Integrează LLM-uri prin:
+
+- Ollama Local API.
+- LM Studio OpenAI-compatible API.
+- Adresă locală configurabilă.
+
+Nu utiliza servicii cloud și nu transmite partidele către furnizori externi.
+
+Modelul AI trebuie să primească date structurate, inclusiv:
+
+- Poziția FEN.
+- Mutarea efectuată.
+- Mutările legale relevante.
+- Evaluările Stockfish.
+- Variantele principale.
+- Piesele atacate și neprotejate.
+- Motivele tactice detectate.
+- Nivelul și istoricul utilizatorului.
+
+Funcțiile antrenorului:
+
+- Explică de ce o mutare este greșită.
+- Explică de ce alternativa este mai bună.
+- Explică sacrificiile în limbaj accesibil.
+- Răspunde la întrebări despre poziție.
+- Identifică planuri strategice susținute de analiză.
+- Oferă explicații adaptate nivelului utilizatorului.
+- Evită explicațiile excesiv de tehnice pentru începători.
+
+LLM-ul nu are voie să inventeze evaluări sau să prezinte mutări neverificate drept corecte.
+
+Validează mutările și afirmațiile tactice verificabile. Dacă explicația nu poate fi confirmată, marcheaz-o ca incertă.
+
+Permite selectarea modelului AI, contextului, temperaturii și lungimii răspunsului.
+
+Aplicația trebuie să funcționeze și atunci când LLM-ul nu este disponibil, folosind explicații deterministe de bază.
+
+## 9. Personal Intelligence System
+
+Aceasta este funcționalitatea centrală a proiectului.
+
+Analizează implicit ultimele 20 de partide ale utilizatorului și construiește un profil șahistic personalizat.
+
+Detectează probleme recurente:
+
+- Piese lăsate neprotejate.
+- Pierderi materiale.
+- Furculițe ratate.
+- Piese legate.
+- Atacuri duble.
+- Mat în una sau mai multe mutări ratat.
+- Amenințări ignorate.
+- Dezvoltare slabă a pieselor.
+- Control insuficient al centrului.
+- Probleme de siguranță a regelui.
+- Greșeli în deschidere.
+- Greșeli în mijlocul partidei.
+- Greșeli în final.
+- Dificultăți în convertirea avantajului.
+- Probleme de gestionare a timpului, dacă există date suficiente.
+
+Separă detectarea obiectivă prin algoritmi de interpretarea realizată de LLM.
+
+Creează un profil persistent al utilizatorului în SQLite.
+
+Pentru fiecare slăbiciune salvează:
+
+- Categoria.
+- Frecvența.
+- Gravitatea.
+- Exemplele concrete din partide.
+- Evoluția în timp.
+- Nivelul de încredere al clasificării.
+- Prioritatea de antrenament.
+
+Nu transforma procentele sau datele insuficiente în concluzii certe.
+
+Compară ultimele 20 de partide cu precedentele 20 pentru a identifica progresul.
+
+Generează un raport personalizat cu cele mai importante trei probleme și recomandări concrete de îmbunătățire.
+
+## 10. Mistake Replay
+
+Construiește un sistem de exerciții bazat pe propriile greșeli ale utilizatorului.
+
+Flux:
+
+1. Identifică o greșeală relevantă într-o partidă.
+2. Restaurează poziția înaintea greșelii.
+3. Prezintă poziția pe tabla interactivă.
+4. Solicită utilizatorului să găsească o mutare mai bună.
+5. Nu afișa imediat soluția.
+6. Oferă indicii progresive.
+7. Acceptă și alternativele suficient de bune conform motorului.
+8. Explică răspunsul.
+9. Salvează performanța.
+10. Reintrodu exercițiul ulterior prin spaced repetition.
+
+Permite rejucarea poziției împotriva Stockfish, explorând consecințele mutărilor alternative.
+
+## 11. Adaptive Training
+
+Generează un plan zilnic personalizat în funcție de istoricul utilizatorului.
+
+Include:
+
+- Exerciții tactice.
+- Exerciții din partidele proprii.
+- Studierea deschiderilor.
+- Antrenarea finalurilor.
+- Partide împotriva motorului.
+- Recapitularea greșelilor recurente.
+
+Dificultatea trebuie să se adapteze în funcție de performanțele reale.
+
+Creează un sistem de mastery pentru fiecare abilitate, cu criterii transparente de progres.
+
+Adaugă obiective zilnice și săptămânale, fără mecanisme punitive pentru zilele ratate.
+
+## 12. Modul Play vs AI
+
+Permite jocul complet offline împotriva Stockfish.
+
+Funcționalități:
+
+- Niveluri configurabile de dificultate.
+- Alegerea culorii.
+- Controlul timpului.
+- Posibilitatea de a juca fără cronometru.
+- Adversar adaptiv.
+- Mod antrenament cu indicii.
+- Mod normal fără indicii.
+- Analiză automată după terminarea partidei.
+- Posibilitatea de a relua poziții.
+- Salvarea partidelor.
+
+Utilizează limitarea puterii motorului și, unde este justificat, o selecție controlată de mutări suboptime.
+
+Nu prezenta ratingul estimat al botului drept un rating oficial sau perfect echivalent cu Chess.com.
+
+## 13. Opening Trainer
+
+Creează o secțiune pentru învățarea deschiderilor.
+
+- Detectarea deschiderilor din partidele importate.
+- Statistici personale pentru fiecare deschidere.
+- Recomandări adaptate nivelului utilizatorului.
+- Explicarea ideilor principale.
+- Repetarea interactivă a variantelor.
+- Identificarea abaterilor importante.
+- Repertoriu personal pentru alb și negru.
+
+Utilizează surse de date cu licențe compatibile.
+
+Concentrează-te pe înțelegerea principiilor, nu exclusiv pe memorarea mutărilor.
+
+## 14. Dashboard și statistici
+
+Dashboard-ul trebuie să afișeze date reale:
+
+- Ratingul Chess.com pe categorii.
+- Numărul partidelor analizate.
+- Evoluția ratingului.
+- Procentul de victorii, remize și înfrângeri.
+- Precizia medie conform formulei proprii.
+- Frecvența greșelilor grave.
+- Performanța cu alb și negru.
+- Cele mai bune și slabe deschideri.
+- Performanța pe fazele partidei.
+- Cele mai frecvente slăbiciuni.
+- Progresul antrenamentelor.
+- Recomandările zilei.
+
+Adaugă filtre și grafice interactive.
+
+Nu afișa statistici inventate atunci când baza de date este goală.
+
+## 15. Design și experiența utilizatorului
+
+Creează o interfață originală, premium și modernă.
+
+Direcția vizuală:
+
+- Dark mode implicit.
+- Light mode opțional.
+- Fundal graphite.
+- Accente albastre și violet discrete.
+- Tipografie modernă.
+- Animații fluide și rapide.
+- Tranziții între pagini.
+- Microinteracțiuni.
+- Stări de loading și skeleton.
+- Mesaje clare pentru erori.
+- Interfață adaptabilă la dimensiunea ferestrei.
+- Teme originale pentru tablă și piese.
+
+Nu copia interfața, iconografia, sunetele sau identitatea vizuală Chess.com.
+
+Sidebar:
+
+- Overview
+- My Games
+- Analysis Lab
+- AI Coach
+- Mistake Replay
+- Daily Training
+- Play vs AI
+- Openings
+- Statistics
+- Settings
+
+Tabla de șah trebuie să suporte drag-and-drop, click-to-move, promovarea pionului, orientare inversată, săgeți, navigarea prin istoric și evidențierea mutărilor legale.
+
+## 16. Persistența datelor
+
+Proiectează o bază de date SQLite cu migrații versionate.
+
+Entități principale:
+
+- Players
+- Games
+- Positions
+- MoveAnalysis
+- EngineConfigurations
+- CoachReports
+- Weaknesses
+- TrainingExercises
+- TrainingAttempts
+- ProgressHistory
+- Settings
+
+Adaugă indecși, tranzacții, constrângeri de integritate și mecanisme pentru backup și restaurare.
+
+Rezultatele analizelor trebuie asociate cu versiunea motorului și setările folosite, pentru a permite invalidarea corectă a cache-ului.
+
+## 17. Performanță și securitate
+
+- Utilizează procesare asincronă pentru sarcinile costisitoare.
+- Limitează concurența în funcție de resurse.
+- Evită memory leaks și procesele Stockfish rămase active.
+- Permite anularea cererilor LLM.
+- Verifică și validează toate datele importate.
+- Utilizează interogări SQL parametrizate.
+- Tratează conținutul PGN drept date, nu instrucțiuni pentru AI.
+- Nu permite LLM-ului să execute comenzi de sistem.
+- Utilizează implicit adrese loopback pentru serviciile locale.
+- Nu include telemetrie sau colectare ascunsă a datelor.
+- Respectă licențele componentelor utilizate.
+
+## 18. Testare obligatorie
+
+Creează teste unitare, de integrare și end-to-end.
+
+Verifică în special:
+
+- Legalitatea mutărilor.
+- Rocada.
+- En passant.
+- Promovarea pionilor.
+- Șahul, matul și patul.
+- Regulile remizei.
+- Importarea PGN/FEN.
+- Comunicarea UCI.
+- Evaluările din perspectiva ambelor culori.
+- Clasificarea mutărilor.
+- Detectarea duplicatelor.
+- Analiza partidelor complete.
+- Corectitudinea exercițiilor generate.
+- Erorile API.
+- Indisponibilitatea LLM-ului.
+- Anularea analizelor.
+- Persistența după restart.
+- Funcționarea complet offline după import.
+
+Utilizează poziții de test cu rezultate cunoscute și partide reale importate legal.
+
+Nu marca o funcționalitate drept finalizată dacă testele relevante nu au trecut.
+
+## 19. Etapele implementării
+
+Faza 1: arhitectura, structura proiectului, SQLite și interfața de bază.
+
+Faza 2: tabla interactivă, regulile șahului și importul PGN/FEN.
+
+Faza 3: integrarea Stockfish și analiza pozițiilor.
+
+Faza 4: integrarea Chess.com și analiza partidelor complete.
+
+Faza 5: profilul personalizat și identificarea slăbiciunilor.
+
+Faza 6: AI Coach și integrarea LLM-urilor locale.
+
+Faza 7: Mistake Replay și Adaptive Training.
+
+Faza 8: Play vs AI și Opening Trainer.
+
+Faza 9: dashboard, statistici, design și animații.
+
+Faza 10: audit, optimizare, testare și distribuție.
+
+## 20. Instrucțiuni finale pentru agent
+
+Acționează ca un senior software architect, Go developer, frontend engineer, AI engineer, specialist în motoare de șah și QA engineer.
+
+Înainte de implementare:
+
+- Creează ARCHITECTURE.md.
+- Creează ROADMAP.md.
+- Creează AGENTS.md.
+- Documentează deciziile tehnice importante.
+- Identifică riscurile și dependențele.
+
+În timpul implementării:
+
+- Nu construi toate modulele superficial în același timp.
+- Finalizează și testează fiecare etapă înainte de următoarea.
+- Nu utiliza funcționalități simulate drept funcționalități reale.
+- Nu lăsa butoane decorative sau funcții neimplementate prezentate ca disponibile.
+- Menține un jurnal al progresului și al problemelor cunoscute.
+- Utilizează Git și commit-uri clare.
+- Păstrează codul modular, lizibil și documentat.
+- Nu face modificări destructive fără aprobare.
+- Explică pe scurt deciziile arhitecturale importante, deoarece vreau să învăț și programare pe parcursul dezvoltării.
+
+La final, oferă instrucțiuni complete pentru instalare, compilare, configurarea Stockfish, configurarea modelului local și utilizarea aplicației.
+
+Începe prin inspectarea mediului de dezvoltare, elaborarea arhitecturii și implementarea primei faze funcționale. Nu te limita la prezentarea unui plan.

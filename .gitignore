@@ -1,0 +1,11 @@
+/.tools/
+/build/bin/
+/build/windows/
+/*.syso
+/frontend/node_modules/
+/frontend/package.json.md5
+/frontend/dist/
+/frontend/wailsjs/
+*.db
+*.db-shm
+*.db-wal
