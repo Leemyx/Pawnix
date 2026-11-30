@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 2
+
+Added the Go move classifier, configurable Brilliance Score, and Stockfish verification of sacrifice acceptance and rejection. Completed-game review can generate an exercise from a missed brilliant move. The detector also recognizes a single strong defense, tracks centipawn losses, and evaluates mate transitions separately.
+
+Verified `go test ./...` with Stockfish 19, `go vet ./...`, all 11 frontend tests, and the Windows x64 production build. Regression coverage includes the Opera Game sacrifice, a missed opportunity and its exercise, ordinary exchanges, unsound sacrifices, forced mates, defensive resources, and both score perspectives.
+
+The detector uses a bounded search for immediate legal offers. Long-horizon sacrifices can escape detection. Analysis Lab presentation is scheduled for stage 8. The next development stage is Patricia integration.
+
 ## 2026-11-30 — Multi-engine stage 1
 
 Added a shared Go analyzer contract and a reusable UCI adapter. Stockfish supports cancelable, root-restricted verification searches with independent depth and time limits. The cache separates unrestricted results from each root set and effective search configuration. The existing Analysis Lab workflow continues to use Stockfish.

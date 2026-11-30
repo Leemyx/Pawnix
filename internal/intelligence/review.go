@@ -1,0 +1,247 @@
+package intelligence
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"chessnexus/internal/engine"
+	"github.com/corentings/chess/v2"
+)
+
+type Class string
+
+const (
+	Brilliant         Class = "Brilliant"
+	Great             Class = "Great"
+	Best              Class = "Best"
+	Excellent         Class = "Excellent"
+	Good              Class = "Good"
+	Inaccuracy        Class = "Inaccuracy"
+	Mistake           Class = "Mistake"
+	Blunder           Class = "Blunder"
+	MissedBrilliance  Class = "Missed Brilliance"
+	MissedOpportunity Class = "Missed Opportunity"
+)
+
+type Options struct {
+	ProbeDepth, ProbeMS      int
+	VerifyDepth, VerifyMS    int
+	InvestmentCP, NearBestCP int
+	MinSoundCP, WinningCP    int
+	Rating, Experience       int
+}
+
+func DefaultOptions() Options {
+	return Options{ProbeDepth: 12, ProbeMS: 1500, VerifyDepth: 20, VerifyMS: 5000,
+		InvestmentCP: 150, NearBestCP: 35, MinSoundCP: -40, WinningCP: 250, Rating: 1400}
+}
+
+type Candidate struct {
+	UCI, SAN     string
+	Score        engine.Score
+	Depth        int
+	Variation    []string
+	Brilliance   int
+	Verification *Sacrifice
+	lineMoves    []string
+}
+
+type Review struct {
+	Class             Class
+	Played, Best      *Candidate
+	Exceptional       *Candidate
+	LossCP            *int
+	DefensiveResource bool
+	Exercise          *Exercise
+}
+
+type Exercise struct {
+	FEN, Played, Solution string
+	Continuation          []string
+}
+
+type Detector struct {
+	stockfish engine.Analyzer
+	options   Options
+}
+
+func NewDetector(stockfish engine.Analyzer, o Options) (*Detector, error) {
+	if stockfish == nil || o.ProbeDepth < 1 || o.VerifyDepth <= o.ProbeDepth || o.VerifyDepth > 40 ||
+		o.ProbeMS < 250 || o.ProbeMS > 120000 || o.VerifyMS < o.ProbeMS || o.VerifyMS > 120000 ||
+		o.InvestmentCP < 100 || o.InvestmentCP > 900 || o.NearBestCP < 0 || o.NearBestCP > 150 ||
+		o.MinSoundCP < -200 || o.MinSoundCP > 100 || o.WinningCP < 150 || o.WinningCP > 1000 ||
+		o.Rating < 0 || o.Rating > 3500 || o.Experience < 0 || o.Experience > 2 {
+		return nil, errors.New("invalid move detection configuration")
+	}
+	return &Detector{stockfish: stockfish, options: o}, nil
+}
+
+// ReviewPosition supports independent offline study. An empty played move looks
+// for exceptional recommendations without grading any move.
+func (d *Detector) ReviewPosition(ctx context.Context, fen, played string) (Review, error) {
+	start, err := chess.FEN(fen)
+	if err != nil {
+		return Review{}, err
+	}
+	return d.review(ctx, chess.NewGame(start).Position(), played)
+}
+
+// ReviewCompletedGameMove reviews the indexed half-move (zero based) in a
+// completed local PGN. The caller supplies positions from its offline library.
+func (d *Detector) ReviewCompletedGameMove(ctx context.Context, pgn string, ply int) (Review, error) {
+	if len(pgn) > 4*1024*1024 {
+		return Review{}, errors.New("PGN is too large")
+	}
+	load, err := chess.PGN(strings.NewReader(pgn))
+	if err != nil {
+		return Review{}, err
+	}
+	game := chess.NewGame(load)
+	moves := game.Moves()
+	if game.Outcome() == chess.NoOutcome || ply < 0 || ply >= len(moves) {
+		return Review{}, errors.New("select a move from a completed game")
+	}
+	position := game.Positions()[ply]
+	played := uci.Encode(position, moves[ply])
+	review, err := d.review(ctx, position, played)
+	if err == nil && review.Class == MissedBrilliance {
+		solution := review.Exceptional
+		review.Exercise = &Exercise{FEN: position.String(), Played: played,
+			Solution: solution.UCI, Continuation: append([]string(nil), solution.Variation...)}
+	}
+	return review, err
+}
+
+var uci = chess.UCINotation{}
+var san = chess.AlgebraicNotation{}
+
+func legalMove(pos *chess.Position, name string) (chess.Move, bool) {
+	for move := range pos.ValidMovesIter {
+		if uci.Encode(pos, &move) == name {
+			return move, true
+		}
+	}
+	return chess.Move{}, false
+}
+
+func replay(pos *chess.Position, moves []string) ([]string, *chess.Position, error) {
+	var notation []string
+	for _, name := range moves {
+		move, ok := legalMove(pos, name)
+		if !ok {
+			return nil, nil, fmt.Errorf("Stockfish returned illegal move %s", name)
+		}
+		notation = append(notation, san.Encode(pos, &move))
+		pos = pos.Update(&move)
+	}
+	return notation, pos, nil
+}
+
+func (d *Detector) search(ctx context.Context, pos *chess.Position, roots []string, lines int, deep bool) ([]Candidate, error) {
+	count := min(lines, len(pos.ValidMovesUnsafe()))
+	if len(roots) > 0 {
+		count = min(count, len(roots))
+	}
+	depth, timeMS := d.options.ProbeDepth, d.options.ProbeMS
+	if deep {
+		depth, timeMS = d.options.VerifyDepth, d.options.VerifyMS
+	}
+	result, err := d.stockfish.Analyze(ctx, engine.Search{FEN: pos.String(), LegalMoves: len(pos.ValidMovesUnsafe()),
+		RootMoves: roots, Depth: depth, TimeMS: timeMS, Lines: count})
+	if err != nil {
+		return nil, fmt.Errorf("analyze %d candidates at depth %d (roots %v): %w", count, depth, roots, err)
+	}
+	if count == 0 || len(result.Lines) != count {
+		return nil, errors.New("Stockfish did not return comparable candidate lines")
+	}
+	candidates := make([]Candidate, 0, count)
+	for _, line := range result.Lines {
+		variation, _, err := replay(pos, line.Moves)
+		if err != nil {
+			return nil, err
+		}
+		if len(variation) == 0 || line.Depth != result.Lines[0].Depth {
+			return nil, errors.New("Stockfish returned an incomplete candidate")
+		}
+		candidates = append(candidates, Candidate{UCI: line.Moves[0], SAN: variation[0], Score: line.Score,
+			Depth: line.Depth, Variation: variation, lineMoves: line.Moves})
+	}
+	return candidates, nil
+}
+
+func find(candidates []Candidate, name string) *Candidate {
+	for i := range candidates {
+		if candidates[i].UCI == name {
+			return &candidates[i]
+		}
+	}
+	return nil
+}
+
+func (d *Detector) review(ctx context.Context, pos *chess.Position, played string) (Review, error) {
+	if len(pos.ValidMovesUnsafe()) == 0 {
+		return Review{}, errors.New("move review requires a legal move")
+	}
+	if _, ok := legalMove(pos, played); played != "" && !ok {
+		return Review{}, errors.New("the played move is illegal in this position")
+	}
+	candidates, err := d.search(ctx, pos, nil, 3, false)
+	if err != nil {
+		return Review{}, err
+	}
+	roots := make([]string, 0, 4)
+	for _, candidate := range candidates {
+		roots = append(roots, candidate.UCI)
+	}
+	if played != "" && find(candidates, played) == nil {
+		roots = append(roots, played)
+		candidates, err = d.search(ctx, pos, roots, len(roots), false)
+		if err != nil {
+			return Review{}, err
+		}
+	}
+	if len(candidates) > 1 && d.shouldVerify(pos, candidates, played) {
+		deeper, err := d.search(ctx, pos, roots, len(roots), true)
+		if err != nil {
+			return Review{}, err
+		}
+		if deeper[0].Depth > candidates[0].Depth {
+			candidates = deeper
+		}
+	}
+	review := grade(pos.Turn(), candidates, played, d.options)
+	if len(candidates) < 2 || candidates[0].Depth < d.options.VerifyDepth-2 {
+		return review, nil
+	}
+	for i := range candidates[:min(2, len(candidates))] {
+		move := &candidates[i]
+		if !d.competitive(pos.Turn(), candidates, move) {
+			continue
+		}
+		if err := d.verifySacrifice(ctx, pos, move); err != nil {
+			return Review{}, err
+		}
+		if move.Verification != nil && (review.Exceptional == nil || move.Brilliance > review.Exceptional.Brilliance) {
+			review.Exceptional = move
+		}
+	}
+	if review.Played != nil && review.Played.Verification != nil {
+		review.Class = Brilliant
+	} else if review.Played != nil && review.Exceptional != nil && materiallyWorse(pos.Turn(), *review.Played, *review.Exceptional, 100) {
+		review.Class = MissedBrilliance
+	}
+	return review, nil
+}
+
+func (d *Detector) shouldVerify(pos *chess.Position, candidates []Candidate, played string) bool {
+	for i := range candidates[:min(2, len(candidates))] {
+		candidate := &candidates[i]
+		move, _ := legalMove(pos, candidate.UCI)
+		if d.competitive(pos.Turn(), candidates, candidate) && len(d.offers(pos, move)) > 0 {
+			return true
+		}
+	}
+	return played == candidates[0].UCI && defensiveResource(pos.Turn(), candidates[0], candidates[1], d.options)
+}

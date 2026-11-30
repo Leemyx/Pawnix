@@ -3,6 +3,7 @@ module chessnexus
 go 1.26.0
 
 require (
+	github.com/corentings/chess/v2 v2.6.1
 	github.com/wailsapp/wails/v2 v2.17.1
 	modernc.org/sqlite v1.63.0
 )

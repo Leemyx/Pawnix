@@ -5,6 +5,7 @@ import type { StorageState } from './storage'
 import pieceCopyright from './assets/pieces/COPYRIGHT.txt?raw'
 import pieceLicense from './assets/pieces/LICENSE.txt?raw'
 import chessLicense from '../node_modules/chess.js/LICENSE?raw'
+import chessGoLicense from './assets/licenses/chess-go.txt?raw'
 
 export function Overview({ storage }: { storage: StorageState }) {
   return (
@@ -65,6 +66,8 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
         <pre>{pieceCopyright + '\n' + pieceLicense}</pre>
         <h3>chess.js</h3>
         <pre>{chessLicense}</pre>
+        <h3>Go chess library</h3>
+        <pre>{chessGoLicense}</pre>
       </details>}
       {!details && <a className="text-link inline-flex items-center" href="#settings">Storage settings <ArrowUpRight size={15} aria-hidden="true" /></a>}
     </section>

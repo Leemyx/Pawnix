@@ -20,6 +20,7 @@ type Search struct {
 	// Zero uses the current engine settings.
 	Depth  int
 	TimeMS int
+	Lines  int
 }
 
 func (s Search) roots() (string, error) {

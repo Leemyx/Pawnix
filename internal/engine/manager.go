@@ -189,7 +189,7 @@ func (m *Manager) start(search Search, revision int) (*job, error) {
 	if err != nil {
 		return nil, err
 	}
-	if search.Depth < 0 || search.Depth > 40 ||
+	if search.Depth < 0 || search.Depth > 40 || search.Lines < 0 || search.Lines > 5 ||
 		(search.TimeMS != 0 && (search.TimeMS < 250 || search.TimeMS > 120000)) {
 		return nil, errors.New("search limits are outside the supported ranges")
 	}
@@ -210,6 +210,9 @@ func (m *Manager) start(search Search, revision int) (*job, error) {
 	}
 	if search.TimeMS != 0 {
 		config.TimeMS = search.TimeMS
+	}
+	if search.Lines != 0 {
+		config.MultiPV = search.Lines
 	}
 	count := min(search.LegalMoves, config.MultiPV)
 	if roots != "" {
