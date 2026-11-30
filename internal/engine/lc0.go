@@ -31,7 +31,11 @@ func NewLc0(config Config, enabled bool) *Manager {
 func DefaultLc0Config() Config { return lc0Profiles()[1] }
 
 func ValidateLc0Config(c Config) (Config, error) {
-	c, err := validateConfig(c, "Lc0")
+	return validateNetworkConfig(c, "Lc0")
+}
+
+func validateNetworkConfig(c Config, label string) (Config, error) {
+	c, err := validateConfig(c, label)
 	if err != nil {
 		return c, err
 	}

@@ -512,6 +512,8 @@ Adaptorul Patricia 5.1 folosește executabilul UCI local cu rețelele incluse î
 
 Lc0 folosește un executabil și un fișier de ponderi locale. Configurarea verifică rețeaua și backendul printr-o căutare scurtă. CPU BLAS este implicit, iar accelerarea GPU se activează explicit. [Pachetele Lc0 pentru Windows](https://lczero.org/play/download/)
 
+Maia v1 reutilizează executabilul local Lc0 cu ponderile corespunzătoare nivelului Lichess ales, între 1100 și 1900. O căutare UCI de un nod produce mutarea prezisă. Stockfish oferă evaluarea obiectivă. [Modele Maia v1](https://github.com/CSSLab/maia-chess/releases/tag/v1.0)
+
 Clasificarea deterministă în Go compară mutarea jucată cu alternative verificate de Stockfish. Pentru mutările strălucitoare, investighează materialul cedat, acceptarea și refuzul sacrificiului, compensația și resursele defensive. Prevede un scor experimental de la 0 la 100, cu praguri documentate și configurabile. O poziție poate să nu conțină nicio mutare strălucitoare. O oportunitate ratată poate deveni exercițiu dintr-o partidă finalizată.
 
 Profilurile Best, Aggressive, Hyper Aggressive, Defensive, Positional, Tactical, Brilliant, Human-like și Endgame folosesc criterii explicite. Profilurile personale pot defini ponderi și limita pierderii obiective. Consensul reunește mutările UCI identice și păstrează sursele. Filtrează candidații prin căutări Stockfish comparabile înainte de clasificarea stilistică și tratează matul separat de centipawns. Rezultatele includ SAN, variante, punctaje, surse, starea verificării și dovezi. Acordul dintre motoare nu înlocuiește verificarea.

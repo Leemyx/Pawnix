@@ -53,6 +53,11 @@
 - **Lc0** — An optional UCI worker stores its executable, network, backend, and limits separately. The default backend is CPU BLAS. GPU backends are opt-in and must be advertised by the selected executable. The connection runs a depth-one probe because Lc0 can acknowledge readiness before loading weights. GPU processes exit after five idle seconds to release their allocations.
 - **Cache** — Lc0 checks the configured weights before reusing a process. The session cache includes the network path, size, modification time, backend, executable identity, and search settings. Lc0 supplies positional candidates through the local analyzer contract. Stockfish remains the objective verifier. [Lc0 release](https://github.com/LeelaChessZero/lc0/releases/tag/v0.32.1) · [Engine parameters](https://lczero.org/play/configuration/flags/)
 
+## Multi-engine stage 6
+
+- **Maia** — A separate optional UCI worker uses the installed Lc0 executable with a Maia v1 rating model. Models cover Lichess target ratings from 1100 through 1900 in steps of 100. The adapter uses one node and one line for prediction. Cache identity includes the network and rating. Analysis Lab shows the predicted move separately from Stockfish evaluation. The UCI integration exposes one prediction per position. [Maia instructions](https://github.com/CSSLab/maia-chess#how-to-run-maia)
+- **Model distribution** — Chess Nexus loads separately installed official weights. Test downloads remain in the ignored development directory. Maia's repository is GPL-3.0. The upstream discussion refers to upstream licenses for model redistribution. [Official release](https://github.com/CSSLab/maia-chess/releases/tag/v1.0) · [License discussion](https://github.com/CSSLab/maia-chess/issues/76)
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

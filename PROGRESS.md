@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 6
+
+Added Maia v1 to the Analysis Lab engine selector. Maia uses the local Lc0 executable, predicts one move with a one-node search, and shows that prediction separately from Stockfish scores. Settings persists the target Lichess rating and can resolve the matching installed weight automatically.
+
+Verified the official models for ratings 1100, 1500, and 1900 on Windows with Lc0 v0.32.1, plus model discovery, invalid rating handling, and cache separation. The Go suite, vet, frontend tests, and Windows x64 build passed. The local UCI adapter supplies a single move prediction per position. Stage 7 adds the Human-like ranking profile and the broader consensus system. [Maia v1 release](https://github.com/CSSLab/maia-chess/releases/tag/v1.0)
+
 ## 2026-11-30 — Analysis Lab engine selection
 
 Analysis Lab now selects the search engine independently of the playing style. Stockfish, Patricia and Lc0 are selectable. Automatic uses ready optional engines when the style calls for them and falls back to Stockfish. The last manual engine choice is remembered. Selecting a local optional engine enables it for the session without a trip to Settings.

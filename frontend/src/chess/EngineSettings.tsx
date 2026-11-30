@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Cpu } from 'lucide-react'
-import { PickLc0, PickLc0Weights, PickPatricia, PickStockfish, SaveEngineConfig, SaveLc0Config, SavePatriciaConfig } from '../../wailsjs/go/main/App'
+import { PickLc0, PickLc0Weights, PickPatricia, PickStockfish, SaveEngineConfig, SaveLc0Config, SaveMaiaConfig, SavePatriciaConfig } from '../../wailsjs/go/main/App'
 import type { engine } from '../../wailsjs/go/models'
 import { errorMessage } from './study'
 
@@ -12,12 +12,15 @@ const fields = [
   { key: 'timeMS', label: 'Time limit (ms)', min: 250, max: 120000 },
 ] as const
 
-type Name = 'Stockfish' | 'Patricia' | 'Lc0'
-const pickers = { Stockfish: PickStockfish, Patricia: PickPatricia, Lc0: PickLc0 }
-const saves = { Stockfish: SaveEngineConfig, Patricia: SavePatriciaConfig, Lc0: SaveLc0Config }
+type Name = 'Stockfish' | 'Patricia' | 'Lc0' | 'Maia'
+const pickers = { Stockfish: PickStockfish, Patricia: PickPatricia, Lc0: PickLc0, Maia: PickLc0 }
+const saves = { Stockfish: SaveEngineConfig, Patricia: SavePatriciaConfig, Lc0: SaveLc0Config, Maia: SaveMaiaConfig }
+const descriptions = { Stockfish: 'Local position analysis', Patricia: 'Attacking move candidates',
+  Lc0: 'Positional move candidates', Maia: 'Human move prediction' }
 
 function EngineForm({ name, status, onSave }: { name: Name; status: engine.Status; onSave: (status: engine.Status) => void }) {
-  const isLc0 = name === 'Lc0'
+  const isMaia = name === 'Maia'
+  const usesWeights = name === 'Lc0' || isMaia
   const pathID = name.toLowerCase() + '-path'
   const [draft, setDraft] = useState(status.config)
   const [enabled, setEnabled] = useState(status.kind !== 'disabled')
@@ -53,17 +56,23 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
         <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
         Enable {name}
       </label>}
-      <label htmlFor={pathID}>Executable path</label>
+      <label htmlFor={pathID}>{isMaia ? 'Lc0 executable path' : 'Executable path'}</label>
       <div className="engine-path">
-        <input id={pathID} value={draft.path} placeholder={'Auto-detect ' + name}
+        <input id={pathID} value={draft.path} placeholder={'Auto-detect ' + (isMaia ? 'Lc0' : name)}
           onChange={(event) => setDraft({ ...draft, path: event.target.value })} />
         <button type="button" className="chess-button" onClick={() => void browse('path')}>Browse…</button>
         {draft.path && <button type="button" className="chess-button" onClick={() => setDraft({ ...draft, path: '' })}>Auto-detect</button>}
       </div>
-      {isLc0 && <>
-        <label htmlFor="lc0-weights">Network weights</label>
+      {isMaia && <label>Target Lichess rating
+        <select value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: Number(event.target.value), weights: '' })}>
+          {Array.from({ length: 9 }, (_, index) => 1100 + index * 100).map((rating) => <option key={rating}>{rating}</option>)}
+        </select>
+      </label>}
+      {usesWeights && <>
+        <label htmlFor={pathID + '-weights'}>Network weights</label>
         <div className="engine-path">
-          <input id="lc0-weights" value={draft.weights} placeholder="Auto-detect next to Lc0"
+          <input id={pathID + '-weights'} value={draft.weights}
+            placeholder={isMaia ? 'Auto-detect maia-' + draft.rating + '.pb.gz' : 'Auto-detect next to Lc0'}
             onChange={(event) => setDraft({ ...draft, weights: event.target.value })} />
           <button type="button" className="chess-button" onClick={() => void browse('weights')}>Browse…</button>
         </div>
@@ -80,12 +89,12 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
         <label>Profile
           <select value={draft.profile} onChange={(event) => {
             const preset = status.profiles.find((profile) => profile.profile === event.target.value)
-            if (preset) setDraft({ ...preset, path: draft.path, weights: draft.weights, backend: draft.backend })
+            if (preset) setDraft({ ...preset, path: draft.path, weights: draft.weights, backend: draft.backend, rating: draft.rating })
           }}>
             {status.profiles.map((profile) => <option key={profile.profile}>{profile.profile}</option>)}
           </select>
         </label>
-        {fields.filter(({ key }) => !isLc0 || key !== 'hash').map(({ key, label, min, max }) => (
+        {fields.filter(({ key }) => (!usesWeights || key !== 'hash') && (!isMaia || (key !== 'depth' && key !== 'multiPV'))).map(({ key, label, min, max }) => (
           <label key={key}>{label}
             <input type="number" required value={Number.isNaN(draft[key]) ? '' : draft[key]} min={min} max={max}
               onChange={(event) => setDraft({ ...draft, [key]: event.target.valueAsNumber })} />
@@ -116,7 +125,7 @@ export function EngineSettings({ name = 'Stockfish', status, error, onSave }: {
     <section className="panel" aria-labelledby={headingID}>
       <header className="panel-header flex items-center">
         <span className="tile-icon"><Cpu size={18} aria-hidden="true" /></span>
-        <div><h2 id={headingID}>{name} engine</h2><p>{name === 'Patricia' ? 'Attacking move candidates' : name === 'Lc0' ? 'Positional move candidates' : 'Local position analysis'}</p></div>
+        <div><h2 id={headingID}>{name} engine</h2><p>{descriptions[name]}</p></div>
       </header>
       <div className="engine-settings-status" role="status">
         <span className={'status-label flex items-center ' + (error || kind === 'missing' || kind === 'error' ? 'error' : kind)}>

@@ -14,6 +14,7 @@ import (
 const engineSetting = "stockfish"
 const patriciaSetting = "patricia"
 const lc0Setting = "lc0"
+const maiaSetting = "maia"
 
 type optionalEngineSettings struct {
 	Enabled bool          `json:"enabled"`
@@ -85,6 +86,24 @@ func (app *App) PickPatricia() (string, error) { return app.pickEngine("Patricia
 func (app *App) Lc0Status() engine.Status { return app.lc0.Status() }
 
 func (app *App) PickLc0() (string, error) { return app.pickEngine("Lc0") }
+
+func (app *App) MaiaStatus() engine.Status { return app.maia.Status() }
+
+func (app *App) SaveMaiaConfig(config engine.Config, enabled bool) (engine.Status, error) {
+	config, err := engine.ValidateMaiaConfig(config)
+	if err != nil {
+		return engine.Status{}, err
+	}
+	app.engineSave.Lock()
+	defer app.engineSave.Unlock()
+	if err := app.saveEngineSetting(maiaSetting, optionalEngineSettings{Config: config, Enabled: enabled}); err != nil {
+		return engine.Status{}, err
+	}
+	if config.Path == "" {
+		config.Path = app.lc0.Status().Config.Path
+	}
+	return app.maia.ConfigureEnabled(config, enabled), nil
+}
 
 func (app *App) PickLc0Weights() (string, error) {
 	return runtime.OpenFileDialog(app.ctx, runtime.OpenDialogOptions{Title: "Select Lc0 network weights",

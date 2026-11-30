@@ -43,7 +43,13 @@ func run() error {
 	lc0Prefs := loadOptionalEngine(store, lc0Setting, engine.DefaultLc0Config(), engine.ValidateLc0Config)
 	lc0 := engine.NewLc0(lc0Prefs.Config, lc0Prefs.Enabled)
 	defer lc0.Close()
-	app := &App{store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0}
+	maiaPrefs := loadOptionalEngine(store, maiaSetting, engine.DefaultMaiaConfig(), engine.ValidateMaiaConfig)
+	if maiaPrefs.Config.Path == "" {
+		maiaPrefs.Config.Path = lc0Prefs.Config.Path
+	}
+	maia := engine.NewMaia(maiaPrefs.Config, maiaPrefs.Enabled)
+	defer maia.Close()
+	app := &App{store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,
@@ -58,6 +64,7 @@ func run() error {
 			manager.Close()
 			patricia.Close()
 			lc0.Close()
+			maia.Close()
 		},
 		Bind: []any{app},
 	})

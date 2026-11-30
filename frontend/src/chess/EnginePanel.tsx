@@ -28,7 +28,7 @@ export function EvaluationBar({ score, orientation, perspective, toggle }: {
 }
 
 export function EnginePanel({ status, analysis, lines, perspective, playingStyle, onPlayingStyleChange, appliedStyle,
-  engineName, engineChoice, engineChoices, onEngineChoice, scoreSource, verificationMessage,
+  engineName, engineChoice, engineChoices, onEngineChoice, scoreSource, verificationMessage, prediction,
   selected, onSelect, arrows, onArrows, ended, error }: {
   status?: engine.Status
   analysis: ReturnType<typeof usePositionAnalysis>
@@ -43,6 +43,7 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
   onEngineChoice: (choice: string) => void
   scoreSource: string
   verificationMessage?: string
+  prediction?: string
   selected?: number
   onSelect: (rank: number) => void
   arrows: boolean
@@ -93,18 +94,19 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
       </label>
       {(message || invalid) && <p className="engine-message" role="status">{invalid ? engineName + ' returned an invalid principal variation.' : message}</p>}
       {verificationMessage && <p className="engine-summary" role="status">{verificationMessage}</p>}
+      {prediction && <p className="engine-summary">Maia {status?.config.rating} predicts <strong>{prediction}</strong></p>}
       {(status?.kind === 'missing' || status?.kind === 'error') &&
         <a className="engine-profile" href="#settings">Configure {engineName}</a>}
       {lines.length > 0 && <>
-        <p className="engine-summary">{scoreSource} scores · Depth {lines[0].depth} · {perspective === 'w' ? 'White' : 'Black'} perspective{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached && scoreSource === engineName ? ' · Cached' : ''}</p>
+        <p className="engine-summary">{scoreSource === 'Maia' ? 'Maia prediction' : scoreSource + ' scores · Depth ' + lines[0].depth + ' · ' + (perspective === 'w' ? 'White' : 'Black') + ' perspective'}{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached && scoreSource === engineName ? ' · Cached' : ''}</p>
         <ol className="engine-lines" aria-label="Candidate moves">
           {lines.map((line) => (
             <li key={line.rank}>
               <button type="button" className="engine-line" aria-pressed={selected === line.rank}
-                onClick={() => onSelect(line.rank)} title={explainScore(line.score, perspective)}>
+                onClick={() => onSelect(line.rank)} title={scoreSource === 'Maia' ? undefined : explainScore(line.score, perspective)}>
                 <span className={'engine-rank rank-' + line.rank}>{line.rank}</span>
                 <strong>{line.san}</strong>
-                <span className="engine-score">{formatScore(line.score, perspective)}</span>
+                {scoreSource !== 'Maia' && <span className="engine-score">{formatScore(line.score, perspective)}</span>}
                 <span className="engine-variation">{line.variation}</span>
               </button>
             </li>

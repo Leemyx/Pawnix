@@ -37,7 +37,7 @@ export function useEngineStatus(watch: boolean, readStatus = EngineStatus) {
   return { status, error, accept }
 }
 
-export type AnalysisEngine = 'Stockfish' | 'Patricia' | 'Lc0'
+export type AnalysisEngine = 'Stockfish' | 'Patricia' | 'Lc0' | 'Maia'
 type Position = { name: AnalysisEngine; fen: string; legalMoves: number; revision?: number }
 type Flight = {
   position: Position

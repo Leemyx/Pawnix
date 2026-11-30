@@ -284,6 +284,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
         <div className="analysis-side">
           <MoveList moves={study.moves} ply={ply} onJump={jump} />
           <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
+            prediction={engineName === 'Maia' && nativeLines?.[0] ? describeVariation(fen, nativeLines[0])?.san : undefined}
             engineName={engineName} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={onEngineChoice}
             scoreSource={engineName === 'Stockfish' || rawLines ? 'Stockfish' : engineName}
             verificationMessage={provisional && lines.length > 0 ? checked?.error

@@ -16,6 +16,8 @@ func (app *App) analysisEngine(name string) (*engine.Manager, error) {
 		return app.patricia, nil
 	case "Lc0":
 		return app.lc0, nil
+	case "Maia":
+		return app.maia, nil
 	default:
 		return nil, errors.New("unknown analysis engine")
 	}
@@ -31,6 +33,9 @@ func (app *App) ActivateAnalysisEngine(name string) (engine.Status, error) {
 	status := manager.Status()
 	if status.Kind != "disabled" {
 		return status, nil
+	}
+	if name == "Maia" && status.Config.Path == "" {
+		status.Config.Path = app.lc0.Status().Config.Path
 	}
 	// Selecting an engine explicitly is sufficient to start it. Its path
 	// and optional weights are resolved by the same adapter used by Settings.

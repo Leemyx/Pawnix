@@ -17,6 +17,7 @@ type App struct {
 	engine     *engine.Manager
 	patricia   *engine.Manager
 	lc0        *engine.Manager
+	maia       *engine.Manager
 	engineSave sync.Mutex
 	verifyMu   sync.Mutex
 	verifyStop context.CancelFunc

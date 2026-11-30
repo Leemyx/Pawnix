@@ -339,10 +339,7 @@ func (m *Manager) work() {
 			continue
 		}
 		if p != nil && m.adapter.network {
-			weights := config.Weights
-			if weights == "" {
-				weights = bundledWeights(file.path)
-			}
+			weights := m.networkPath(config, file.path)
 			network, err := identifyNetwork(weights)
 			if err != nil || weights != file.weights || network != file.network {
 				p.close()
@@ -364,7 +361,7 @@ func (m *Manager) work() {
 		}
 
 		count := j.count
-		if !p.options["MultiPV"] {
+		if p.prediction || !p.options["MultiPV"] {
 			count = 1
 		}
 		key := cacheKey{binary: file, config: j.config, fen: j.fen, count: count, roots: j.roots}
@@ -411,10 +408,11 @@ func (m *Manager) connect(ctx context.Context, config Config) (*process, binary,
 	file.modified, file.size = info.ModTime().UnixNano(), info.Size()
 	if m.adapter.network {
 		file.gpu = config.Backend == "cuda-auto" || config.Backend == "onnx-dml"
-		if config.Weights == "" {
-			config.Weights = bundledWeights(path)
-		}
+		config.Weights = m.networkPath(config, path)
 		file.weights = config.Weights
+		if config.Weights == "" && m.adapter.prediction {
+			return nil, file, fmt.Errorf("Maia model %d was not found. Choose its weights in Settings.", config.Rating)
+		}
 		file.network, err = identifyNetwork(config.Weights)
 		if err != nil {
 			return nil, file, err
@@ -423,8 +421,21 @@ func (m *Manager) connect(ctx context.Context, config Config) (*process, binary,
 	p, err := openProcess(ctx, m.command(path), m.adapter, config)
 	if err == nil {
 		file.name = p.name
+		if m.adapter.prediction {
+			file.name = fmt.Sprintf("Maia %d · %s", config.Rating, p.name)
+		}
 	}
 	return p, file, err
+}
+
+func (m *Manager) networkPath(config Config, executable string) string {
+	if config.Weights != "" {
+		return config.Weights
+	}
+	if m.adapter.prediction {
+		return maiaWeights(executable, config.Rating)
+	}
+	return bundledWeights(executable)
 }
 
 func (m *Manager) setStatus(revision int, file binary, err error) {

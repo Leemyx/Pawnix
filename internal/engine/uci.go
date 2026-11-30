@@ -18,13 +18,14 @@ const handshakeTimeout = 8 * time.Second
 const stopTimeout = 1500 * time.Millisecond
 
 type uciAdapter struct {
-	network   bool
-	label     string
-	detect    func(string) (string, error)
-	matches   func(string) bool
-	required  []string
-	profiles  func() []Config
-	rootMoves bool
+	prediction bool
+	network    bool
+	label      string
+	detect     func(string) (string, error)
+	matches    func(string) bool
+	required   []string
+	profiles   func() []Config
+	rootMoves  bool
 }
 
 var stockfishUCI = uciAdapter{
@@ -37,18 +38,19 @@ var stockfishUCI = uciAdapter{
 }
 
 type process struct {
-	cmd      *exec.Cmd
-	stdin    io.WriteCloser
-	stdout   *os.File
-	lines    chan string
-	done     chan struct{}
-	stopRead chan struct{}
-	name     string
-	threads  int
-	hash     int
-	multiPV  int
-	label    string
-	options  map[string]bool
+	prediction bool
+	cmd        *exec.Cmd
+	stdin      io.WriteCloser
+	stdout     *os.File
+	lines      chan string
+	done       chan struct{}
+	stopRead   chan struct{}
+	name       string
+	threads    int
+	hash       int
+	multiPV    int
+	label      string
+	options    map[string]bool
 }
 
 func openProcess(ctx context.Context, cmd *exec.Cmd, adapter uciAdapter, config Config) (*process, error) {
@@ -71,7 +73,7 @@ func openProcess(ctx context.Context, cmd *exec.Cmd, adapter uciAdapter, config 
 		return nil, fmt.Errorf("could not launch %s: %w", adapter.label, err)
 	}
 	p := &process{cmd: cmd, stdin: stdin, stdout: stdout, lines: make(chan string, 128),
-		done: make(chan struct{}), stopRead: make(chan struct{}), label: adapter.label}
+		done: make(chan struct{}), stopRead: make(chan struct{}), label: adapter.label, prediction: adapter.prediction}
 	go func() {
 		defer close(p.lines)
 		scanner := bufio.NewScanner(stdout)
@@ -190,7 +192,11 @@ func (p *process) initialize(ctx context.Context, adapter uciAdapter, config Con
 	if err := p.send("position startpos"); err != nil {
 		return err
 	}
-	if err := p.send("go depth 1"); err != nil {
+	probe := "go depth 1"
+	if p.prediction {
+		probe = "go nodes 1"
+	}
+	if err := p.send(probe); err != nil {
 		return err
 	}
 	for {
@@ -256,6 +262,9 @@ func (p *process) search(ctx context.Context, fen string, black bool, count int,
 		return nil, err
 	}
 	command := fmt.Sprintf("go depth %d movetime %d", config.Depth, config.TimeMS)
+	if p.prediction {
+		command = "go nodes 1"
+	}
 	var allowed []string
 	if roots != "" {
 		command += " searchmoves " + roots
