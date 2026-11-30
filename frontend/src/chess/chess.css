@@ -284,6 +284,7 @@ button.evaluation-bar { cursor: pointer; }
 .engine-toggles { gap: 12px; margin-top: 10px; }
 .engine-toggles label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
 .engine-toggles input { accent-color: #b9a5ff; }
+.engine-style-control { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .engine-message, .engine-summary { margin-top: 9px; color: var(--muted); font-size: 12px; }
 .engine-lines { display: grid; gap: 5px; margin-top: 7px; max-height: 255px; overflow: auto; padding: 2px; }
 .engine-line {

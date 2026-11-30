@@ -8,12 +8,17 @@ import { AnalysisLab } from './chess/AnalysisLab'
 import { MyGames } from './chess/MyGames'
 import { EngineSettings } from './chess/EngineSettings'
 import { useEngineStatus } from './chess/useEngine'
-import { playingStyles, readPlayingStyle, savePlayingStyle } from './chess/playingStyle'
+import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
+import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
 
 export function App() {
   const [{ section, gameId }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
+  function changePlayingStyle(style: PlayingStyle) {
+    setPlayingStyle(style)
+    savePlayingStyle(style)
+  }
   const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings')
   const patricia = useEngineStatus(section.id === 'settings', PatriciaStatus)
   const lc0 = useEngineStatus(section.id === 'settings', Lc0Status)
@@ -69,15 +74,7 @@ export function App() {
             <span className="current-crumb">{section.label}</span>
           </div>
           <div className="flex items-center gap-3">
-            <select className="chess-button" aria-label="Playing style" value={playingStyle} onChange={(event) => {
-              const style = playingStyles.find((item) => item === event.target.value)
-              if (style) {
-                setPlayingStyle(style)
-                savePlayingStyle(style)
-              }
-            }}>
-              {playingStyles.map((style) => <option key={style}>{style}</option>)}
-            </select>
+            <PlayingStyleSelect value={playingStyle} onChange={changePlayingStyle} />
             <span className="offline-label flex items-center"><ShieldCheck size={15} aria-hidden="true" /> Offline workspace</span>
           </div>
         </header>
@@ -96,7 +93,8 @@ export function App() {
             </div>}
             {section.id === 'games' && <MyGames />}
             <div hidden={section.id !== 'analysis'}>
-              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={engine.status} engineError={engine.error} playingStyle={playingStyle} />
+              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={engine.status}
+                engineError={engine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle} />
             </div>
             {section.planned && <PlannedSection section={section} />}
           </div>

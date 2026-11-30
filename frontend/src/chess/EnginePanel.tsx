@@ -3,6 +3,8 @@ import { Cpu } from 'lucide-react'
 import type { engine } from '../../wailsjs/go/models'
 import { explainScore, formatScore, whiteShare, type describeVariation, type EngineScore } from './enginePresentation'
 import { type usePositionAnalysis } from './useEngine'
+import { PlayingStyleSelect } from './PlayingStyleSelect'
+import type { PlayingStyle } from './playingStyle'
 
 type Variation = NonNullable<ReturnType<typeof describeVariation>>
 
@@ -25,12 +27,14 @@ export function EvaluationBar({ score, orientation, perspective, toggle }: {
   )
 }
 
-export function EnginePanel({ status, analysis, lines, perspective, playingStyle, selected, onSelect, arrows, onArrows, ended, error }: {
+export function EnginePanel({ status, analysis, lines, perspective, playingStyle, onPlayingStyleChange, appliedStyle, selected, onSelect, arrows, onArrows, ended, error }: {
   status?: engine.Status
   analysis: ReturnType<typeof usePositionAnalysis>
   lines: Variation[]
   perspective: Color
-  playingStyle?: string
+  playingStyle: PlayingStyle
+  onPlayingStyleChange: (style: PlayingStyle) => void
+  appliedStyle?: string
   selected?: number
   onSelect: (rank: number) => void
   arrows: boolean
@@ -68,10 +72,14 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
         <label><input type="checkbox" checked={automatic} onChange={(event) => setAutomatic(event.target.checked)} /> Auto-analyze</label>
         <label><input type="checkbox" checked={arrows} onChange={(event) => onArrows(event.target.checked)} /> Show arrows</label>
       </div>
+      <label className="engine-style-control">
+        Playing style
+        <PlayingStyleSelect value={playingStyle} onChange={onPlayingStyleChange} />
+      </label>
       {(message || invalid) && <p className="engine-message" role="status">{invalid ? 'Stockfish returned an invalid principal variation.' : message}</p>}
       {status?.kind === 'missing' && <a className="engine-profile" href="#settings">Configure Stockfish</a>}
       {lines.length > 0 && <>
-        <p className="engine-summary">Depth {lines[0].depth} · {perspective === 'w' ? 'White' : 'Black'} perspective{playingStyle ? ' · ' + playingStyle : ''}{result?.cached ? ' · Cached' : ''}</p>
+        <p className="engine-summary">Depth {lines[0].depth} · {perspective === 'w' ? 'White' : 'Black'} perspective{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached ? ' · Cached' : ''}</p>
         <ol className="engine-lines" aria-label="Candidate moves">
           {lines.map((line) => (
             <li key={line.rank}>

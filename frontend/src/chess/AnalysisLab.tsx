@@ -71,12 +71,13 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
   )
 }
 
-export function AnalysisLab({ active, gameId, engineStatus, engineError, playingStyle }: {
+export function AnalysisLab({ active, gameId, engineStatus, engineError, playingStyle, onPlayingStyleChange }: {
   active: boolean
   gameId?: number
   engineStatus?: engine.Status
   engineError: string
   playingStyle: PlayingStyle
+  onPlayingStyleChange: (style: PlayingStyle) => void
 }) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
@@ -262,7 +263,8 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
         <div className="analysis-side">
           <MoveList moves={study.moves} ply={ply} onJump={jump} />
           <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
-            playingStyle={currentRanking?.chosen ?? (completed && playingStyle === 'Best' ? 'Best' : undefined)}
+            playingStyle={playingStyle} onPlayingStyleChange={onPlayingStyleChange}
+            appliedStyle={currentRanking?.chosen ?? (completed && playingStyle === 'Best' ? 'Best' : undefined)}
             selected={selectedRank} onSelect={(rank) => {
               if (!showArrows) setShowArrows(true)
               setArrowChoice(showArrows && rank === selectedRank ? undefined : { fen, rank })
