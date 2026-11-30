@@ -73,7 +73,13 @@ func (app *App) CompareStudyPosition(id, fen string, profile intelligence.StyleP
 			sources = append(sources, intelligence.Source{Name: source.name, Analyzer: source.manager})
 		}
 	}
-	return detector.Compare(ctx, fen, profile, sources)
+	result, err := detector.Compare(ctx, fen, profile, sources)
+	app.verifyMu.Lock()
+	if err == nil && ctx.Err() == nil && app.taskID == id {
+		app.lastCompare = &verifiedComparison{fen: fen, style: string(profile.Style), moves: result.Moves}
+	}
+	app.verifyMu.Unlock()
+	return result, err
 }
 
 func (app *App) ReviewStudyMove(id, fen, played string) (intelligence.Review, error) {

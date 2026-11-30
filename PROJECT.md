@@ -525,3 +525,5 @@ Primele patru profiluri sunt disponibile în backend. Variantele ofensive pot fo
 Stilul implicit este Automatic. Selectorul din antet permite schimbarea stilului din orice secțiune și păstrează preferința între porniri. Analysis Lab aplică preferința candidaților deja verificați.
 
 Limitează simultaneitatea, resursele CPU și GPU și durata căutărilor. Folosește cache cu poziție, configurație, versiune și ponderi. Anulează lucrul depășit la schimbarea poziției. Extensia se implementează, se testează și se construiește pentru Windows câte o etapă în ordinea din ROADMAP.md.
+
+Antrenamentul local selectează exerciții din partide finalizate, înregistrează încercările și folosește aceleași dovezi Stockfish. Explicațiile opționale LM Studio aleg dovezi verificate potrivite nivelului. Aplicația poate afișa direct aceste dovezi când serviciul local este indisponibil.

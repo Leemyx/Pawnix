@@ -93,6 +93,10 @@ func TestStockfishBrilliance(t *testing.T) {
 		t.Fatalf("Opera Game classification = %+v, played = %+v", review, review.Played)
 	}
 	missed := strings.Split(opera, "16. Qb8+")[0] + "16. Qxe6+ 0-1"
+	exercise, err := detector.ExerciseFromGame(t.Context(), missed, "w", StyleBrilliant, nil)
+	if err != nil || exercise == nil || exercise.Ply != 30 || exercise.Solution != "b3b8" {
+		t.Fatalf("training exercise = %+v, %v", exercise, err)
+	}
 	review, err = detector.ReviewCompletedGameMove(t.Context(), missed, 30)
 	if err != nil || review.Class != MissedBrilliance || review.Exercise == nil || review.Exercise.Solution != "b3b8" {
 		t.Fatalf("missed opportunity = %+v, %v", review, err)

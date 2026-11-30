@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 9
+
+Mistake Replay and Daily Training create verified exercises from completed PGNs on the chosen side. The search checks up to eight eligible moves per request and supports general, attacking, defensive, tactical, and missed-brilliance exercises. SQLite schema v3 records exercises and legal attempts.
+
+AI Coach configures optional loopback LM Studio explanations. In Analysis Lab's comparison, Explain uses the stored verified evidence. LM Studio selects evidence for the user's level, and the application renders only validated items. Verified explanations remain available without LM Studio. GPU engine processes release their allocations before a configured model request. The API contract was verified with a local HTTP fixture. A live LM Studio model was unavailable in the verification environment. [LM Studio structured output](https://lmstudio.ai/docs/developer/openai-compat/structured-output)
+
 ## 2026-11-30 — Multi-engine stage 8
 
 Analysis Lab compares enabled engines, expands verified move evidence, previews recommendations on the board, and reviews a played move with its classification. The comparison supports all built-in styles, the objective loss budget and saved custom profiles. Stockfish settings expose the optional Syzygy folder.

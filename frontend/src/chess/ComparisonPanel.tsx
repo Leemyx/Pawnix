@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Color } from 'chess.js'
-import { CompareStudyPosition, ReviewStudyMove, SaveStyleProfile, StyleProfiles } from '../../wailsjs/go/main/App'
-import { intelligence } from '../../wailsjs/go/models'
+import { CompareStudyPosition, ExplainVerifiedMove, ReviewStudyMove, SaveStyleProfile, StyleProfiles } from '../../wailsjs/go/main/App'
+import { type coach, intelligence } from '../../wailsjs/go/models'
 import { formatScore } from './enginePresentation'
 import { errorMessage } from './study'
 import { useStudyTask } from './useStudyTask'
@@ -36,6 +36,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   const [saveMessage, setSaveMessage] = useState('')
   const [focusedMove, setFocusedMove] = useState('')
   const task = useStudyTask<StudyResult>()
+  const explanation = useStudyTask<{ move: string; result: coach.Explanation }>()
 
   useEffect(() => {
     let current = true
@@ -54,6 +55,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   }
 
   function start(operation: (id: string) => Promise<StudyResult>) {
+    explanation.cancel()
     setFocusedMove('')
     onArrow()
     void task.run(operation)
@@ -128,8 +130,17 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
             setFocusedMove(next)
             onArrow(next || undefined)
           }}>Show on board</button>
+          <button type="button" className="chess-button" disabled={explanation.busy}
+            onClick={() => void explanation.run(async (id) => ({ move: move.uci, result: await ExplainVerifiedMove(id, fen, move.uci) }))}>Explain</button>
+          {explanation.result?.move === move.uci && <>
+            <p>{explanation.result.result.mode}</p>
+            {explanation.result.result.note && <p>{explanation.result.result.note}</p>}
+            <ul>{explanation.result.result.facts.map((item) => <li key={item}>{item}</li>)}</ul>
+          </>}
         </details>)}
       </>}
+      {explanation.busy && <button type="button" className="chess-button" onClick={explanation.cancel}>Cancel explanation</button>}
+      {explanation.error && <p role="alert">{explanation.error}</p>}
       {review && <p className="engine-summary" role="status">
         {classificationIcons[review.Class]} {review.Class}
         {review.Played?.Brilliance ? ' · Brilliance ' + review.Played.Brilliance : ''}

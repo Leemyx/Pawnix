@@ -140,12 +140,14 @@ func (s *Store) SaveGames(ctx context.Context, games []GameInput) (ImportResult,
 }
 
 func (s *Store) ListGames(ctx context.Context, search, result string, offset int) (GamePage, error) {
-	if len(search) > 1024 || offset < 0 || (result != "" && !validResult(result)) {
+	if len(search) > 1024 || offset < 0 || (result != "" && result != "completed" && !validResult(result)) {
 		return GamePage{}, errors.New("invalid game filter")
 	}
 	query := `SELECT id, white, black, event, played_on, result, plies FROM games WHERE 1=1`
 	args := []any{}
-	if result != "" {
+	if result == "completed" {
+		query += " AND result <> '*'"
+	} else if result != "" {
 		query += " AND result = ?"
 		args = append(args, result)
 	}

@@ -63,6 +63,11 @@
 - The comparison runs enabled engines sequentially, merges equal UCI roots, and retains proposal provenance. Up to five roots share a Stockfish search. A common objective filter precedes all style weights. Mate scores remain separate. Quiet positional and endgame scores use board features, while tactical evidence distinguishes verified lines from geometric motifs.
 - Custom profiles store nine integer weights and a centipawn budget in SQLite. Stockfish can receive an optional local Syzygy directory. The weights are relative ranking heuristics.
 
+## Multi-engine stage 9
+
+- Training analyzes completed local PGNs through the same verifier, stores source game and ply in SQLite, and checks legal answers before counting attempts. The most recent eight eligible moves bound one exercise search.
+- The optional coach calls LM Studio over loopback. It supplies server-held evidence and accepts only validated indexes into that evidence. Refused redirects, bounded requests, cancellation, and deterministic fallback preserve offline operation. GPU workers release their processes before requesting a model.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

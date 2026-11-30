@@ -291,6 +291,8 @@ button.evaluation-bar { cursor: pointer; }
 .comparison-result p, .comparison-result ul { margin: 6px 0; color: var(--muted); }
 .comparison-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 6px; margin: 7px 0; }
 .comparison-scores dd { margin: 0; font-variant-numeric: tabular-nums; }
+.training-board-wrap { max-width: 520px; margin-top: 12px; }
+.training-board-wrap > p { margin: 10px 0; color: var(--muted); font-size: 13px; }
 .engine-message, .engine-summary { margin-top: 9px; color: var(--muted); font-size: 12px; }
 .engine-lines { display: grid; gap: 5px; margin-top: 7px; max-height: 255px; overflow: auto; padding: 2px; }
 .engine-line {

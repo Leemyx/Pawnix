@@ -22,14 +22,14 @@ export const navigation: { label: string; sections: Section[] }[] = [
       overview,
       { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'Import, find, and reopen games stored on this device.' },
       { id: 'analysis', label: 'Analysis Lab', icon: FlaskConical, summary: 'Play through games and explore positions on the board.' },
-      { id: 'coach', label: 'AI Coach', icon: Sparkles, summary: 'Get explanations based on Stockfish analysis.', planned: 'Local coaching with LM Studio is planned for Phase 6.' },
+      { id: 'coach', label: 'AI Coach', icon: Sparkles, summary: 'Configure optional LM Studio explanations for verified moves.' },
     ],
   },
   {
     label: 'Training',
     sections: [
-      { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit positions from your own games.', planned: 'Mistake Replay is planned for Phase 7.' },
-      { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice skills based on your recent games.', planned: 'Adaptive training is planned for Phase 7.' },
+      { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
+      { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.', planned: 'Engine play is planned for Phase 8.' },
       { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'Study opening ideas and practice your repertoire.', planned: 'Opening study is planned for Phase 8.' },
     ],

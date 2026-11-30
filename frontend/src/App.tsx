@@ -10,6 +10,8 @@ import { EngineSettings } from './chess/EngineSettings'
 import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
 import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
+import { Training } from './chess/Training'
+import { CoachSettings } from './CoachSettings'
 
 type EngineChoice = 'Automatic' | AnalysisEngine
 const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0', 'Maia']
@@ -118,6 +120,9 @@ export function App() {
               <EngineSettings name="Maia" status={maia.status} error={maia.error} onSave={maia.accept} />
             </div>}
             {section.id === 'games' && <MyGames />}
+            {section.id === 'coach' && <CoachSettings />}
+            {(section.id === 'training' || section.id === 'replay') && <Training key={section.id}
+              defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={selectedEngine.status}
                 engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}

@@ -92,6 +92,7 @@ type Manager struct {
 	done     chan struct{}
 	command  func(string) *exec.Cmd
 	adapter  uciAdapter
+	release  chan chan struct{}
 }
 
 func New(config Config) *Manager { return newManager(config, engineCommand) }
@@ -102,7 +103,8 @@ func newManager(config Config, command func(string) *exec.Cmd) *Manager {
 
 func newUCIManager(config Config, command func(string) *exec.Cmd, adapter uciAdapter, enabled bool) *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
-	m := &Manager{ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1), done: make(chan struct{}), command: command, adapter: adapter}
+	m := &Manager{ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1), done: make(chan struct{}), command: command, adapter: adapter,
+		release: make(chan chan struct{})}
 	m.ConfigureEnabled(config, enabled)
 	go m.work()
 	return m
@@ -280,6 +282,29 @@ func (m *Manager) Close() {
 	<-m.done
 }
 
+// ReleaseGPU waits for any canceled search to drain and frees the process's
+// device memory before the local coach requests its model.
+func (m *Manager) ReleaseGPU(ctx context.Context) error {
+	backend := m.Status().Config.Backend
+	if backend != "cuda-auto" && backend != "onnx-dml" {
+		return nil
+	}
+	done := make(chan struct{})
+	select {
+	case <-m.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case m.release <- done:
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (m *Manager) work() {
 	defer close(m.done)
 	var p *process
@@ -304,6 +329,13 @@ func (m *Manager) work() {
 		select {
 		case <-m.ctx.Done():
 			return
+		case released := <-m.release:
+			if p != nil && file.gpu {
+				p.close()
+				p = nil
+			}
+			close(released)
+			continue
 		case <-idleGPU:
 			p.close()
 			p = nil
