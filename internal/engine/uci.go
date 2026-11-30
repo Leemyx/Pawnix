@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -17,6 +18,7 @@ const handshakeTimeout = 8 * time.Second
 const stopTimeout = 1500 * time.Millisecond
 
 type uciAdapter struct {
+	network   bool
 	label     string
 	detect    func(string) (string, error)
 	matches   func(string) bool
@@ -49,7 +51,7 @@ type process struct {
 	options  map[string]bool
 }
 
-func openProcess(ctx context.Context, cmd *exec.Cmd, adapter uciAdapter) (*process, error) {
+func openProcess(ctx context.Context, cmd *exec.Cmd, adapter uciAdapter, config Config) (*process, error) {
 	hideConsole(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -86,9 +88,13 @@ func openProcess(ctx context.Context, cmd *exec.Cmd, adapter uciAdapter) (*proce
 		close(p.done)
 	}()
 
-	setup, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	limit := handshakeTimeout
+	if adapter.network && (config.Backend == "cuda-auto" || config.Backend == "onnx-dml") {
+		limit = 20 * time.Second
+	}
+	setup, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	if err := p.initialize(setup, adapter); err != nil {
+	if err := p.initialize(setup, adapter, config); err != nil {
 		p.close()
 		return nil, fmt.Errorf("%s handshake: %w", adapter.label, err)
 	}
@@ -129,11 +135,12 @@ func (p *process) next(ctx context.Context) (string, error) {
 	}
 }
 
-func (p *process) initialize(ctx context.Context, adapter uciAdapter) error {
+func (p *process) initialize(ctx context.Context, adapter uciAdapter, config Config) error {
 	if err := p.send("uci"); err != nil {
 		return err
 	}
 	p.options = make(map[string]bool)
+	var backends []string
 	for {
 		line, err := p.next(ctx)
 		if err != nil {
@@ -146,8 +153,11 @@ func (p *process) initialize(ctx context.Context, adapter uciAdapter) error {
 			p.name = name
 		}
 		if option, ok := strings.CutPrefix(line, "option name "); ok {
-			name, _, _ := strings.Cut(option, " type ")
+			name, details, _ := strings.Cut(option, " type ")
 			p.options[name] = true
+			if adapter.network && name == "Backend" {
+				backends = strings.Split(details, " var ")[1:]
+			}
 		}
 	}
 	if !adapter.matches(p.name) {
@@ -158,7 +168,44 @@ func (p *process) initialize(ctx context.Context, adapter uciAdapter) error {
 			return fmt.Errorf("%s did not advertise the required %s option", adapter.label, option)
 		}
 	}
-	return p.ready(ctx)
+	if adapter.network {
+		if !slices.Contains(backends, config.Backend) {
+			return fmt.Errorf("this Lc0 executable does not offer the %s backend", config.Backend)
+		}
+		if err := p.send("setoption name WeightsFile value " + config.Weights); err != nil {
+			return err
+		}
+		if err := p.send("setoption name Backend value " + config.Backend); err != nil {
+			return err
+		}
+	}
+	if !adapter.network {
+		return p.ready(ctx)
+	}
+	// Lc0 acknowledges isready before loading its network. A bounded
+	// first search verifies the model and selected runtime.
+	if err := p.prepare(ctx, config, 1); err != nil {
+		return err
+	}
+	if err := p.send("position startpos"); err != nil {
+		return err
+	}
+	if err := p.send("go depth 1"); err != nil {
+		return err
+	}
+	for {
+		line, err := p.next(ctx)
+		if err != nil {
+			return fmt.Errorf("could not verify the Lc0 network and %s backend: %w", config.Backend, err)
+		}
+		if move, ok := strings.CutPrefix(line, "bestmove "); ok {
+			first, _, _ := strings.Cut(move, " ")
+			if !uciMove.MatchString(first) {
+				return errors.New("Lc0 did not return a move with the selected network")
+			}
+			return nil
+		}
+	}
 }
 
 func (p *process) ready(ctx context.Context) error {

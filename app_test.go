@@ -95,18 +95,39 @@ func TestPatriciaSettingsAreOptionalAndPersisted(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reopened.Close()
-	if got := loadPatriciaSettings(reopened); got != (patriciaSettings{Config: config, Enabled: true}) {
+	if got := loadPatriciaSettings(reopened); got != (optionalEngineSettings{Config: config, Enabled: true}) {
 		t.Fatalf("saved Patricia config = %+v", got)
 	}
 	app.store = reopened
 	if status, err := app.SavePatriciaConfig(config, false); err != nil || status.Kind != "disabled" {
 		t.Fatalf("disable Patricia = %+v, %v", status, err)
 	}
-	if got := loadPatriciaSettings(reopened); got != (patriciaSettings{Config: config}) {
+	if got := loadPatriciaSettings(reopened); got != (optionalEngineSettings{Config: config}) {
 		t.Fatalf("disabled Patricia config = %+v", got)
 	}
 	if loadEngineConfig(reopened) != engine.DefaultConfig() {
 		t.Fatal("saving Patricia changed the Stockfish settings")
+	}
+}
+
+func TestLc0SettingsPersistIndependently(t *testing.T) {
+	store, err := storage.Open(t.Context(), filepath.Join(t.TempDir(), "settings.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	config := engine.DefaultLc0Config()
+	manager := engine.NewLc0(config, false)
+	defer manager.Close()
+	app := App{ctx: t.Context(), store: store, lc0: manager}
+	config.Backend = "onnx-dml"
+	config.Weights = filepath.Join(t.TempDir(), "model.pb.gz")
+	if _, err := app.SaveLc0Config(config, false); err != nil {
+		t.Fatal(err)
+	}
+	got := loadOptionalEngine(store, lc0Setting, engine.DefaultLc0Config(), engine.ValidateLc0Config)
+	if got != (optionalEngineSettings{Config: config}) || loadPatriciaSettings(store).Config != engine.DefaultPatriciaConfig() {
+		t.Fatalf("unexpected optional engine settings: %+v", got)
 	}
 }
 

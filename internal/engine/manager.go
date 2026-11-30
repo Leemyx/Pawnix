@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"slices"
 	"sync"
+	"time"
 )
 
 type Status struct {
@@ -59,6 +60,8 @@ func (j *job) supersede() {
 }
 
 type binary struct {
+	network        networkFile
+	gpu            bool
 	path, name     string
 	modified, size int64
 }
@@ -290,12 +293,20 @@ func (m *Manager) work() {
 	order := make([]cacheKey, 0, cacheLimit)
 	for m.ctx.Err() == nil {
 		var exited <-chan struct{}
+		var idleGPU <-chan time.Time
 		if p != nil {
 			exited = p.done
+			if file.gpu {
+				idleGPU = time.After(5 * time.Second)
+			}
 		}
 		select {
 		case <-m.ctx.Done():
 			return
+		case <-idleGPU:
+			p.close()
+			p = nil
+			continue
 		case <-exited:
 			p.close()
 			p = nil
@@ -326,9 +337,16 @@ func (m *Manager) work() {
 		if disabled || (!refresh && j == nil) {
 			continue
 		}
+		if p != nil && m.adapter.network {
+			network, err := identifyNetwork(config.Weights)
+			if err != nil || network != file.network {
+				p.close()
+				p = nil
+			}
+		}
 		if p == nil {
 			var err error
-			p, file, err = m.connect(settings, config.Path)
+			p, file, err = m.connect(settings, config)
 			m.setStatus(revision, file, err)
 			if err != nil {
 				m.finish(j, nil, false, err)
@@ -375,10 +393,10 @@ func (m *Manager) work() {
 	}
 }
 
-func (m *Manager) connect(ctx context.Context, configured string) (*process, binary, error) {
-	path, err := m.adapter.detect(configured)
+func (m *Manager) connect(ctx context.Context, config Config) (*process, binary, error) {
+	path, err := m.adapter.detect(config.Path)
 	if err != nil {
-		return nil, binary{path: configured}, err
+		return nil, binary{path: config.Path}, err
 	}
 	file := binary{path: path}
 	info, err := os.Stat(path)
@@ -386,7 +404,14 @@ func (m *Manager) connect(ctx context.Context, configured string) (*process, bin
 		return nil, file, err
 	}
 	file.modified, file.size = info.ModTime().UnixNano(), info.Size()
-	p, err := openProcess(ctx, m.command(path), m.adapter)
+	if m.adapter.network {
+		file.gpu = config.Backend == "cuda-auto" || config.Backend == "onnx-dml"
+		file.network, err = identifyNetwork(config.Weights)
+		if err != nil {
+			return nil, file, err
+		}
+	}
+	p, err := openProcess(ctx, m.command(path), m.adapter, config)
 	if err == nil {
 		file.name = p.name
 	}

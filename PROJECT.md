@@ -510,6 +510,8 @@ Extensia folosește o interfață locală comună pentru căutări, cu adaptoare
 
 Adaptorul Patricia 5.1 folosește executabilul UCI local cu rețelele incluse în binar. Patricia pornește doar când este activată din Settings și își păstrează setările separat. Folosește MultiPV pentru generarea candidaților. Verificarea unei liste restrânse de mutări rămâne la Stockfish. [Versiunea Patricia 5.1](https://github.com/Adam-Kulju/Patricia/releases/tag/5.1)
 
+Lc0 folosește un executabil și un fișier de ponderi locale. Configurarea verifică rețeaua și backendul printr-o căutare scurtă. CPU BLAS este implicit, iar accelerarea GPU se activează explicit. [Pachetele Lc0 pentru Windows](https://lczero.org/play/download/)
+
 Clasificarea deterministă în Go compară mutarea jucată cu alternative verificate de Stockfish. Pentru mutările strălucitoare, investighează materialul cedat, acceptarea și refuzul sacrificiului, compensația și resursele defensive. Prevede un scor experimental de la 0 la 100, cu praguri documentate și configurabile. O poziție poate să nu conțină nicio mutare strălucitoare. O oportunitate ratată poate deveni exercițiu dintr-o partidă finalizată.
 
 Profilurile Best, Aggressive, Hyper Aggressive, Defensive, Positional, Tactical, Brilliant, Human-like și Endgame folosesc criterii explicite. Profilurile personale pot defini ponderi și limita pierderii obiective. Consensul reunește mutările UCI identice și păstrează sursele. Filtrează candidații prin căutări Stockfish comparabile înainte de clasificarea stilistică și tratează matul separat de centipawns. Rezultatele includ SAN, variante, punctaje, surse, starea verificării și dovezi. Acordul dintre motoare nu înlocuiește verificarea.

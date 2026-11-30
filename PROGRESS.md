@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 5
+
+Integrated optional Lc0 analysis with separate executable, weights and backend settings. In **Settings → Lc0 engine**, enable Lc0, select the executable and local weights, choose the matching backend, and click **Save & check**. The connection tests the loaded model before reporting ready.
+
+Verified official Lc0 v0.32.1 Windows CPU BLAS and ONNX DirectML with the packaged `791556.pb.gz` network. DirectML required the official Microsoft DLL alongside the executable. The Lc0 release includes its GPL-3.0-or-later license. CUDA remains unverified. [Windows packages and compatibility](https://lczero.org/play/download/) · [Official release](https://github.com/LeelaChessZero/lc0/releases/tag/v0.32.1)
+
+Tests cover network loading, missing and invalid weights, unsupported backends, cached MultiPV results and independent settings. The Windows x64 build, Go suite, vet and frontend tests passed. Lc0 candidates are available in the backend. Positional ranking and engine comparison are scheduled for stages 7 and 8. Stage 6 integrates Maia.
+
 ## 2026-11-30 — Multi-engine stage 4
 
 Added Best, Aggressive, Hyper Aggressive, and Defensive recommendations for independent study positions. Stockfish verifies the candidate shortlist and filters objective loss. Patricia can supply attacking candidates. The Go API returns SAN, variations, source engines, score loss where comparable, and ranking evidence, including Stockfish's strongest reported reply for defensive moves.

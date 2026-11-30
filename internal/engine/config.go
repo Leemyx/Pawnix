@@ -11,6 +11,8 @@ import (
 )
 
 type Config struct {
+	Weights string `json:"weights"`
+	Backend string `json:"backend"`
 	Path    string `json:"path"`
 	Profile string `json:"profile"`
 	Threads int    `json:"threads"`

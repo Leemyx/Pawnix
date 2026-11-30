@@ -40,7 +40,10 @@ func run() error {
 	patriciaPrefs := loadPatriciaSettings(store)
 	patricia := engine.NewPatricia(patriciaPrefs.Config, patriciaPrefs.Enabled)
 	defer patricia.Close()
-	app := &App{store: store, storageErr: storageErr, engine: manager, patricia: patricia}
+	lc0Prefs := loadOptionalEngine(store, lc0Setting, engine.DefaultLc0Config(), engine.ValidateLc0Config)
+	lc0 := engine.NewLc0(lc0Prefs.Config, lc0Prefs.Enabled)
+	defer lc0.Close()
+	app := &App{store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,
@@ -54,6 +57,7 @@ func run() error {
 		OnShutdown: func(context.Context) {
 			manager.Close()
 			patricia.Close()
+			lc0.Close()
 		},
 		Bind: []any{app},
 	})

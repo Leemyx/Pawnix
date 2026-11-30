@@ -48,6 +48,11 @@
 - **Verification** — The Go recommender searches up to five distinct roots. Aggressive styles take up to three legal Patricia proposals and add Stockfish candidates. A single restricted Stockfish search compares the merged roots at a common depth. Shallower verification falls back to the unrestricted Stockfish result. Stylistic ranking follows a configurable 0–150 centipawn loss filter and preserves forced mates. Stockfish alone supplies the objective score.
 - **Ranking** — Best uses Stockfish order. Aggressive weighs checks, attacks on the king zone, attacks by the moved piece on enemy pieces, restricted legal replies, and material offers. Hyper Aggressive increases the weight of threats and offers. Defensive penalizes available enemy checks, material captured and king-zone pressure in Stockfish's leading reply. These bounded heuristics use the verified continuation and geometric attacks. They can miss longer threats, and their scores are ordinal heuristics.
 
+## Multi-engine stage 5
+
+- **Lc0** — An optional UCI worker stores its executable, network, backend, and limits separately. The default backend is CPU BLAS. GPU backends are opt-in and must be advertised by the selected executable. The connection runs a depth-one probe because Lc0 can acknowledge readiness before loading weights. GPU processes exit after five idle seconds to release their allocations.
+- **Cache** — Lc0 checks the configured weights before reusing a process. The session cache includes the network path, size, modification time, backend, executable identity, and search settings. Lc0 supplies positional candidates through the local analyzer contract. Stockfish remains the objective verifier. [Lc0 release](https://github.com/LeelaChessZero/lc0/releases/tag/v0.32.1) · [Engine parameters](https://lczero.org/play/configuration/flags/)
+
 ## Boundaries for later phases
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.

@@ -13,32 +13,37 @@ import (
 
 const engineSetting = "stockfish"
 const patriciaSetting = "patricia"
+const lc0Setting = "lc0"
 
-type patriciaSettings struct {
+type optionalEngineSettings struct {
 	Enabled bool          `json:"enabled"`
 	Config  engine.Config `json:"config"`
 }
 
-func loadPatriciaSettings(store *storage.Store) patriciaSettings {
-	defaults := patriciaSettings{Config: engine.DefaultPatriciaConfig()}
+func loadPatriciaSettings(store *storage.Store) optionalEngineSettings {
+	return loadOptionalEngine(store, patriciaSetting, engine.DefaultPatriciaConfig(), engine.ValidatePatriciaConfig)
+}
+
+func loadOptionalEngine(store *storage.Store, key string, config engine.Config, validate func(engine.Config) (engine.Config, error)) optionalEngineSettings {
+	defaults := optionalEngineSettings{Config: config}
 	if store == nil {
 		return defaults
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	data, err := store.Setting(ctx, patriciaSetting)
+	data, err := store.Setting(ctx, key)
 	if err == nil && data == "" {
 		return defaults
 	}
-	var settings patriciaSettings
+	var settings optionalEngineSettings
 	if err == nil {
 		err = json.Unmarshal([]byte(data), &settings)
 	}
 	if err == nil {
-		settings.Config, err = engine.ValidatePatriciaConfig(settings.Config)
+		settings.Config, err = validate(settings.Config)
 	}
 	if err != nil {
-		log.Printf("Read Patricia settings: %v", err)
+		log.Printf("Read %s settings: %v", key, err)
 		return defaults
 	}
 	return settings
@@ -77,6 +82,28 @@ func (app *App) PickStockfish() (string, error) { return app.pickEngine("Stockfi
 
 func (app *App) PickPatricia() (string, error) { return app.pickEngine("Patricia") }
 
+func (app *App) Lc0Status() engine.Status { return app.lc0.Status() }
+
+func (app *App) PickLc0() (string, error) { return app.pickEngine("Lc0") }
+
+func (app *App) PickLc0Weights() (string, error) {
+	return runtime.OpenFileDialog(app.ctx, runtime.OpenDialogOptions{Title: "Select Lc0 network weights",
+		Filters: []runtime.FileFilter{{DisplayName: "Network weights", Pattern: "*.pb.gz;*.pb;*.onnx"}, {DisplayName: "All files", Pattern: "*"}}})
+}
+
+func (app *App) SaveLc0Config(config engine.Config, enabled bool) (engine.Status, error) {
+	config, err := engine.ValidateLc0Config(config)
+	if err != nil {
+		return engine.Status{}, err
+	}
+	app.engineSave.Lock()
+	defer app.engineSave.Unlock()
+	if err := app.saveEngineSetting(lc0Setting, optionalEngineSettings{Config: config, Enabled: enabled}); err != nil {
+		return engine.Status{}, err
+	}
+	return app.lc0.ConfigureEnabled(config, enabled), nil
+}
+
 func (app *App) pickEngine(name string) (string, error) {
 	filters := []runtime.FileFilter{
 		{DisplayName: "Windows executables", Pattern: "*.exe"},
@@ -105,7 +132,7 @@ func (app *App) SavePatriciaConfig(config engine.Config, enabled bool) (engine.S
 	}
 	app.engineSave.Lock()
 	defer app.engineSave.Unlock()
-	if err := app.saveEngineSetting(patriciaSetting, patriciaSettings{Config: config, Enabled: enabled}); err != nil {
+	if err := app.saveEngineSetting(patriciaSetting, optionalEngineSettings{Config: config, Enabled: enabled}); err != nil {
 		return engine.Status{}, err
 	}
 	return app.patricia.ConfigureEnabled(config, enabled), nil
