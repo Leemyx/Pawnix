@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Color } from 'chess.js'
 import { ReviewSavedGame } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
@@ -9,13 +9,14 @@ export function useGameReview() {
   return useStudyTask<{ gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }>()
 }
 
-export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockfishReady }: {
+export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockfishReady, autoStart = false }: {
   gameId: number
   ply: number
   onJump: (ply: number) => void
   perspective: Color
   task: ReturnType<typeof useGameReview>
   stockfishReady: boolean
+  autoStart?: boolean
 }) {
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const { busy, cancel } = task
@@ -23,6 +24,7 @@ export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockf
   const selected = result?.moves[ply - 1]
   const played = selected?.Played
   const best = selected?.Best
+  const autoStarted = useRef(false)
 
   useEffect(() => () => cancel(), [])
 
@@ -37,6 +39,13 @@ export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockf
       }
     })
   }
+
+  useEffect(() => {
+    if (autoStart && stockfishReady && !result && !autoStarted.current) {
+      autoStarted.current = true
+      start()
+    }
+  }, [autoStart, stockfishReady, result])
 
   const graph = result?.moves.flatMap((review, index) => review.Played
     ? [{ x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])

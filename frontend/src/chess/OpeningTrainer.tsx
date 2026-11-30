@@ -1,0 +1,228 @@
+import { useEffect, useMemo, useState } from 'react'
+import { DEFAULT_POSITION, type Color } from 'chess.js'
+import { OpeningGames, PlayerProfile, ReviewStudyMove } from '../../wailsjs/go/main/App'
+import type { intelligence } from '../../wailsjs/go/models'
+import { MoveBoard } from './MoveBoard'
+import { openingLines, openingPositions, openingPracticePly, recommendOpening, repertoireDeviation, summarizeOpenings, type OpeningGame } from './openings'
+import { errorMessage, importPGN } from './study'
+import { useStudyTask } from './useStudyTask'
+
+const repertoireKey = 'chess-nexus.repertoire.v1'
+type SavedLine = { id: string; name: string; san: string[] }
+type Repertoire = { w: string[]; b: string[]; custom: SavedLine[] }
+
+function loadRepertoire(): Repertoire {
+  try {
+    const value = JSON.parse(localStorage.getItem(repertoireKey) ?? 'null') as Repertoire | null
+    if (value && Array.isArray(value.w) && Array.isArray(value.b) && Array.isArray(value.custom)) {
+      return { w: value.w.filter((id) => typeof id === 'string'), b: value.b.filter((id) => typeof id === 'string'),
+        custom: value.custom.filter((line) => {
+          if (!line || typeof line.id !== 'string' || typeof line.name !== 'string' || !Array.isArray(line.san) || line.san.length < 2 || line.san.length > 24) return false
+          try { openingPositions(line.san); return true } catch { return false }
+        }) }
+    }
+  } catch {}
+  return { w: [], b: [], custom: [] }
+}
+
+function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
+  const { moves, positions } = useMemo(() => openingPositions(line.san), [line.san])
+  const [practice, setPractice] = useState(false)
+  const [ply, setPly] = useState(0)
+  const [feedback, setFeedback] = useState('')
+  const next = moves[ply]
+  const done = ply === moves.length
+
+  function switchMode() {
+    setPly(practice ? 0 : openingPracticePly(moves, 0, side))
+    setFeedback('')
+    setPractice(!practice)
+  }
+
+  return <div className="training-board-wrap">
+    <MoveBoard key={ply} fen={positions[ply]} orientation={side} enabled={practice && !done}
+      lastMove={moves[ply - 1]} onMove={(played) => {
+        if (played.lan !== next?.lan) {
+          setFeedback(played.san + ' is outside this variation.')
+          return
+        }
+        setFeedback('')
+        setPly(openingPracticePly(moves, ply + 1, side))
+      }} />
+    <div className="engine-actions">
+      <button className="chess-button primary" onClick={switchMode}>{practice ? 'Study variation' : 'Practice variation'}</button>
+      {practice ? <>
+        <button className="chess-button" disabled={done} onClick={() => setFeedback('The repertoire move is ' + next.san + '.')}>Show move</button>
+        <button className="chess-button" onClick={() => { setPly(openingPracticePly(moves, 0, side)); setFeedback('') }}>Restart</button>
+      </> : <>
+        <button className="chess-button" disabled={ply === 0} onClick={() => setPly(ply - 1)}>Previous</button>
+        <button className="chess-button" disabled={done} onClick={() => setPly(ply + 1)}>Next</button>
+      </>}
+    </div>
+    <p>{moves.slice(0, practice ? ply : moves.length).map((move, index) => (index % 2 === 0 ? (index / 2 + 1) + '. ' : '') + move.san).join(' ')}</p>
+    {practice && <p role="status">{done ? 'Variation completed.' : feedback || 'Play your repertoire move.'}</p>}
+  </div>
+}
+
+function DepartureList({ line, games, ready }: { line: SavedLine; games: { game: OpeningGame; ply: number }[]; ready: boolean }) {
+  const task = useStudyTask<{ game: number; review: intelligence.Review }>()
+  return <details>
+    <summary>{line.name} games and first repertoire departures</summary>
+    <p>Departures compare your first different move with the selected line before the opponent departs. A departure can be a valid alternative.</p>
+    <ul>{games.map(({ game, ply }) => {
+      const deviation = repertoireDeviation(game, line.id)
+      const verified = task.result?.game === game.id ? task.result.review : undefined
+      return <li key={game.id}>
+        <a href={'#analysis/' + game.id + '/' + (deviation?.ply ?? ply)}>Game {game.id}</a>
+        {' · ' + (deviation ? deviation.actual + ' played · ' + deviation.expected + ' in this line' : 'No player departure identified')}
+        {deviation && <button className="chess-button" disabled={task.busy || !ready} onClick={() => void task.run(async (id) =>
+          ({ game: game.id, review: await ReviewStudyMove(id, deviation.fen, deviation.move) }))}>Check with Stockfish</button>}
+        {verified && <p role="status">{verified.Class}{verified.LossCP != null ? ' · ' + verified.LossCP + ' cp lost' : ''}
+          {verified.Best ? ' · Best line ' + verified.Best.Variation.join(' ') : ''}</p>}
+      </li>
+    })}</ul>
+    {task.busy && <button className="chess-button" onClick={task.cancel}>Cancel check</button>}
+    {task.error && <p role="alert">{task.error}</p>}
+  </details>
+}
+
+export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string; ready: boolean }) {
+  const [side, setSide] = useState<Color>('w')
+  const [level, setLevel] = useState(1)
+  const [selected, setSelected] = useState('italian')
+  const [repertoire, setRepertoire] = useState(loadRepertoire)
+  const [player, setPlayer] = useState(defaultPlayer)
+  const [subject, setSubject] = useState(defaultPlayer)
+  const [revision, setRevision] = useState(0)
+  const [games, setGames] = useState<OpeningGame[]>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [notation, setNotation] = useState('')
+  const [name, setName] = useState('')
+  const [lineError, setLineError] = useState('')
+  const lines = [...openingLines, ...repertoire.custom]
+  const line = lines.find((item) => item.id === selected) ?? lines[0]
+  const stats = useMemo(() => summarizeOpenings(games ?? [], side), [games, side])
+  const suggested = recommendOpening(side, level, stats)
+  const saved = repertoire[side].includes(line.id)
+  const selectedStats = stats.get(line.id)
+
+  useEffect(() => {
+    if (defaultPlayer) {
+      setPlayer((value) => value || defaultPlayer)
+      setSubject((value) => value || defaultPlayer)
+      return
+    }
+    let current = true
+    void PlayerProfile().then((profile) => {
+      if (current && profile?.player) {
+        setPlayer((value) => value || profile.player)
+        setSubject((value) => value || profile.player)
+      }
+    }).catch(() => {})
+    return () => { current = false }
+  }, [defaultPlayer])
+
+  useEffect(() => {
+    if (!subject.trim()) return
+    let current = true
+    setLoading(true)
+    setError('')
+    setGames(undefined)
+    void OpeningGames(subject).then((value) => {
+      if (current) setGames(value ?? [])
+    }).catch((cause: unknown) => {
+      if (current) setError(errorMessage(cause))
+    }).finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [subject, revision])
+
+  function persist(next: Repertoire) {
+    try {
+      localStorage.setItem(repertoireKey, JSON.stringify(next))
+      setRepertoire(next)
+      setLineError('')
+      return true
+    } catch (cause) {
+      setLineError(errorMessage(cause))
+      return false
+    }
+  }
+
+  function addLine() {
+    try {
+      const label = name.trim()
+      if (!label || label.length > 70 || notation.length > 4000 || repertoire.custom.length >= 75) {
+        throw new Error('Enter a name of up to 70 characters and a short variation. You can save 75 custom lines.')
+      }
+      const parsed = importPGN(notation)
+      const study = parsed[0]
+      if (parsed.length !== 1 || study.initialFen !== DEFAULT_POSITION || study.moves.length < 2 || study.moves.length > 24) {
+        throw new Error('Provide one standard opening line with 2 to 24 half-moves.')
+      }
+      const item = { id: crypto.randomUUID(), name: label, san: study.moves.map((move) => move.san) }
+      if (persist({ ...repertoire, [side]: [...repertoire[side], item.id], custom: [...repertoire.custom, item] })) {
+        setSelected(item.id)
+        setName('')
+        setNotation('')
+      }
+    } catch (cause) { setLineError(errorMessage(cause)) }
+  }
+
+  return <div className="settings-stack">
+    <section className="panel engine-panel">
+      <h2>Opening study</h2>
+      <div className="engine-form">
+        <div className="engine-fields">
+          <label>Repertoire side <select value={side} onChange={(event) => setSide(event.target.value as Color)}>
+            <option value="w">White</option><option value="b">Black</option>
+          </select></label>
+          <label>Experience <select value={level} onChange={(event) => setLevel(Number(event.target.value))}>
+            <option value={1}>Learning</option><option value={2}>Club</option><option value={3}>Advanced</option>
+          </select></label>
+          <label>Variation <select value={line.id} onChange={(event) => setSelected(event.target.value)}>
+            {lines.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+        </div>
+      </div>
+      {suggested && <p>Suggested study <button className="chess-button" onClick={() => setSelected(suggested.id)}>{suggested.name}</button></p>}
+      {'idea' in line && <p>{line.idea as string}</p>}
+      <div className="engine-actions">
+        <button className="chess-button" onClick={() => persist({ ...repertoire, [side]: saved
+          ? repertoire[side].filter((id) => id !== line.id) : [...repertoire[side], line.id] })}>{saved ? 'Remove from repertoire' : 'Save to repertoire'}</button>
+      </div>
+      <OpeningBoard key={line.id + '|' + side} line={line} side={side} />
+    </section>
+    <section className="panel engine-panel">
+      <h2>{side === 'w' ? 'White' : 'Black'} repertoire</h2>
+      {lines.filter((item) => repertoire[side].includes(item.id)).map((item) =>
+        <button className="chess-button" key={item.id} onClick={() => setSelected(item.id)}>{item.name}</button>)}
+      <details>
+        <summary>Add your own variation</summary>
+        <div className="engine-form">
+          <label>Name <input value={name} maxLength={70} onChange={(event) => setName(event.target.value)} /></label>
+          <label>PGN movetext <textarea className="chess-field" value={notation} maxLength={4000} rows={3}
+            onChange={(event) => setNotation(event.target.value)} /></label>
+          <div className="engine-actions"><button className="chess-button" onClick={addLine}>Save variation</button></div>
+        </div>
+      </details>
+      {lineError && <p role="alert">{lineError}</p>}
+    </section>
+    <section className="panel engine-panel">
+      <h2>Your opening results</h2>
+      <form className="engine-form" onSubmit={(event) => { event.preventDefault(); setSubject(player.trim()); setRevision((value) => value + 1) }}>
+        <label>Player from My Games <input maxLength={100} value={player} onChange={(event) => setPlayer(event.target.value)} /></label>
+        <div className="engine-actions"><button className="chess-button" disabled={!player.trim() || loading}>Load results</button></div>
+      </form>
+      {loading && <p role="status">Finding opening positions…</p>}
+      {error && <p role="alert">{error}</p>}
+      {games && <p>{subject} · Up to 40 recent completed games across both colors. Positions outside the catalog are listed as unrecognized.</p>}
+      {games && !stats.size && <p>No completed games for this side in the sample.</p>}
+      {[...stats].map(([id, row]) => <div key={id}>
+        <strong>{openingLines.find((item) => item.id === id)?.name ?? 'Unrecognized'}</strong>
+        <p>{row.wins} won · {row.draws} drawn · {row.losses} lost</p>
+      </div>)}
+      {selectedStats && <DepartureList key={subject + '|' + side + '|' + line.id} line={line} games={selectedStats.games} ready={ready} />}
+    </section>
+  </div>
+}

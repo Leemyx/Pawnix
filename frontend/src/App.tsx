@@ -14,6 +14,8 @@ import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
 import { Training } from './chess/Training'
 import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
+import { PlayOffline } from './chess/PlayOffline'
+import { OpeningTrainer } from './chess/OpeningTrainer'
 
 type EngineChoice = 'Automatic' | AnalysisEngine
 const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0', 'Maia']
@@ -28,7 +30,7 @@ export function App() {
     setPlayingStyle(style)
     savePlayingStyle(style)
   }
-  const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings' || section.id === 'profile')
+  const engine = useEngineStatus(['analysis', 'settings', 'profile', 'play', 'openings'].includes(section.id))
   const patricia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', PatriciaStatus)
   const lc0 = useEngineStatus(section.id === 'settings' || section.id === 'analysis', Lc0Status)
   const maia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', MaiaStatus)
@@ -126,6 +128,10 @@ export function App() {
             {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessCom.settings.username}
               stockfishReady={engine.status?.kind === 'ready'} />}
             {section.id === 'coach' && <CoachSettings />}
+            <div hidden={section.id !== 'play'}>
+              <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessCom.settings.username} />
+            </div>
+            {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessCom.settings.username} ready={engine.status?.kind === 'ready'} />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>

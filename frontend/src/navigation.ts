@@ -30,8 +30,8 @@ export const navigation: { label: string; sections: Section[] }[] = [
     sections: [
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
-      { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.', planned: 'Engine play is planned for Phase 8.' },
-      { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'Study opening ideas and practice your repertoire.', planned: 'Opening study is planned for Phase 8.' },
+      { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },
+      { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'Study opening ideas and practice your repertoire.' },
     ],
   },
   {

@@ -328,6 +328,8 @@ Utilizează limitarea puterii motorului și, unde este justificat, o selecție c
 
 Nu prezenta ratingul estimat al botului drept un rating oficial sau perfect echivalent cu Chess.com.
 
+Jocul offline are cinci trepte locale. Treptele 1–3 pot alege o alternativă Stockfish verificată la aceeași adâncime, în limite de 140, 85 și 35 cp pentru evaluări comparabile. Treptele 4–5 folosesc prima alegere Stockfish. Adversarul adaptiv urcă o treaptă după o victorie a utilizatorului și coboară o treaptă după o înfrângere. Se aplică limitele 1–5, iar remizele păstrează treapta. Cronometrul se oprește când utilizatorul părăsește fila de joc și reia de acolo la întoarcere. Rejucarea unei poziții încheiate pornește cu ceasurile configurate pentru noua partidă.
+
 ## 13. Opening Trainer
 
 Creează o secțiune pentru învățarea deschiderilor.
@@ -343,6 +345,8 @@ Creează o secțiune pentru învățarea deschiderilor.
 Utilizează surse de date cu licențe compatibile.
 
 Concentrează-te pe înțelegerea principiilor, nu exclusiv pe memorarea mutărilor.
+
+Catalogul inițial conține 13 linii redactate pentru Chess Nexus. Recunoașterea caută poziții din catalog, inclusiv transpoziții, în primele 24 de semimutări din cel mult 40 de partide standard încheiate pentru jucătorul ales. Repertoriile alb și negru se salvează local și acceptă linii PGN proprii de 2–24 de semimutări. Abaterile semnalate sunt diferențe față de linia urmărită și se pot verifica separat cu Stockfish.
 
 ## 14. Dashboard și statistici
 

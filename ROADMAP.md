@@ -9,7 +9,7 @@
 | 5 | Player profile and recurring weakness detection | Complete |
 | 6 | AI Coach using LM Studio | Complete |
 | 7 | Mistake Replay, offline position replay, spaced repetition, and adaptive training | Complete |
-| 8 | Offline play against Stockfish and Opening Trainer | Planned |
+| 8 | Offline play against Stockfish and Opening Trainer | Complete |
 | 9 | Dashboard, real statistics, and visual refinement | Planned |
 | 10 | Audit, performance, wider platform testing, and distribution | Planned |
 

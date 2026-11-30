@@ -1,5 +1,15 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 8
+
+Play vs AI supports complete offline games against local Stockfish, five difficulty tiers, an adaptive opponent, both colors, untimed or increment clocks, and optional training hints. Completed games with moves are saved in My Games and analyzed automatically. A position can be replayed with a fresh clock without editing the saved game.
+
+Opening Trainer includes 13 original lines, position-based detection with transpositions, recent personal win/draw/loss counts by color, experience-based suggestions, and interactive practice. Each side has a local repertoire that accepts custom PGN lines. Stockfish can grade a recorded first departure from a catalog line.
+
+Verification covered both Stockfish colors and forced mates, clock accounting, adaptive tier bounds, PGN round-trips, legal opening lines, transpositions, and player-side statistics. The Go suite with Stockfish 19, Go vet, 22 frontend tests, and the Windows x64 production build passed.
+
+Opening statistics use up to 40 completed standard games per player and the first 24 half-moves. An in-progress offline game pauses when leaving Play vs AI and lasts for the application session. The next phase is the dashboard, actual statistics, and visual refinement.
+
 ## 2026-11-30 — Phase 7
 
 Mistake Replay now gives progressive hints, accepts legal alternatives verified by Stockfish, shows the continuation and available evidence, and supports offline replay from the exercise position. Daily Training prioritizes due exercises by style and adapts exercise selection to recorded mastery. Opening and endgame exercises use mistakes from completed games. SQLite schema v5 preserves attempts and adds scheduled reviews, mastery and daily and weekly progress.
