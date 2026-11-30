@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 1
+
+Added a shared Go analyzer contract and a reusable UCI adapter. Stockfish supports cancelable, root-restricted verification searches with independent depth and time limits. The cache separates unrestricted results from each root set and effective search configuration. The existing Analysis Lab workflow continues to use Stockfish.
+
+Verified `go test ./...` with Stockfish 19, `go vet ./...`, all 11 frontend tests, and the Windows x64 production build. Tests cover targeted searches, cache isolation, cancellation, and a protocol fixture without MultiPV. Stockfish is the deployed adapter. The next stage adds deterministic Brilliant Move detection.
+
 ## 2026-11-30 — Phase 3
 
 Analysis Lab now runs local Stockfish for the current FEN, including automatic analysis during move review. The engine returns three candidate moves by default with SAN variations, centipawn or mate scores, and board arrows. The evaluation bar switches the displayed score between White and Black. Stop keeps the last complete iteration and Cancel clears it. Position and configuration changes invalidate the displayed result.

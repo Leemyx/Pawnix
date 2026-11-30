@@ -26,6 +26,11 @@
 
 [Stockfish UCI protocol](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands) · [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)
 
+## Multi-engine stage 1
+
+- **Engine contract** — Go analysis consumers request a FEN and optional legal UCI root moves through `engine.Analyzer`. They can override the configured depth or time for verification and cancel with a context. The request uses the existing worker, cache, and process lifecycle. A new request supersedes outstanding work on that engine. Analysis Lab continues using its existing asynchronous bridge.
+- **UCI adapters** — Each adapter defines executable discovery, engine identification, and required UCI options. The process sends only advertised options, and engines without MultiPV return one line. Stockfish still requires Threads, Hash, and MultiPV. Targeted searches use `searchmoves`. The worker only publishes restricted results whose first move matches a requested root and keys the cache by that root set and the effective search limits. Engine-specific weights and dedicated protocols belong to their integration stages.
+
 ## Boundaries for later phases
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.

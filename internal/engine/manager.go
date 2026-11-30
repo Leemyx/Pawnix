@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"sync"
 )
 
@@ -34,6 +35,27 @@ type job struct {
 	fen    string
 	black  bool
 	count  int
+	roots  string
+	config Config
+	done   chan struct{}
+}
+
+func (j *job) resolve(result Analysis) {
+	j.Analysis = result
+	select {
+	case <-j.done:
+	default:
+		close(j.done)
+	}
+	j.cancel()
+}
+
+func (j *job) supersede() {
+	select {
+	case <-j.done:
+	default:
+		j.resolve(Analysis{State: "canceled"})
+	}
 }
 
 type binary struct {
@@ -46,6 +68,7 @@ type cacheKey struct {
 	config Config
 	fen    string
 	count  int
+	roots  string
 }
 
 const cacheLimit = 256
@@ -64,13 +87,18 @@ type Manager struct {
 	wake     chan struct{}
 	done     chan struct{}
 	command  func(string) *exec.Cmd
+	adapter  uciAdapter
 }
 
 func New(config Config) *Manager { return newManager(config, engineCommand) }
 
 func newManager(config Config, command func(string) *exec.Cmd) *Manager {
+	return newUCIManager(config, command, stockfishUCI)
+}
+
+func newUCIManager(config Config, command func(string) *exec.Cmd, adapter uciAdapter) *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
-	m := &Manager{ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1), done: make(chan struct{}), command: command}
+	m := &Manager{ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1), done: make(chan struct{}), command: command, adapter: adapter}
 	m.Configure(config)
 	go m.work()
 	return m
@@ -89,6 +117,9 @@ func (m *Manager) Configure(config Config) Status {
 	if m.reset != nil {
 		m.reset()
 	}
+	if m.current != nil {
+		m.current.supersede()
+	}
 	m.current = nil
 	m.settings, m.reset = context.WithCancel(m.ctx)
 	m.status = Status{Kind: "checking", Revision: m.status.Revision + 1, Config: config, Profiles: Profiles()}
@@ -103,27 +134,93 @@ func (m *Manager) Status() Status {
 }
 
 func (m *Manager) Start(fen string, legalMoves, revision int) (int, error) {
-	black, err := validateFEN(fen)
+	j, err := m.start(Search{FEN: fen, LegalMoves: legalMoves}, revision)
 	if err != nil {
 		return 0, err
 	}
-	if legalMoves < 1 || legalMoves > 256 {
-		return 0, errors.New("position analysis requires legal moves")
+	return j.id, nil
+}
+
+func (m *Manager) Analyze(ctx context.Context, search Search) (Analysis, error) {
+	if err := ctx.Err(); err != nil {
+		return Analysis{}, err
+	}
+	j, err := m.start(search, m.Status().Revision)
+	if err != nil {
+		return Analysis{}, err
+	}
+	select {
+	case <-ctx.Done():
+		m.Stop(j.id, true)
+		return Analysis{}, ctx.Err()
+	case <-m.ctx.Done():
+		return Analysis{}, m.ctx.Err()
+	case <-j.done:
+	}
+	if err := ctx.Err(); err != nil {
+		return Analysis{}, err
+	}
+	m.mu.Lock()
+	result := j.Analysis
+	m.mu.Unlock()
+	switch result.State {
+	case "complete":
+		result.Lines = slices.Clone(result.Lines)
+		for i := range result.Lines {
+			result.Lines[i].Moves = slices.Clone(result.Lines[i].Moves)
+		}
+		return result, nil
+	case "canceled":
+		return Analysis{}, context.Canceled
+	default:
+		return result, fmt.Errorf("%s search %s: %s", m.adapter.label, result.State, result.Message)
+	}
+}
+
+func (m *Manager) start(search Search, revision int) (*job, error) {
+	black, err := validateFEN(search.FEN)
+	if err != nil {
+		return nil, err
+	}
+	if search.LegalMoves < 1 || search.LegalMoves > 256 {
+		return nil, errors.New("position analysis requires legal moves")
+	}
+	roots, err := search.roots()
+	if err != nil {
+		return nil, err
+	}
+	if search.Depth < 0 || search.Depth > 40 ||
+		(search.TimeMS != 0 && (search.TimeMS < 250 || search.TimeMS > 120000)) {
+		return nil, errors.New("search limits are outside the supported ranges")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.ctx.Err() != nil || revision != m.status.Revision {
-		return 0, errors.New("Stockfish settings changed. Start analysis again.")
+	if err := m.ctx.Err(); err != nil {
+		return nil, err
+	}
+	if revision != m.status.Revision {
+		return nil, fmt.Errorf("%s settings changed. Start analysis again.", m.adapter.label)
 	}
 	if m.current != nil {
-		m.current.cancel()
+		m.current.supersede()
+	}
+	config := m.status.Config
+	if search.Depth != 0 {
+		config.Depth = search.Depth
+	}
+	if search.TimeMS != 0 {
+		config.TimeMS = search.TimeMS
+	}
+	count := min(search.LegalMoves, config.MultiPV)
+	if roots != "" {
+		count = min(count, len(search.RootMoves))
 	}
 	m.nextID++
 	ctx, cancel := context.WithCancel(m.settings)
 	m.current = &job{Analysis: Analysis{State: "queued"}, id: m.nextID, ctx: ctx, cancel: cancel,
-		fen: fen, black: black, count: min(legalMoves, m.status.Config.MultiPV)}
+		fen: search.FEN, black: black, count: count, roots: roots, config: config, done: make(chan struct{})}
 	m.signal()
-	return m.nextID, nil
+	return m.current, nil
 }
 
 func (m *Manager) Result(id int) Analysis {
@@ -144,12 +241,14 @@ func (m *Manager) Stop(id int, discard bool) {
 	}
 	j.cancel()
 	if discard {
-		j.Analysis = Analysis{State: "canceled"}
+		j.resolve(Analysis{State: "canceled"})
 		return
 	}
 	switch j.State {
 	case "queued", "complete":
-		j.State = "stopped"
+		result := j.Analysis
+		result.State = "stopped"
+		j.resolve(result)
 	case "running":
 		j.State = "stopping"
 	}
@@ -183,7 +282,7 @@ func (m *Manager) work() {
 		case <-exited:
 			p.close()
 			p = nil
-			m.setStatus(checked, file, errors.New("Stockfish exited. Start analysis to reconnect."))
+			m.setStatus(checked, file, fmt.Errorf("%s exited. Start analysis to reconnect.", m.adapter.label))
 			continue
 		case <-m.wake:
 		}
@@ -223,12 +322,16 @@ func (m *Manager) work() {
 			continue
 		}
 
-		key := cacheKey{binary: file, config: config, fen: j.fen, count: j.count}
+		count := j.count
+		if !p.options["MultiPV"] {
+			count = 1
+		}
+		key := cacheKey{binary: file, config: j.config, fen: j.fen, count: count, roots: j.roots}
 		if lines, ok := cache[key]; ok {
 			m.finish(j, lines, true, nil)
 			continue
 		}
-		lines, err := p.search(j.ctx, j.fen, j.black, j.count, config, func(lines []Line) {
+		lines, err := p.search(j.ctx, j.fen, j.black, count, j.config, j.roots, func(lines []Line) {
 			m.mu.Lock()
 			if m.current == j && j.State == "running" {
 				j.Lines = lines
@@ -255,7 +358,7 @@ func (m *Manager) work() {
 }
 
 func (m *Manager) connect(ctx context.Context, configured string) (*process, binary, error) {
-	path, err := detect(configured)
+	path, err := m.adapter.detect(configured)
 	if err != nil {
 		return nil, binary{path: configured}, err
 	}
@@ -265,7 +368,7 @@ func (m *Manager) connect(ctx context.Context, configured string) (*process, bin
 		return nil, file, err
 	}
 	file.modified, file.size = info.ModTime().UnixNano(), info.Size()
-	p, err := openProcess(ctx, m.command(path))
+	p, err := openProcess(ctx, m.command(path), m.adapter)
 	if err == nil {
 		file.name = p.name
 	}
@@ -281,16 +384,16 @@ func (m *Manager) setStatus(revision int, file binary, err error) {
 	m.status.Kind, m.status.Message = "ready", ""
 	m.status.Path, m.status.Name = file.path, file.name
 	if err != nil {
-		m.status.Kind, m.status.Message = "error", message(err)
+		m.status.Kind, m.status.Message = "error", m.message(err)
 		if errors.Is(err, errMissing) {
 			m.status.Kind = "missing"
 		}
 	}
 }
 
-func message(err error) string {
+func (m *Manager) message(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
-		return fmt.Sprintf("Stockfish timed out. %v", err)
+		return fmt.Sprintf("%s timed out. %v", m.adapter.label, err)
 	}
 	return err.Error()
 }
@@ -303,14 +406,15 @@ func (m *Manager) finish(j *job, lines []Line, cached bool, err error) bool {
 	}
 	switch {
 	case j.State == "stopping":
-		j.Analysis = Analysis{State: "stopped", Lines: lines}
+		result := Analysis{State: "stopped", Lines: lines}
 		if err != nil && !errors.Is(err, context.Canceled) {
-			j.Message = message(err)
+			result.Message = m.message(err)
 		}
+		j.resolve(result)
 	case err != nil:
-		j.Analysis = Analysis{State: "error", Message: message(err)}
+		j.resolve(Analysis{State: "error", Message: m.message(err)})
 	default:
-		j.Analysis = Analysis{State: "complete", Lines: lines, Cached: cached}
+		j.resolve(Analysis{State: "complete", Lines: lines, Cached: cached})
 		return !cached
 	}
 	return false

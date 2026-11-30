@@ -75,6 +75,7 @@ func parseInfo(input string, black bool) (Line, bool) {
 type variations struct {
 	count    int
 	black    bool
+	allowed  []string
 	pending  []Line
 	complete []Line
 	publish  func([]Line)
@@ -85,7 +86,8 @@ func (v *variations) add(input string) {
 	if line.Rank == 1 && line.Score.Kind != "" {
 		v.pending = v.pending[:0]
 	}
-	if !ok || line.Rank > v.count || (len(v.complete) > 0 && line.Depth < v.complete[0].Depth) {
+	if !ok || line.Rank > v.count || (len(v.complete) > 0 && line.Depth < v.complete[0].Depth) ||
+		(len(v.allowed) > 0 && !slices.Contains(v.allowed, line.Moves[0])) {
 		return
 	}
 	if line.Rank != len(v.pending)+1 || (line.Rank > 1 && line.Depth != v.pending[0].Depth) {

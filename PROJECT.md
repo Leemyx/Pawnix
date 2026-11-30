@@ -503,3 +503,15 @@ Acționează ca un senior software architect, Go developer, frontend engineer, A
 La final, oferă instrucțiuni complete pentru instalare, compilare, configurarea Stockfish, configurarea modelului local și utilizarea aplicației.
 
 Începe prin inspectarea mediului de dezvoltare, elaborarea arhitecturii și implementarea primei faze funcționale. Nu te limita la prezentarea unui plan.
+
+## 21. Advanced Multi-Engine Intelligence System
+
+Extensia folosește o interfață locală comună pentru căutări, cu adaptoare UCI unde motorul le permite. Stockfish rămâne suficient pentru analiza de bază și verifică obiectiv candidații proveniți din orice sursă. Patricia adaugă candidați ofensivi, Lc0 perspective poziționale, iar Maia alternative practice și recomandări pe nivel. Motoarele suplimentare se configurează și se activează independent. Verifică local protocoalele, ponderile, licențele și compatibilitatea înainte de integrare.
+
+Clasificarea deterministă în Go compară mutarea jucată cu alternative verificate de Stockfish. Pentru mutările strălucitoare, investighează materialul cedat, acceptarea și refuzul sacrificiului, compensația și resursele defensive. Prevede un scor experimental de la 0 la 100, cu praguri documentate și configurabile. O poziție poate să nu conțină nicio mutare strălucitoare. O oportunitate ratată poate deveni exercițiu dintr-o partidă finalizată.
+
+Profilurile Best, Aggressive, Hyper Aggressive, Defensive, Positional, Tactical, Brilliant, Human-like și Endgame folosesc criterii explicite. Profilurile personale pot defini ponderi și limita pierderii obiective. Consensul reunește mutările UCI identice și păstrează sursele. Filtrează candidații prin căutări Stockfish comparabile înainte de clasificarea stilistică și tratează matul separat de centipawns. Rezultatele includ SAN, variante, punctaje, surse, starea verificării și dovezi. Acordul dintre motoare nu înlocuiește verificarea.
+
+Analysis Lab afișează profilurile, comparația motoarelor, variantele, clasificările, săgețile, bara și dovezile verificabile. Antrenamentul folosește greșeli reale din partide finalizate. LM Studio poate explica rezultatele verificate prin endpointul local `http://127.0.0.1:1234/v1`. Recomandările și clasificările funcționează independent de LLM.
+
+Limitează simultaneitatea, resursele CPU și GPU și durata căutărilor. Folosește cache cu poziție, configurație, versiune și ponderi. Anulează lucrul depășit la schimbarea poziției. Extensia se implementează, se testează și se construiește pentru Windows câte o etapă în ordinea din ROADMAP.md.

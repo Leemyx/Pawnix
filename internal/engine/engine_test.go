@@ -2,6 +2,8 @@ package engine
 
 import (
 	"bufio"
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -108,14 +110,19 @@ func TestUCIProcess(t *testing.T) {
 	scanner := bufio.NewScanner(os.Stdin)
 	options := map[string]string{}
 	handshake, ready, newGame, mode := false, false, false, ""
+	single := os.Getenv("CHESS_NEXUS_SINGLE_PV_FIXTURE") == "1"
 	for scanner.Scan() {
 		command := strings.Fields(scanner.Text())
 		switch command[0] {
 		case "uci":
 			handshake = true
-			fmt.Println("id name Stockfish test fixture")
-			for _, option := range []string{"Threads", "Hash", "MultiPV"} {
-				fmt.Println("option name " + option + " type spin")
+			if single {
+				fmt.Println("id name Single-PV fixture")
+			} else {
+				fmt.Println("id name Stockfish test fixture")
+				for _, option := range []string{"Threads", "Hash", "MultiPV"} {
+					fmt.Println("option name " + option + " type spin")
+				}
 			}
 			fmt.Println("uciok")
 		case "setoption":
@@ -129,8 +136,9 @@ func TestUCIProcess(t *testing.T) {
 		case "position":
 			mode = command[len(command)-2]
 		case "go":
-			if !handshake || !ready || !newGame || options["Threads"] == "" || options["Hash"] == "" ||
-				options["MultiPV"] == "" || command[1] != "depth" || command[3] != "movetime" {
+			if !handshake || !ready || !newGame || command[1] != "depth" || command[3] != "movetime" ||
+				(!single && (options["Threads"] == "" || options["Hash"] == "" || options["MultiPV"] == "")) ||
+				(single && len(options) > 0) {
 				os.Exit(3)
 			}
 			if mode == "3" {
@@ -139,11 +147,21 @@ func TestUCIProcess(t *testing.T) {
 			if mode == "4" {
 				continue
 			}
-			for index, move := range []string{"e2e4", "d2d4", "g1f3"} {
+			roots := []string{"e2e4", "d2d4", "g1f3"}
+			if len(command) > 5 {
+				if command[5] != "searchmoves" {
+					os.Exit(5)
+				}
+				roots = command[6:]
+			}
+			if single {
+				roots = roots[:1]
+			}
+			for index, move := range roots {
 				fmt.Printf("info depth 2 multipv %d score cp %d pv %s\n", index+1, 50-index, move)
 			}
 			if mode == "0" {
-				fmt.Println("bestmove e2e4")
+				fmt.Println("bestmove", roots[0])
 			}
 		case "stop":
 			if mode != "5" {
@@ -157,6 +175,59 @@ func TestUCIProcess(t *testing.T) {
 		}
 	}
 	os.Exit(0)
+}
+
+func TestAdapterWithSinglePV(t *testing.T) {
+	path, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := DefaultConfig()
+	config.Path = path
+	m := newUCIManager(config, func(path string) *exec.Cmd {
+		cmd := exec.Command(path, "-test.run=^TestUCIProcess$")
+		cmd.Env = append(os.Environ(), "CHESS_NEXUS_UCI_FIXTURE=1", "CHESS_NEXUS_SINGLE_PV_FIXTURE=1")
+		return cmd
+	}, uciAdapter{
+		label:   "Single-PV",
+		detect:  func(path string) (string, error) { return path, nil },
+		matches: func(name string) bool { return name == "Single-PV fixture" },
+	})
+	t.Cleanup(m.Close)
+	result, err := m.Analyze(t.Context(), Search{FEN: initial, LegalMoves: 20})
+	if err != nil || len(result.Lines) != 1 || result.Lines[0].Moves[0] != "e2e4" {
+		t.Fatalf("single-PV analysis = %+v, %v", result, err)
+	}
+}
+
+func TestTargetedAnalysisCacheAndCancellation(t *testing.T) {
+	m := fixture(t)
+	request := Search{FEN: initial, LegalMoves: 20, RootMoves: []string{"g1f3", "d2d4"}, Depth: 8}
+	result, err := m.Analyze(t.Context(), request)
+	if err != nil || result.Cached || len(result.Lines) != 2 || result.Lines[0].Moves[0] != "d2d4" {
+		t.Fatalf("targeted analysis = %+v, %v", result, err)
+	}
+	result.Lines[0].Moves[0] = "e2e4"
+	request.RootMoves = []string{"d2d4", "g1f3"}
+	result, err = m.Analyze(t.Context(), request)
+	if err != nil || !result.Cached || result.Lines[0].Moves[0] != "d2d4" {
+		t.Fatalf("same roots in a different order = %+v, %v", result, err)
+	}
+	request.Depth++
+	if result, err = m.Analyze(t.Context(), request); err != nil || result.Cached {
+		t.Fatalf("different depth should search again = %+v, %v", result, err)
+	}
+	request.RootMoves = []string{"e2e4", "e2e4"}
+	if _, err := m.Analyze(t.Context(), request); err == nil {
+		t.Fatal("duplicate root move was accepted")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 150*time.Millisecond)
+	defer cancel()
+	held := strings.Replace(initial, "- 0 1", "- 1 1", 1)
+	if _, err := m.Analyze(ctx, Search{FEN: held, LegalMoves: 20}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("cancel search = %v", err)
+	}
+	waitResult(t, m, analyze(t, m, initial, 20), "complete")
 }
 
 func fixture(t *testing.T) *Manager {
@@ -296,6 +367,10 @@ func TestRealStockfish(t *testing.T) {
 	result := waitResult(t, m, analyze(t, m, initial, 20), "complete")
 	if len(result.Lines) != 3 || result.Lines[0].Depth != 6 || result.Lines[0].Score.Kind != "cp" {
 		t.Fatalf("starting analysis: %+v", result)
+	}
+	targeted, err := m.Analyze(t.Context(), Search{FEN: initial, LegalMoves: 20, RootMoves: []string{"a2a3"}, Depth: 8})
+	if err != nil || len(targeted.Lines) != 1 || targeted.Lines[0].Moves[0] != "a2a3" || targeted.Lines[0].Depth != 8 {
+		t.Fatalf("real targeted search = %+v, %v", targeted, err)
 	}
 	for _, test := range []struct {
 		fen, move string

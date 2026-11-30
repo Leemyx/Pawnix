@@ -12,3 +12,18 @@
 | 8 | Offline play against Stockfish and Opening Trainer | Planned |
 | 9 | Dashboard, real statistics, and visual refinement | Planned |
 | 10 | Audit, performance, wider platform testing, and distribution | Planned |
+
+## Advanced Multi-Engine Intelligence System
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| 1 | Shared engine interface, UCI capabilities, and Stockfish verification searches | Complete |
+| 2 | Deterministic Brilliant Move Detection System | Planned |
+| 3 | Patricia integration | Planned |
+| 4 | Best, Aggressive, Hyper Aggressive, and Defensive recommendation profiles | Planned |
+| 5 | Lc0 integration | Planned |
+| 6 | Maia integration | Planned |
+| 7 | Remaining styles, custom scoring, and multi-engine consensus | Planned |
+| 8 | Analysis Lab engine comparison, recommendations, and evidence | Planned |
+| 9 | Personalized exercises and structured LM Studio explanations | Planned |
+| 10 | Regression tests and Windows performance verification | Planned |

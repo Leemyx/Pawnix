@@ -16,6 +16,20 @@ import (
 const handshakeTimeout = 8 * time.Second
 const stopTimeout = 1500 * time.Millisecond
 
+type uciAdapter struct {
+	label    string
+	detect   func(string) (string, error)
+	matches  func(string) bool
+	required []string
+}
+
+var stockfishUCI = uciAdapter{
+	label:    "Stockfish",
+	detect:   detect,
+	matches:  func(name string) bool { return strings.HasPrefix(strings.ToLower(name), "stockfish") },
+	required: []string{"Threads", "Hash", "MultiPV"},
+}
+
 type process struct {
 	cmd      *exec.Cmd
 	stdin    io.WriteCloser
@@ -27,9 +41,11 @@ type process struct {
 	threads  int
 	hash     int
 	multiPV  int
+	label    string
+	options  map[string]bool
 }
 
-func openProcess(ctx context.Context, cmd *exec.Cmd) (*process, error) {
+func openProcess(ctx context.Context, cmd *exec.Cmd, adapter uciAdapter) (*process, error) {
 	hideConsole(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -46,10 +62,10 @@ func openProcess(ctx context.Context, cmd *exec.Cmd) (*process, error) {
 	if err != nil {
 		stdin.Close()
 		stdout.Close()
-		return nil, fmt.Errorf("could not launch Stockfish: %w", err)
+		return nil, fmt.Errorf("could not launch %s: %w", adapter.label, err)
 	}
 	p := &process{cmd: cmd, stdin: stdin, stdout: stdout, lines: make(chan string, 128),
-		done: make(chan struct{}), stopRead: make(chan struct{})}
+		done: make(chan struct{}), stopRead: make(chan struct{}), label: adapter.label}
 	go func() {
 		defer close(p.lines)
 		scanner := bufio.NewScanner(stdout)
@@ -68,9 +84,9 @@ func openProcess(ctx context.Context, cmd *exec.Cmd) (*process, error) {
 
 	setup, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
-	if err := p.initialize(setup); err != nil {
+	if err := p.initialize(setup, adapter); err != nil {
 		p.close()
-		return nil, fmt.Errorf("Stockfish handshake: %w", err)
+		return nil, fmt.Errorf("%s handshake: %w", adapter.label, err)
 	}
 	return p, nil
 }
@@ -85,7 +101,7 @@ func engineCommand(path string) *exec.Cmd {
 // batches. A blocked reader cannot fill the input pipe with queued searches.
 func (p *process) send(command string) error {
 	if _, err := io.WriteString(p.stdin, command+"\n"); err != nil {
-		return errors.New("Stockfish closed its command input")
+		return fmt.Errorf("%s closed its command input", p.label)
 	}
 	return nil
 }
@@ -99,7 +115,7 @@ func (p *process) next(ctx context.Context) (string, error) {
 		return "", ctx.Err()
 	case line, ok := <-p.lines:
 		if !ok {
-			return "", errors.New("Stockfish exited or closed its output")
+			return "", fmt.Errorf("%s exited or closed its output", p.label)
 		}
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "info string CRITICAL ERROR") {
@@ -109,11 +125,11 @@ func (p *process) next(ctx context.Context) (string, error) {
 	}
 }
 
-func (p *process) initialize(ctx context.Context) error {
+func (p *process) initialize(ctx context.Context, adapter uciAdapter) error {
 	if err := p.send("uci"); err != nil {
 		return err
 	}
-	options := map[string]bool{}
+	p.options = make(map[string]bool)
 	for {
 		line, err := p.next(ctx)
 		if err != nil {
@@ -127,11 +143,16 @@ func (p *process) initialize(ctx context.Context) error {
 		}
 		if option, ok := strings.CutPrefix(line, "option name "); ok {
 			name, _, _ := strings.Cut(option, " type ")
-			options[name] = true
+			p.options[name] = true
 		}
 	}
-	if !strings.HasPrefix(strings.ToLower(p.name), "stockfish") || !options["Threads"] || !options["Hash"] || !options["MultiPV"] {
-		return errors.New("the executable did not identify itself as a supported Stockfish engine")
+	if !adapter.matches(p.name) {
+		return fmt.Errorf("the executable did not identify itself as %s", adapter.label)
+	}
+	for _, option := range adapter.required {
+		if !p.options[option] {
+			return fmt.Errorf("%s did not advertise the required %s option", adapter.label, option)
+		}
 	}
 	return p.ready(ctx)
 }
@@ -160,7 +181,7 @@ func (p *process) prepare(ctx context.Context, config Config, count int) error {
 		{"Hash", config.Hash, &p.hash},
 		{"MultiPV", count, &p.multiPV},
 	} {
-		if setting.value != *setting.last {
+		if p.options[setting.name] && setting.value != *setting.last {
 			if err := p.send(fmt.Sprintf("setoption name %s value %d", setting.name, setting.value)); err != nil {
 				return err
 			}
@@ -173,7 +194,7 @@ func (p *process) prepare(ctx context.Context, config Config, count int) error {
 	return p.ready(setup)
 }
 
-func (p *process) search(ctx context.Context, fen string, black bool, count int, config Config, publish func([]Line)) ([]Line, error) {
+func (p *process) search(ctx context.Context, fen string, black bool, count int, config Config, roots string, publish func([]Line)) ([]Line, error) {
 	if err := p.prepare(ctx, config, count); err != nil {
 		return nil, err
 	}
@@ -183,12 +204,18 @@ func (p *process) search(ctx context.Context, fen string, black bool, count int,
 	if err := p.send("position fen " + fen); err != nil {
 		return nil, err
 	}
-	if err := p.send(fmt.Sprintf("go depth %d movetime %d", config.Depth, config.TimeMS)); err != nil {
+	command := fmt.Sprintf("go depth %d movetime %d", config.Depth, config.TimeMS)
+	var allowed []string
+	if roots != "" {
+		command += " searchmoves " + roots
+		allowed = strings.Fields(roots)
+	}
+	if err := p.send(command); err != nil {
 		return nil, err
 	}
 	timeout, cancel := context.WithTimeout(ctx, time.Duration(config.TimeMS)*time.Millisecond+2*time.Second)
 	defer cancel()
-	collector := variations{count: count, black: black, publish: publish}
+	collector := variations{count: count, black: black, allowed: allowed, publish: publish}
 	err := p.collect(timeout, &collector)
 	if errors.Is(err, context.Canceled) {
 		if err := p.send("stop"); err != nil {
@@ -197,12 +224,12 @@ func (p *process) search(ctx context.Context, fen string, black bool, count int,
 		drain, cancel := context.WithTimeout(context.Background(), stopTimeout)
 		defer cancel()
 		if err := p.collect(drain, &collector); err != nil {
-			return collector.complete, fmt.Errorf("Stockfish did not finish stopping: %w", err)
+			return collector.complete, fmt.Errorf("%s did not finish stopping: %w", p.label, err)
 		}
 		return collector.complete, nil
 	}
 	if err == nil && len(collector.complete) == 0 {
-		err = errors.New("Stockfish finished before returning all requested candidate lines. Try a longer search.")
+		err = fmt.Errorf("%s finished before returning all requested candidate lines. Check the requested moves or try a longer search.", p.label)
 	}
 	return collector.complete, err
 }
