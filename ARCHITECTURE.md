@@ -55,6 +55,7 @@
 
 ## Boundaries for later phases
 
+- Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Its verified lines drive the evaluation bar and recommendation arrows. The panel labels native engine output while verification is pending or unavailable.
 - The global playing-style preference is stored in the desktop WebView. Analysis Lab ranks each completed Stockfish snapshot with the selected style while the evaluation bar keeps the original objective score. Automatic selects Defensive in check, Aggressive when the top move is a check with at least 75 centipawns of advantage, and Best otherwise.
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.

@@ -61,6 +61,7 @@ func (j *job) supersede() {
 
 type binary struct {
 	network        networkFile
+	weights        string
 	gpu            bool
 	path, name     string
 	modified, size int64
@@ -338,8 +339,12 @@ func (m *Manager) work() {
 			continue
 		}
 		if p != nil && m.adapter.network {
-			network, err := identifyNetwork(config.Weights)
-			if err != nil || network != file.network {
+			weights := config.Weights
+			if weights == "" {
+				weights = bundledWeights(file.path)
+			}
+			network, err := identifyNetwork(weights)
+			if err != nil || weights != file.weights || network != file.network {
 				p.close()
 				p = nil
 			}
@@ -406,6 +411,10 @@ func (m *Manager) connect(ctx context.Context, config Config) (*process, binary,
 	file.modified, file.size = info.ModTime().UnixNano(), info.Size()
 	if m.adapter.network {
 		file.gpu = config.Backend == "cuda-auto" || config.Backend == "onnx-dml"
+		if config.Weights == "" {
+			config.Weights = bundledWeights(path)
+		}
+		file.weights = config.Weights
 		file.network, err = identifyNetwork(config.Weights)
 		if err != nil {
 			return nil, file, err

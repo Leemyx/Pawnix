@@ -27,7 +27,9 @@ export function EvaluationBar({ score, orientation, perspective, toggle }: {
   )
 }
 
-export function EnginePanel({ status, analysis, lines, perspective, playingStyle, onPlayingStyleChange, appliedStyle, selected, onSelect, arrows, onArrows, ended, error }: {
+export function EnginePanel({ status, analysis, lines, perspective, playingStyle, onPlayingStyleChange, appliedStyle,
+  engineName, engineChoice, engineChoices, onEngineChoice, scoreSource, verificationMessage,
+  selected, onSelect, arrows, onArrows, ended, error }: {
   status?: engine.Status
   analysis: ReturnType<typeof usePositionAnalysis>
   lines: Variation[]
@@ -35,6 +37,12 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
   playingStyle: PlayingStyle
   onPlayingStyleChange: (style: PlayingStyle) => void
   appliedStyle?: string
+  engineName: string
+  engineChoice: string
+  engineChoices: readonly string[]
+  onEngineChoice: (choice: string) => void
+  scoreSource: string
+  verificationMessage?: string
   selected?: number
   onSelect: (rank: number) => void
   arrows: boolean
@@ -51,18 +59,25 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
     else if (result?.state === 'stopped') message = 'Analysis stopped.'
     else if (result?.state === 'canceled') message = 'Analysis canceled.'
     else if (busy) message = 'Analyzing position…'
-    else if (!status || status.kind === 'checking') message = 'Checking Stockfish…'
+    else if (!status || status.kind === 'checking') message = 'Checking ' + engineName + '…'
+    else if (status.kind === 'disabled') message = 'Enable ' + engineName + ' or choose another engine.'
     else if (status.kind !== 'ready') message = status.message
     else if (!result) message = 'Ready to analyze.'
   }
   const invalid = Boolean(result?.lines?.length && !lines.length)
 
   return (
-    <section className="panel engine-panel" aria-label="Stockfish analysis">
+    <section className="panel engine-panel" aria-label={engineName + ' analysis'}>
       <header className="move-heading">
-        <Cpu size={17} aria-hidden="true" /><h2>Stockfish</h2>
-        {status && <a href="#settings" className="engine-profile" title="Stockfish profile settings">{status.config.profile}</a>}
+        <Cpu size={17} aria-hidden="true" /><h2>{engineName}</h2>
+        {status && <a href="#settings" className="engine-profile" title={engineName + ' profile settings'}>{status.config.profile}</a>}
       </header>
+      <label className="engine-style-control">
+        Analysis engine
+        <select className="chess-button" value={engineChoice} onChange={(event) => onEngineChoice(event.target.value)}>
+          {engineChoices.map((choice) => <option key={choice}>{choice}</option>)}
+        </select>
+      </label>
       <div className="engine-actions">
         <button type="button" className="chess-button primary" disabled={!canStart || busy} onClick={start}>Start</button>
         <button type="button" className="chess-button" disabled={!busy || result?.state === 'stopping'} onClick={() => stop(false)}>Stop</button>
@@ -76,10 +91,12 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
         Playing style
         <PlayingStyleSelect value={playingStyle} onChange={onPlayingStyleChange} />
       </label>
-      {(message || invalid) && <p className="engine-message" role="status">{invalid ? 'Stockfish returned an invalid principal variation.' : message}</p>}
-      {status?.kind === 'missing' && <a className="engine-profile" href="#settings">Configure Stockfish</a>}
+      {(message || invalid) && <p className="engine-message" role="status">{invalid ? engineName + ' returned an invalid principal variation.' : message}</p>}
+      {verificationMessage && <p className="engine-summary" role="status">{verificationMessage}</p>}
+      {(status?.kind === 'missing' || status?.kind === 'error') &&
+        <a className="engine-profile" href="#settings">Configure {engineName}</a>}
       {lines.length > 0 && <>
-        <p className="engine-summary">Depth {lines[0].depth} · {perspective === 'w' ? 'White' : 'Black'} perspective{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached ? ' · Cached' : ''}</p>
+        <p className="engine-summary">{scoreSource} scores · Depth {lines[0].depth} · {perspective === 'w' ? 'White' : 'Black'} perspective{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached && scoreSource === engineName ? ' · Cached' : ''}</p>
         <ol className="engine-lines" aria-label="Candidate moves">
           {lines.map((line) => (
             <li key={line.rank}>

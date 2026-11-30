@@ -69,3 +69,25 @@ func identifyNetwork(path string) (networkFile, error) {
 	}
 	return networkFile{modified: info.ModTime().UnixNano(), size: info.Size()}, nil
 }
+
+func bundledWeights(executable string) string {
+	dir := filepath.Dir(executable)
+	for _, folder := range []string{dir, filepath.Join(dir, "weights")} {
+		entries, _ := os.ReadDir(folder)
+		var candidate string
+		for _, entry := range entries {
+			name := strings.ToLower(entry.Name())
+			if entry.IsDir() || (!strings.HasSuffix(name, ".pb.gz") && !strings.HasSuffix(name, ".pb")) {
+				continue
+			}
+			if candidate != "" {
+				return ""
+			}
+			candidate = filepath.Join(folder, entry.Name())
+		}
+		if candidate != "" {
+			return candidate
+		}
+	}
+	return ""
+}

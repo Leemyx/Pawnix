@@ -4,13 +4,13 @@ import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
   Download, FilePlus, History, RotateCcw, Save, Undo2,
 } from 'lucide-react'
-import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames } from '../../wailsjs/go/main/App'
+import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
 import { describeVariation } from './enginePresentation'
-import { usePositionAnalysis } from './useEngine'
+import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
 import { Dialog, NotationDialog } from './NotationDialog'
 import { importMessage, storePGN } from './library'
@@ -71,13 +71,18 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
   )
 }
 
-export function AnalysisLab({ active, gameId, engineStatus, engineError, playingStyle, onPlayingStyleChange }: {
+export function AnalysisLab({ active, gameId, engineStatus, engineError, playingStyle, onPlayingStyleChange,
+  engineName, engineChoice, engineChoices, onEngineChoice }: {
   active: boolean
   gameId?: number
   engineStatus?: engine.Status
   engineError: string
   playingStyle: PlayingStyle
   onPlayingStyleChange: (style: PlayingStyle) => void
+  engineName: AnalysisEngine
+  engineChoice: string
+  engineChoices: readonly string[]
+  onEngineChoice: (choice: string) => void
 }) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
@@ -101,27 +106,42 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
   const pieces = useMemo(() => new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : [])), [chess])
   const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
-  const analysis = usePositionAnalysis(fen, legal.length, active && !loading, engineStatus)
-  const rawLines = analysis.result?.lines
+  const analysis = usePositionAnalysis(fen, legal.length, active && !loading, engineStatus, engineName)
+  const nativeLines = analysis.result?.lines
+  const analysisId = analysis.result?.id
   const completed = analysis.result?.state === 'complete'
+  const [verification, setVerification] = useState<{ source: engine.Line[]; lines?: engine.Line[]; error?: string }>()
+  useEffect(() => {
+    if (!completed || engineName === 'Stockfish' || analysisId === undefined || !nativeLines?.length) return
+    let current = true
+    void VerifyEngineAnalysis(engineName, analysisId, fen, legal.length).then((lines) => {
+      if (current) setVerification({ source: nativeLines, lines })
+    }).catch((error: unknown) => {
+      if (current) setVerification({ source: nativeLines, error: errorMessage(error) })
+    })
+    return () => { current = false }
+  }, [analysisId, completed, engineName, fen, legal.length, nativeLines])
+  const checked = verification?.source === nativeLines ? verification : undefined
+  const rawLines = engineName === 'Stockfish' ? nativeLines : checked?.lines
+  const effectiveStyle = playingStyle === 'Automatic' && engineName === 'Patricia' ? 'Aggressive' : playingStyle
   const [ranking, setRanking] = useState<{ fen: string; style: PlayingStyle; source: engine.Line[]; lines: engine.Line[]; chosen: string }>()
   useEffect(() => {
-    if (!completed || !rawLines?.length || playingStyle === 'Best') return
+    if (!completed || !rawLines?.length || effectiveStyle === 'Best') return
     let current = true
-    void RankVerifiedAnalysis(fen, playingStyle, rawLines).then((result) => {
-      if (current) setRanking({ fen, style: playingStyle, source: rawLines, lines: result.lines, chosen: result.style })
+    void RankVerifiedAnalysis(fen, effectiveStyle, rawLines).then((result) => {
+      if (current) setRanking({ fen, style: effectiveStyle, source: rawLines, lines: result.lines, chosen: result.style })
     }).catch(() => {})
     return () => { current = false }
-  }, [completed, fen, playingStyle, rawLines])
-  const currentRanking = ranking?.fen === fen && ranking.style === playingStyle && ranking.source === rawLines ? ranking : undefined
-  const displayedLines = currentRanking?.lines ?? rawLines
+  }, [completed, fen, effectiveStyle, rawLines])
+  const currentRanking = ranking?.fen === fen && ranking.style === effectiveStyle && ranking.source === rawLines ? ranking : undefined
+  const displayedLines = currentRanking?.lines ?? rawLines ?? nativeLines
   const lines = useMemo(() => {
     const converted = displayedLines?.map((line) => describeVariation(fen, line)) ?? []
     const valid = converted.filter((line) => line !== undefined)
     return valid.length === converted.length ? valid : []
   }, [fen, displayedLines])
   const selectedRank = arrowChoice?.fen === fen ? arrowChoice.rank : undefined
-  const arrows = showArrows ? lines.filter((line) => !selectedRank || selectedRank === line.rank) : []
+  const arrows = showArrows && rawLines ? lines.filter((line) => !selectedRank || selectedRank === line.rank) : []
   const choices = selected ? legal.filter((move) => move.from === selected) : []
   const targets = new Set(choices.map((move) => move.to))
   const checkedKing = chess.inCheck()
@@ -263,6 +283,10 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
         <div className="analysis-side">
           <MoveList moves={study.moves} ply={ply} onJump={jump} />
           <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
+            engineName={engineName} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={onEngineChoice}
+            scoreSource={engineName === 'Stockfish' || rawLines ? 'Stockfish' : engineName}
+            verificationMessage={engineName !== 'Stockfish' && completed && !rawLines ? checked?.error
+              ? 'Stockfish verification unavailable. Showing engine analysis.' : 'Verifying with Stockfish…' : undefined}
             playingStyle={playingStyle} onPlayingStyleChange={onPlayingStyleChange}
             appliedStyle={currentRanking?.chosen ?? (completed && playingStyle === 'Best' ? 'Best' : undefined)}
             selected={selectedRank} onSelect={(rank) => {

@@ -94,6 +94,17 @@ func findExecutable(path, label string, names []string, matches func(string) boo
 	if app, err := os.Executable(); err == nil {
 		dir := filepath.Dir(app)
 		directories = append(directories, dir, filepath.Join(dir, "engines"), filepath.Join(dir, strings.ToLower(label)))
+		root := filepath.Clean(filepath.Join(dir, "..", ".."))
+		if _, err := os.Stat(filepath.Join(root, "wails.json")); err == nil {
+			switch label {
+			case "Patricia":
+				directories = append(directories, filepath.Join(root, ".tools", "patricia-5.1"))
+			case "Lc0":
+				directories = append(directories, filepath.Join(root, ".tools", "lc0-0.32.1"))
+			case "Stockfish":
+				directories = append(directories, filepath.Join(root, ".tools", "stockfish-19", "stockfish"))
+			}
+		}
 	}
 	if runtime.GOOS == "windows" {
 		if local := os.Getenv("LOCALAPPDATA"); filepath.IsAbs(local) {

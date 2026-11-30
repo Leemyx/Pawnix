@@ -91,3 +91,21 @@ func TestRealLc0DirectML(t *testing.T) {
 		t.Fatalf("DirectML search: %+v, %v", result, err)
 	}
 }
+
+func TestBundledLc0Weights(t *testing.T) {
+	dir := t.TempDir()
+	executable := filepath.Join(dir, "lc0.exe")
+	model := filepath.Join(dir, "default.pb.gz")
+	if err := os.WriteFile(model, []byte("fixture"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := bundledWeights(executable); got != model {
+		t.Fatalf("found %q", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "second.pb.gz"), []byte("fixture"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := bundledWeights(executable); got != "" {
+		t.Fatalf("ambiguous weights should require a choice: %q", got)
+	}
+}

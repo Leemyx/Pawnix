@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Monitor, ShieldCheck } from 'lucide-react'
-import { Lc0Status, PatriciaStatus } from '../wailsjs/go/main/App'
+import { ActivateAnalysisEngine, Lc0Status, PatriciaStatus } from '../wailsjs/go/main/App'
 import { currentRoute, navigation } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
 import { AnalysisLab } from './chess/AnalysisLab'
 import { MyGames } from './chess/MyGames'
 import { EngineSettings } from './chess/EngineSettings'
-import { useEngineStatus } from './chess/useEngine'
+import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
 import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
+
+type EngineChoice = 'Automatic' | AnalysisEngine
+const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0']
+const engineChoiceKey = 'chess-nexus.analysis-engine'
 
 export function App() {
   const [{ section, gameId }, setRoute] = useState(currentRoute)
@@ -20,8 +24,29 @@ export function App() {
     savePlayingStyle(style)
   }
   const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings')
-  const patricia = useEngineStatus(section.id === 'settings', PatriciaStatus)
-  const lc0 = useEngineStatus(section.id === 'settings', Lc0Status)
+  const patricia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', PatriciaStatus)
+  const lc0 = useEngineStatus(section.id === 'settings' || section.id === 'analysis', Lc0Status)
+  const [engineChoice, setEngineChoice] = useState<EngineChoice>(() =>
+    engineChoices.find((choice) => choice === localStorage.getItem(engineChoiceKey)) ?? 'Automatic')
+  function chooseEngine(value: string) {
+    const choice = engineChoices.find((item) => item === value)
+    if (!choice) return
+    setEngineChoice(choice)
+    localStorage.setItem(engineChoiceKey, choice)
+    if (choice === 'Patricia' || choice === 'Lc0') void ActivateAnalysisEngine(choice).catch(() => {})
+  }
+
+  useEffect(() => {
+    if (section.id === 'analysis' && (engineChoice === 'Patricia' || engineChoice === 'Lc0')) {
+      void ActivateAnalysisEngine(engineChoice).catch(() => {})
+    }
+  }, [section.id, engineChoice])
+
+  const attacking = playingStyle === 'Aggressive' || playingStyle === 'Hyper Aggressive'
+  const activeEngine = engineChoice !== 'Automatic' ? engineChoice
+    : attacking && patricia.status?.kind === 'ready' ? 'Patricia'
+    : playingStyle === 'Automatic' && lc0.status?.kind === 'ready' ? 'Lc0' : 'Stockfish'
+  const selectedEngine = activeEngine === 'Patricia' ? patricia : activeEngine === 'Lc0' ? lc0 : engine
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -93,8 +118,9 @@ export function App() {
             </div>}
             {section.id === 'games' && <MyGames />}
             <div hidden={section.id !== 'analysis'}>
-              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={engine.status}
-                engineError={engine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle} />
+              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={selectedEngine.status}
+                engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
+                engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine} />
             </div>
             {section.planned && <PlannedSection section={section} />}
           </div>

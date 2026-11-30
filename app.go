@@ -18,6 +18,12 @@ type App struct {
 	patricia   *engine.Manager
 	lc0        *engine.Manager
 	engineSave sync.Mutex
+	verifyMu   sync.Mutex
+	verifyStop context.CancelFunc
+	verifyID   int
+	verifyName string
+	activeName string
+	activeID   int
 }
 
 func (app *App) StorageStatus() (storage.Status, error) {

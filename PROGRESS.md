@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Analysis Lab engine selection
+
+Analysis Lab now selects the search engine independently of the playing style. Stockfish, Patricia and Lc0 are selectable. Automatic uses ready optional engines when the style calls for them and falls back to Stockfish. The last manual engine choice is remembered. Selecting a local optional engine enables it for the session without a trip to Settings.
+
+Discovery includes the normal engine directories and the project's local development binaries. Lc0 can use the single network file next to its executable or in its weights folder. Multiple files require an explicit selection. The panel labels the selected engine's analysis separately from Stockfish-verified scores.
+
 ## 2026-11-30 — Global playing style
 
 Added a playing-style selector in the workspace header. Automatic is the default, and manual choices persist across launches. Analysis Lab applies the selected style to verified Stockfish candidates without starting a second search. The result shows the style that was applied. Stage 8 still covers the full comparison interface.

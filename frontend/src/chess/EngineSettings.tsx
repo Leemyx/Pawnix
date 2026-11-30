@@ -63,7 +63,8 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
       {isLc0 && <>
         <label htmlFor="lc0-weights">Network weights</label>
         <div className="engine-path">
-          <input id="lc0-weights" value={draft.weights} onChange={(event) => setDraft({ ...draft, weights: event.target.value })} />
+          <input id="lc0-weights" value={draft.weights} placeholder="Auto-detect next to Lc0"
+            onChange={(event) => setDraft({ ...draft, weights: event.target.value })} />
           <button type="button" className="chess-button" onClick={() => void browse('weights')}>Browse…</button>
         </div>
         <label>Backend

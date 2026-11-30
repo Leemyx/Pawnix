@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { EngineStatus, PositionAnalysis, StartPositionAnalysis, StopPositionAnalysis } from '../../wailsjs/go/main/App'
+import { EngineStatus, EngineAnalysis, StartEngineAnalysis, StopEngineAnalysis } from '../../wailsjs/go/main/App'
 import type { engine } from '../../wailsjs/go/models'
 import { errorMessage } from './study'
 
@@ -37,7 +37,8 @@ export function useEngineStatus(watch: boolean, readStatus = EngineStatus) {
   return { status, error, accept }
 }
 
-type Position = { fen: string; legalMoves: number; revision?: number }
+export type AnalysisEngine = 'Stockfish' | 'Patricia' | 'Lc0'
+type Position = { name: AnalysisEngine; fen: string; legalMoves: number; revision?: number }
 type Flight = {
   position: Position
   id?: number
@@ -49,20 +50,21 @@ type Snapshot = {
   lines?: engine.Line[]
   message?: string
   cached?: boolean
+  id?: number
 }
 
-export function usePositionAnalysis(fen: string, legalMoves: number, enabled: boolean, status?: engine.Status) {
+export function usePositionAnalysis(fen: string, legalMoves: number, enabled: boolean, status: engine.Status | undefined, name: AnalysisEngine) {
   const [automatic, setAutomatic] = useState(true)
   const [snapshot, setSnapshot] = useState<{ position: Position; result: Snapshot }>()
   const flight = useRef<Flight | undefined>(undefined)
   const startQueue = useRef(Promise.resolve())
-  const position = useMemo(() => ({ fen, legalMoves: enabled ? legalMoves : 0, revision: status?.revision }),
-    [fen, legalMoves, enabled, status?.revision])
+  const position = useMemo(() => ({ name, fen, legalMoves: enabled ? legalMoves : 0, revision: status?.revision }),
+    [name, fen, legalMoves, enabled, status?.revision])
 
   const discard = useCallback((run: Flight) => {
     run.intent = 'cancel'
     clearTimeout(run.timer)
-    if (run.id !== undefined) void StopPositionAnalysis(run.id, true).catch(() => {})
+    if (run.id !== undefined) void StopEngineAnalysis(run.position.name, run.id, true).catch(() => {})
   }, [])
 
   const start = useCallback((position: Position) => {
@@ -82,7 +84,7 @@ export function usePositionAnalysis(fen: string, legalMoves: number, enabled: bo
     let lastSnapshot = ''
     async function poll(id: number) {
       try {
-        const result = await PositionAnalysis(id)
+        const result = { ...await EngineAnalysis(position.name, id), id }
         if (flight.current !== run || run.intent === 'cancel') return
         const active = result.state === 'queued' || result.state === 'running' || result.state === 'stopping'
         if (!active || run.intent !== 'stop') {
@@ -100,13 +102,13 @@ export function usePositionAnalysis(fen: string, legalMoves: number, enabled: bo
     // newer job, even if its position changed before it returned an ID.
     startQueue.current = startQueue.current.then(async () => {
       if (flight.current !== run || run.intent) return
-      const id = await StartPositionAnalysis(fen, legalMoves, revision)
+      const id = await StartEngineAnalysis(position.name, fen, legalMoves, revision)
       run.id = id
       if (flight.current !== run || run.intent === 'cancel') {
-        await StopPositionAnalysis(id, true)
+        await StopEngineAnalysis(position.name, id, true)
         return
       }
-      if (run.intent === 'stop') await StopPositionAnalysis(id, false)
+      if (run.intent === 'stop') await StopEngineAnalysis(position.name, id, false)
       void poll(id)
     }).catch(fail)
   }, [discard])
@@ -141,7 +143,7 @@ export function usePositionAnalysis(fen: string, legalMoves: number, enabled: bo
     if (run.id === undefined) {
       setSnapshot({ position, result: { ...result, state: 'stopped' } })
     } else {
-      void StopPositionAnalysis(run.id, false).catch((error: unknown) => {
+      void StopEngineAnalysis(run.position.name, run.id, false).catch((error: unknown) => {
         if (flight.current === run && run.intent === 'stop') {
           setSnapshot({ position, result: { ...result, state: 'error', message: errorMessage(error) } })
         }
