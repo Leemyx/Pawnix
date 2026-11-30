@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Color } from 'chess.js'
-import { CompareStudyPosition, ExplainVerifiedMove, ReviewStudyMove, SaveStyleProfile, StyleProfiles } from '../../wailsjs/go/main/App'
+import { CompareStudyPosition, ExplainReviewedMove, ExplainVerifiedMove, ReviewStudyMove, SaveStyleProfile, StyleProfiles } from '../../wailsjs/go/main/App'
 import { type coach, intelligence } from '../../wailsjs/go/models'
 import { formatScore } from './enginePresentation'
 import { errorMessage } from './study'
@@ -16,6 +16,14 @@ const defaultWeights = { aggression: 10, defense: 10, tactical: 10, positional: 
 const classificationIcons: Record<string, string> = {
   Brilliant: '!!', Great: '!', Best: '✓', Excellent: '+', Good: '•', Inaccuracy: '?!',
   Mistake: '?', Blunder: '??', 'Missed Brilliance': '!?', 'Missed Opportunity': '↗',
+}
+const questions = {
+  Strength: 'How strong is the move?',
+  Threats: 'What threats are supported?',
+  Reply: 'How can the opponent respond?',
+  Plan: 'What plan does the move support?',
+  Sacrifice: 'Does a sacrifice work?',
+  Practicality: 'What should I practice?',
 }
 
 type StudyResult = { comparison: intelligence.Comparison } | { review: intelligence.Review }
@@ -35,8 +43,9 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   const [saved, setSaved] = useState<intelligence.StyleProfile[]>([])
   const [saveMessage, setSaveMessage] = useState('')
   const [focusedMove, setFocusedMove] = useState('')
+  const [focus, setFocus] = useState('Strength')
   const task = useStudyTask<StudyResult>()
-  const explanation = useStudyTask<{ move: string; result: coach.Explanation }>()
+  const explanation = useStudyTask<{ move: string; focus: string; result: coach.Explanation }>()
 
   useEffect(() => {
     let current = true
@@ -63,6 +72,15 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
 
   const comparison = task.result && 'comparison' in task.result ? task.result.comparison : undefined
   const review = task.result && 'review' in task.result ? task.result.review : undefined
+  function showExplanation(move: string) {
+    if (explanation.result?.move !== move || explanation.result.focus !== focus) return null
+    const result = explanation.result.result
+    return <>
+      <p>{result.mode}</p>
+      {result.note && <p>{result.note}</p>}
+      <ul>{result.facts.map((item) => <li key={item}>{item}</li>)}</ul>
+    </>
+  }
 
   return (
     <section className="panel engine-panel" aria-label="Engine comparison">
@@ -111,6 +129,11 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
       </div>
       {task.busy && <p className="engine-summary" role="status">Gathering and verifying candidates…</p>}
       {task.error && <p className="engine-summary" role="alert">{task.error}</p>}
+      {(Boolean(comparison?.moves?.length) || review?.Played) && <div className="engine-form">
+        <label>Coach question<select value={focus} disabled={explanation.busy} onChange={(event) => setFocus(event.target.value)}>
+          {Object.entries(questions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+      </div>}
       {comparison && <>
         <p className="engine-summary">{comparison.sources?.join(' · ')}{comparison.unavailable?.length ? ' · Unavailable: ' + comparison.unavailable.join(', ') : ''}</p>
         {!comparison.moves?.length && <p className="engine-summary">No verified moves for this style.</p>}
@@ -131,21 +154,24 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
             onArrow(next || undefined)
           }}>Show on board</button>
           <button type="button" className="chess-button" disabled={explanation.busy}
-            onClick={() => void explanation.run(async (id) => ({ move: move.uci, result: await ExplainVerifiedMove(id, fen, move.uci) }))}>Explain</button>
-          {explanation.result?.move === move.uci && <>
-            <p>{explanation.result.result.mode}</p>
-            {explanation.result.result.note && <p>{explanation.result.result.note}</p>}
-            <ul>{explanation.result.result.facts.map((item) => <li key={item}>{item}</li>)}</ul>
-          </>}
+            onClick={() => void explanation.run(async (id) => ({ move: move.uci, focus, result: await ExplainVerifiedMove(id, fen, move.uci, focus) }))}>Explain</button>
+          {showExplanation(move.uci)}
         </details>)}
       </>}
       {explanation.busy && <button type="button" className="chess-button" onClick={explanation.cancel}>Cancel explanation</button>}
       {explanation.error && <p role="alert">{explanation.error}</p>}
-      {review && <p className="engine-summary" role="status">
-        {classificationIcons[review.Class]} {review.Class}
-        {review.Played?.Brilliance ? ' · Brilliance ' + review.Played.Brilliance : ''}
-        {review.Best?.SAN ? ' · Best ' + review.Best.SAN : ''}
-      </p>}
+      {review && <>
+        <p className="engine-summary" role="status">
+          {classificationIcons[review.Class]} {review.Class}
+          {review.Played?.Brilliance ? ' · Brilliance ' + review.Played.Brilliance : ''}
+          {review.Best?.SAN ? ' · Best ' + review.Best.SAN : ''}
+        </p>
+        {previous && review.Played && review.Best && <button type="button" className="chess-button" disabled={explanation.busy}
+          onClick={() => void explanation.run(async (id) => ({
+            move: 'review', focus, result: await ExplainReviewedMove(id, previous.before, previous.lan, focus),
+          }))}>Explain {previous.san}</button>}
+        {showExplanation('review')}
+      </>}
     </section>
   )
 }

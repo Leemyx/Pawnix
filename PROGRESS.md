@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 6
+
+Analysis Lab asks focused questions about verified recommendations and played moves. The local coach supports the selected experience level, optional recurring training priorities, context size, temperature and response length. The application keeps all chess claims grounded in Stockfish and deterministic evidence.
+
+The LM Studio CLI could not find a running service or valid app installation in the verification environment. The loopback API contract and offline responses were verified with local fixtures. The Go suite, go vet, 14 frontend tests and Windows x64 production build passed. The next milestone is Phase 7, Mistake Replay and adaptive training.
+
 ## 2026-11-30 — Phase 5
 
 Player Profile analyzes one player's moves from up to 40 recent completed games. The SQLite snapshot stores frequencies, severity, evidence from the original games, confidence labels, up to three recurring training priorities and a 20-game comparison when enough data exists. Examples reopen the original decision in Analysis Lab. Refresh is cancelable and reuses matching per-game engine evidence.

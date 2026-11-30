@@ -7,7 +7,7 @@
 | 3 | Stockfish UCI integration and position analysis | Complete |
 | 4 | Chess.com completed-game import and full-game analysis | Complete |
 | 5 | Player profile and recurring weakness detection | Complete |
-| 6 | AI Coach using LM Studio | Planned |
+| 6 | AI Coach using LM Studio | Complete |
 | 7 | Mistake Replay and adaptive training | Planned |
 | 8 | Offline play against Stockfish and Opening Trainer | Planned |
 | 9 | Dashboard, real statistics, and visual refinement | Planned |

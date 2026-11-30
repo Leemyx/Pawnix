@@ -40,7 +40,7 @@ Stack recomandat:
 - SQLite pentru persistența locală.
 - Recharts pentru grafice și statistici.
 - Stockfish 19 prin protocolul UCI.
-- Ollama și LM Studio pentru LLM-uri locale.
+- LM Studio pentru modelele locale.
 - Biblioteci de șah mature și testate pentru validarea mutărilor și interpretarea PGN/FEN.
 
 Verifică compatibilitatea și stabilitatea bibliotecilor înainte de implementare.
@@ -55,7 +55,7 @@ La prima pornire, utilizatorul trebuie să poată:
 - Selecta nivelul său de experiență.
 - Selecta limba aplicației: română, engleză sau rusă.
 - Configura Stockfish.
-- Detecta automat un server local Ollama sau LM Studio.
+- Detecta automat un server local LM Studio.
 - Selecta modelul AI instalat.
 - Alege numărul de partide care vor fi importate.
 - Configura resursele alocate analizei.
@@ -180,11 +180,9 @@ Precizia Chess Nexus este media valorilor 100 × exp(−pierdere_cp / 150) pe se
 
 ## 8. AI Coach — Antrenor local
 
-Integrează LLM-uri prin:
+Integrează LM Studio prin API-ul local compatibil OpenAI, cu adresă loopback configurabilă.
 
-- Ollama Local API.
-- LM Studio OpenAI-compatible API.
-- Adresă locală configurabilă.
+
 
 Nu utiliza servicii cloud și nu transmite partidele către furnizori externi.
 
@@ -211,9 +209,9 @@ Funcțiile antrenorului:
 
 LLM-ul nu are voie să inventeze evaluări sau să prezinte mutări neverificate drept corecte.
 
-Validează mutările și afirmațiile tactice verificabile. Dacă explicația nu poate fi confirmată, marcheaz-o ca incertă.
+Validează mutările și afirmațiile tactice verificabile. Răspunsurile pot selecta numai dovezi deja verificate, identificate prin indici validați. Pentru un răspuns invalid sau un model indisponibil, aplicația afișează dovezile ordonate determinist.
 
-Permite selectarea modelului AI, contextului, temperaturii și lungimii răspunsului.
+Permite selectarea modelului AI, contextului, temperaturii și lungimii răspunsului. În Analysis Lab, întrebările ghidate acoperă forța mutării, amenințările, răspunsul adversarului, planurile susținute, sacrificiile și antrenamentul. Contextul personal opțional folosește doar prioritățile recurente ale profilului local, fără numele jucătorului sau istoricul PGN integral.
 
 Aplicația trebuie să funcționeze și atunci când LLM-ul nu este disponibil, folosind explicații deterministe de bază.
 
@@ -476,7 +474,7 @@ Faza 4: integrarea Chess.com și analiza partidelor complete.
 
 Faza 5: profilul personalizat și identificarea slăbiciunilor.
 
-Faza 6: AI Coach și integrarea LLM-urilor locale.
+Faza 6: AI Coach și integrarea locală LM Studio.
 
 Faza 7: Mistake Replay și Adaptive Training.
 

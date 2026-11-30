@@ -103,5 +103,11 @@ func (app *App) ReviewStudyMove(id, fen, played string) (intelligence.Review, er
 	if err != nil {
 		return intelligence.Review{}, err
 	}
-	return detector.ReviewPosition(ctx, fen, played)
+	result, err := detector.ReviewPosition(ctx, fen, played)
+	app.verifyMu.Lock()
+	if err == nil && ctx.Err() == nil && app.taskID == id {
+		app.lastReview = &verifiedReview{fen: fen, played: played, review: result}
+	}
+	app.verifyMu.Unlock()
+	return result, err
 }

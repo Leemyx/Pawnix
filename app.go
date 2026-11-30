@@ -32,6 +32,7 @@ type App struct {
 	taskExclusive bool
 	taskCancel    context.CancelFunc
 	lastCompare   *verifiedComparison
+	lastReview    *verifiedReview
 }
 
 type verifiedComparison struct {

@@ -79,6 +79,11 @@
 - Pattern detection is deterministic. It uses legal Stockfish lines and board geometry for material, tactics, development, king safety, and phase-aware grouping. The endgame threshold is 2,600 combined non-pawn material points, and opening positions otherwise run through move 12. Clock findings use the previous recorded clock for the same side. Broad phase categories follow recurring specific motifs in training priorities.
 - SQLite stores one completed profile snapshot and its per-game evidence in the existing settings table. Refresh reuses matching game and side evidence under the same Stockfish executable fingerprint, options and configuration. The previous snapshot stays available while refresh runs. A profile example links to the saved position immediately before the analyzed move.
 
+## Phase 6
+
+- Analysis Lab routes guided questions through the same coach for Stockfish-verified candidates and played-move reviews. The bridge constructs the evidence from cached backend results and the legal continuations. Strategic notes describe measurable changes to development, central control and king pressure.
+- The loopback LM Studio request includes the chosen focus and experience. When enabled, it includes just the saved profile's recurring priority labels and a relevant practice prompt. The model response is constrained to distinct indexes into the supplied evidence. The offline response uses the same evidence ordering and response length. Context size, temperature and reply length are persisted with the existing coach settings.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.
@@ -87,7 +92,7 @@
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.
 - Stockfish remains the authoritative analysis engine. Persist the engine version and settings with future durable evaluations.
 - Keep imported PGN as data. Online integration remains restricted to completed games.
-- Use LM Studio exclusively for local LLM integration. The future coach consumes verified analysis and produces explanations and personalized coaching. Give it loopback connectivity by default and keep it separate from evaluation, command execution, and persistence.
+- Use LM Studio exclusively for local LLM integration. The coach consumes verified analysis and produces explanations and personalized coaching. Give it loopback connectivity by default and keep it separate from evaluation, command execution, and persistence.
 - Add reports, training, and statistics as separate domains backed by versioned migrations after their data contracts are defined.
 
 ## Dependencies and risks

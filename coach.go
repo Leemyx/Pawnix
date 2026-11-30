@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,8 +16,13 @@ import (
 
 const coachSetting = "lm-studio-coach"
 
+type verifiedReview struct {
+	fen, played string
+	review      intelligence.Review
+}
+
 func (app *App) CoachConfig() (coach.Config, error) {
-	defaults := coach.Config{Endpoint: coach.DefaultEndpoint, Level: "Beginner"}
+	defaults := coach.Config{Endpoint: coach.DefaultEndpoint, Level: "Beginner", Context: "Full", Length: "Detailed", UseProfile: true}
 	if app.storageErr != nil {
 		return defaults, app.storageErr
 	}
@@ -44,21 +50,156 @@ func (app *App) CoachModels(config coach.Config) ([]string, error) {
 	return coach.Models(ctx, config)
 }
 
-func (app *App) ExplainVerifiedMove(id, fen, uci string) (coach.Explanation, error) {
+func (app *App) ExplainVerifiedMove(id, fen, uci, focus string) (coach.Explanation, error) {
 	app.verifyMu.Lock()
 	saved := app.lastCompare
 	app.verifyMu.Unlock()
-	var move intelligence.VerifiedMove
-	if saved != nil && saved.fen == fen {
-		for _, candidate := range saved.moves {
-			if candidate.UCI == uci {
-				move = candidate
-				break
-			}
+	if saved == nil || saved.fen != fen {
+		return coach.Explanation{}, errors.New("a completed Stockfish comparison is required")
+	}
+	index := slices.IndexFunc(saved.moves, func(move intelligence.VerifiedMove) bool { return move.UCI == uci })
+	if index < 0 || !saved.moves[index].Verified || len(saved.moves[index].PV) == 0 {
+		return coach.Explanation{}, errors.New("a completed Stockfish comparison is required")
+	}
+	move := saved.moves[index]
+	input := coach.Context{FEN: fen, Style: saved.style, Focus: focus}
+	for _, alternative := range saved.moves {
+		if alternative.Verified {
+			input.LegalMoves = append(input.LegalMoves, alternative.UCI)
 		}
 	}
-	if !move.Verified || len(move.PV) == 0 {
-		return coach.Explanation{}, errors.New("a completed Stockfish comparison is required")
+	objective := []string{scoreFact(move.SAN, move.Depth, move.Score)}
+	if move.LossCP != nil {
+		objective = append(objective, fmt.Sprintf("Evaluation loss against the best verified root: %d centipawns.", *move.LossCP))
+	}
+	switch saved.style {
+	case "Aggressive", "Hyper Aggressive":
+		objective = append(objective, fmt.Sprintf("Heuristic Aggression Score: %d/100.", move.Scores.Aggression))
+	case "Defensive":
+		objective = append(objective, fmt.Sprintf("Heuristic Defense Score: %d/100.", move.Scores.Defense))
+	case "Positional":
+		objective = append(objective, fmt.Sprintf("Heuristic Positional Score: %d/100.", move.Scores.Positional))
+	}
+	line := "Verified continuation: " + strings.Join(move.PV, " ")
+	evidence := slices.Clone(move.Evidence)
+	if focus == "Plan" {
+		evidence = append(intelligence.PlanEvidence(fen, move.UCI), evidence...)
+	}
+	input.Facts = focusedFacts(focus, objective, line, move.PV, evidence)
+	return app.explainCoach(id, input)
+}
+
+func (app *App) ExplainReviewedMove(id, fen, played, focus string) (coach.Explanation, error) {
+	app.verifyMu.Lock()
+	saved := app.lastReview
+	app.verifyMu.Unlock()
+	if saved == nil || saved.fen != fen || saved.played != played || saved.review.Played == nil || saved.review.Best == nil {
+		return coach.Explanation{}, errors.New("a completed Stockfish move review is required")
+	}
+	review := saved.review
+	actual, best := review.Played, review.Best
+	input := coach.Context{FEN: fen, Style: "Played move review", Focus: focus, Played: actual.SAN, LegalMoves: []string{actual.UCI}}
+	objective := []string{fmt.Sprintf("%s was classified %s.", actual.SAN, review.Class), scoreFact(actual.SAN, actual.Depth, actual.Score)}
+	if actual.UCI != best.UCI {
+		input.LegalMoves = append(input.LegalMoves, best.UCI)
+		objective = append(objective, scoreFact(best.SAN, best.Depth, best.Score))
+	}
+	if review.LossCP != nil {
+		objective = append(objective, fmt.Sprintf("The played move lost %d centipawns against the best verified root.", *review.LossCP))
+	}
+	evidence := review.PlayedEvidence(fen)
+	if focus == "Plan" {
+		plans := intelligence.PlanEvidence(fen, best.UCI)
+		for i := range plans {
+			plans[i] = best.SAN + ": " + plans[i]
+		}
+		evidence = append(plans, evidence...)
+	}
+	if actual.UCI != best.UCI {
+		evidence = append(evidence, "Best verified continuation: "+strings.Join(best.Variation, " "))
+	}
+	if review.DefensiveResource {
+		evidence = append(evidence, "Stockfish found an exceptional defensive resource.")
+	}
+	exceptional := review.Exceptional
+	if actual.Verification != nil {
+		exceptional = actual
+	}
+	if exceptional != nil && exceptional.Verification != nil {
+		sacrifice := exceptional.Verification
+		evidence = append(evidence, fmt.Sprintf("Verified sacrifice: %s, with acceptance %s and %s.", exceptional.SAN, sacrifice.Acceptance.SAN, sacrifice.Compensation))
+	}
+	input.Facts = focusedFacts(focus, objective, "Played continuation: "+strings.Join(actual.Variation, " "), actual.Variation, evidence)
+	return app.explainCoach(id, input)
+}
+
+func scoreFact(san string, depth int, score engine.Score) string {
+	if score.Kind == "mate" {
+		return fmt.Sprintf("Stockfish evaluated %s at depth %d. White-perspective mate score: %+d.", san, depth, score.Value)
+	}
+	return fmt.Sprintf("Stockfish evaluated %s at depth %d. White-perspective score: %+.2f pawns.", san, depth, float64(score.Value)/100)
+}
+
+func focusedFacts(focus string, objective []string, line string, pv, evidence []string) []string {
+	facts := make([]string, 0, len(objective)+len(evidence)+3)
+	switch focus {
+	case "Threats":
+		for _, item := range evidence {
+			if !strings.HasPrefix(item, "Stockfish reply:") &&
+				(strings.Contains(item, "attack") || strings.Contains(item, "captures") ||
+					strings.Contains(item, "pin") || strings.Contains(item, "check") || strings.Contains(item, "Check") || strings.Contains(item, "mate")) {
+				facts = append(facts, item)
+			}
+		}
+		if len(facts) == 0 {
+			facts = append(facts, "The verified continuation is the available evidence for threats.")
+		}
+	case "Reply":
+		if len(pv) > 1 {
+			facts = append(facts, "Stockfish's reply in this line: "+pv[1]+".")
+		} else {
+			facts = append(facts, "The supplied continuation has no recorded reply.")
+		}
+	case "Plan":
+		for _, item := range evidence {
+			if strings.Contains(item, "Develops a minor piece") || strings.Contains(item, "Adds control") ||
+				strings.Contains(item, "Reduces ongoing attacks") || strings.HasPrefix(item, "Best verified continuation:") {
+				facts = append(facts, item)
+			}
+		}
+		if len(facts) == 0 {
+			facts = append(facts, "The verified continuation is the available evidence for a plan.")
+		}
+	case "Sacrifice":
+		for _, item := range evidence {
+			if strings.HasPrefix(item, "Verified sacrifice:") {
+				facts = append(facts, item)
+			}
+		}
+		if len(facts) == 0 {
+			facts = append(facts, "This analysis found no verified sacrifice for this explanation.")
+		}
+	}
+	if len(facts) > 0 {
+		facts = append(facts, line)
+	}
+	facts = append(facts, objective...)
+	if !slices.Contains(facts, line) {
+		facts = append(facts, line)
+	}
+	for _, item := range evidence {
+		if !slices.Contains(facts, item) {
+			facts = append(facts, item)
+		}
+	}
+	return facts
+}
+
+func (app *App) explainCoach(id string, input coach.Context) (coach.Explanation, error) {
+	switch input.Focus {
+	case "Strength", "Threats", "Reply", "Plan", "Sacrifice", "Practicality":
+	default:
+		return coach.Explanation{}, errors.New("select a supported coaching question")
 	}
 	ctx, done, err := app.beginStudyTask(id)
 	if err != nil {
@@ -69,28 +210,31 @@ func (app *App) ExplainVerifiedMove(id, fen, uci string) (coach.Explanation, err
 	if err != nil {
 		config = coach.Config{}
 	}
-	facts := []string{
-		fmt.Sprintf("Stockfish evaluated %s at depth %d.", move.SAN, move.Depth),
-		"Verified continuation: " + strings.Join(move.PV, " "),
-	}
-	if move.LossCP != nil {
-		facts = append(facts, fmt.Sprintf("Evaluation loss against the best candidate: %d centipawns.", *move.LossCP))
-	}
-	switch move.Score.Kind {
-	case "cp":
-		facts = append(facts, fmt.Sprintf("Stockfish score from White's side: %+.2f pawns.", float64(move.Score.Value)/100))
-	case "mate":
-		facts = append(facts, fmt.Sprintf("Stockfish mate score from White's side: %+d.", move.Score.Value))
-	}
-	facts = append(facts, move.Evidence...)
-	if config.Model != "" {
-		for _, manager := range []*engine.Manager{app.lc0, app.maia} {
-			if manager != nil {
-				if err := manager.ReleaseGPU(ctx); err != nil {
-					return coach.Explanation{}, err
+	if config.UseProfile {
+		if saved, err := app.loadPlayerProfile(ctx); err == nil && saved != nil {
+			for _, item := range saved.Profile.Weaknesses {
+				if item.Priority > 0 {
+					input.Priorities = append(input.Priorities, item.Label)
+					if item.Priority == 1 && input.Focus == "Practicality" {
+						input.Facts = append([]string{"From your player profile: " + item.Practice}, input.Facts...)
+					}
 				}
 			}
 		}
 	}
-	return coach.Explain(ctx, config, fen, saved.style, facts), nil
+	note := ""
+	if config.Model != "" {
+		for _, manager := range []*engine.Manager{app.lc0, app.maia} {
+			if manager != nil && manager.ReleaseGPU(ctx) != nil {
+				config.Model = ""
+				note = "GPU resources could not be released. Showing verified evidence."
+				break
+			}
+		}
+	}
+	result := coach.Explain(ctx, config, input)
+	if note != "" {
+		result.Note = note
+	}
+	return result, ctx.Err()
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -17,9 +18,20 @@ import (
 const DefaultEndpoint = "http://127.0.0.1:1234/v1"
 
 type Config struct {
-	Endpoint string `json:"endpoint"`
-	Model    string `json:"model"`
-	Level    string `json:"level"`
+	Endpoint    string  `json:"endpoint"`
+	Model       string  `json:"model"`
+	Level       string  `json:"level"`
+	Context     string  `json:"context"`
+	Length      string  `json:"length"`
+	Temperature float64 `json:"temperature"`
+	UseProfile  bool    `json:"useProfile"`
+}
+
+type Context struct {
+	FEN, Style, Focus, Played string
+	LegalMoves                []string
+	Priorities                []string
+	Facts                     []string
 }
 
 type Explanation struct {
@@ -54,6 +66,23 @@ func Validate(c Config) (Config, error) {
 	case "Beginner", "Intermediate", "Advanced":
 	default:
 		return Config{}, errors.New("select a valid experience level")
+	}
+	switch c.Context {
+	case "":
+		c.Context = "Full"
+	case "Focused", "Full":
+	default:
+		return Config{}, errors.New("select a valid context size")
+	}
+	switch c.Length {
+	case "":
+		c.Length = "Detailed"
+	case "Brief", "Detailed":
+	default:
+		return Config{}, errors.New("select a valid response length")
+	}
+	if math.IsNaN(c.Temperature) || c.Temperature < 0 || c.Temperature > 1 {
+		return Config{}, errors.New("temperature must be between 0 and 1")
 	}
 	return c, nil
 }
@@ -104,9 +133,20 @@ func Models(ctx context.Context, config Config) ([]string, error) {
 
 // Explain lets the model choose the evidence most useful to this player.
 // Every displayed statement is drawn from the verified facts supplied here.
-func Explain(ctx context.Context, config Config, fen, style string, facts []string) Explanation {
-	fallback := Explanation{Facts: facts, Mode: "Verified evidence"}
+func Explain(ctx context.Context, config Config, input Context) Explanation {
 	c, err := Validate(config)
+	maxFacts, maxTokens := 4, 180
+	if c.Length == "Brief" {
+		maxFacts, maxTokens = 2, 100
+	}
+	if c.Context == "Focused" {
+		input.Facts = input.Facts[:min(6, len(input.Facts))]
+	}
+	if !c.UseProfile {
+		input.Priorities = nil
+	}
+	facts := input.Facts
+	fallback := Explanation{Facts: facts[:min(maxFacts, len(facts))], Mode: "Verified evidence"}
 	if err != nil || c.Model == "" || len(facts) == 0 {
 		return fallback
 	}
@@ -114,15 +154,15 @@ func Explain(ctx context.Context, config Config, fen, style string, facts []stri
 		Choices []struct{ Message struct{ Content string } }
 	}
 	payload := map[string]any{
-		"model": c.Model, "temperature": 0, "max_tokens": 180, "stream": false,
+		"model": c.Model, "temperature": c.Temperature, "max_tokens": maxTokens, "stream": false,
 		"messages": []map[string]string{
-			{"role": "system", "content": "You are a chess coach. Choose up to four zero-based indexes of the most helpful supplied evidence for this style and experience. Return only the JSON object. Never create chess claims."},
-			{"role": "user", "content": encodeContext(fen, style, c.Level, facts)},
+			{"role": "system", "content": "You are a chess coach. Select zero-based evidence indexes that answer the guided question at this experience level. Use recurring priorities only when relevant to the verified position. Return only the JSON object. Never create chess claims."},
+			{"role": "user", "content": encodeContext(input, c.Level)},
 		},
 		"response_format": map[string]any{
 			"type": "json_schema", "json_schema": map[string]any{"name": "chess_evidence", "strict": true,
 				"schema": map[string]any{"type": "object", "required": []string{"facts"}, "additionalProperties": false,
-					"properties": map[string]any{"facts": map[string]any{"type": "array", "items": map[string]string{"type": "integer"}, "minItems": 1, "maxItems": 4}}}},
+					"properties": map[string]any{"facts": map[string]any{"type": "array", "items": map[string]string{"type": "integer"}, "minItems": 1, "maxItems": maxFacts}}}},
 		},
 	}
 	if err := request(ctx, http.MethodPost, c.Endpoint+"/chat/completions", payload, &data); err != nil || len(data.Choices) == 0 {
@@ -132,7 +172,8 @@ func Explain(ctx context.Context, config Config, fen, style string, facts []stri
 	var selection struct{ Facts []int }
 	parser := json.NewDecoder(strings.NewReader(data.Choices[0].Message.Content))
 	parser.DisallowUnknownFields()
-	if err := parser.Decode(&selection); err != nil || len(selection.Facts) == 0 || len(selection.Facts) > 4 {
+	if err := parser.Decode(&selection); err != nil || len(selection.Facts) == 0 || len(selection.Facts) > maxFacts ||
+		parser.Decode(&struct{}{}) != io.EOF {
 		fallback.Note = "LM Studio returned an invalid selection."
 		return fallback
 	}
@@ -149,7 +190,10 @@ func Explain(ctx context.Context, config Config, fen, style string, facts []stri
 	return Explanation{Facts: selected, Mode: "LM Studio selected verified evidence"}
 }
 
-func encodeContext(fen, style, level string, facts []string) string {
-	data, _ := json.Marshal(map[string]any{"fen": fen, "style": style, "level": level, "facts": facts})
+func encodeContext(input Context, level string) string {
+	data, _ := json.Marshal(map[string]any{
+		"fen": input.FEN, "style": input.Style, "level": level, "question": input.Focus, "played": input.Played,
+		"legal_moves": input.LegalMoves, "training_priorities": input.Priorities, "facts": input.Facts,
+	})
 	return string(data)
 }
