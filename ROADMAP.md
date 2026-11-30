@@ -23,7 +23,7 @@
 | 4 | Best, Aggressive, Hyper Aggressive, and Defensive recommendation profiles | Complete |
 | 5 | Lc0 integration | Complete |
 | 6 | Maia integration | Complete |
-| 7 | Remaining styles, custom scoring, and multi-engine consensus | Planned |
+| 7 | Remaining styles, custom scoring, and multi-engine consensus | Complete |
 | 8 | Analysis Lab engine comparison, recommendations, and evidence | Planned |
 | 9 | Personalized exercises and structured LM Studio explanations | Planned |
 | 10 | Regression tests and Windows performance verification | Planned |

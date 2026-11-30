@@ -58,6 +58,11 @@
 - **Maia** — A separate optional UCI worker uses the installed Lc0 executable with a Maia v1 rating model. Models cover Lichess target ratings from 1100 through 1900 in steps of 100. The adapter uses one node and one line for prediction. Cache identity includes the network and rating. Analysis Lab shows the predicted move separately from Stockfish evaluation. The UCI integration exposes one prediction per position. [Maia instructions](https://github.com/CSSLab/maia-chess#how-to-run-maia)
 - **Model distribution** — Chess Nexus loads separately installed official weights. Test downloads remain in the ignored development directory. Maia's repository is GPL-3.0. The upstream discussion refers to upstream licenses for model redistribution. [Official release](https://github.com/CSSLab/maia-chess/releases/tag/v1.0) · [License discussion](https://github.com/CSSLab/maia-chess/issues/76)
 
+## Multi-engine stage 7
+
+- The comparison runs enabled engines sequentially, merges equal UCI roots, and retains proposal provenance. Up to five roots share a Stockfish search. A common objective filter precedes all style weights. Mate scores remain separate. Quiet positional and endgame scores use board features, while tactical evidence distinguishes verified lines from geometric motifs.
+- Custom profiles store nine integer weights and a centipawn budget in SQLite. Stockfish can receive an optional local Syzygy directory. The weights are relative ranking heuristics.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

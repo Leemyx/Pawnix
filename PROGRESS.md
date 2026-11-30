@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 7
+
+Added positional, tactical, brilliant, human-like, endgame and custom ranking. A bounded comparison merges legal roots from local engines and verifies the shortlist at a common Stockfish depth. Results include scores, source engines, SAN, evidence and the reached depth. Custom weights and objective loss budgets can be saved in SQLite. Stockfish can use a local Syzygy directory.
+
+The score estimates use board geometry and verified continuations. They are heuristic and the five-root search can miss alternatives. The next stage exposes the comparison and preferences in Analysis Lab.
+
 ## 2026-11-30 — Multi-engine stage 6
 
 Added Maia v1 to the Analysis Lab engine selector. Maia uses the local Lc0 executable, predicts one move with a one-node search, and shows that prediction separately from Stockfish scores. Settings persists the target Lichess rating and can resolve the matching installed weight automatically.

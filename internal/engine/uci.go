@@ -182,6 +182,17 @@ func (p *process) initialize(ctx context.Context, adapter uciAdapter, config Con
 		}
 	}
 	if !adapter.network {
+		if adapter.label == "Stockfish" && config.Tablebases != "" {
+			if info, err := os.Stat(config.Tablebases); err != nil || !info.IsDir() {
+				return errors.New("the Syzygy tablebase directory is unavailable")
+			}
+			if !p.options["SyzygyPath"] {
+				return errors.New("this Stockfish build does not support Syzygy tablebases")
+			}
+			if err := p.send("setoption name SyzygyPath value " + config.Tablebases); err != nil {
+				return err
+			}
+		}
 		return p.ready(ctx)
 	}
 	// Lc0 acknowledges isready before loading its network. A bounded

@@ -11,16 +11,17 @@ import (
 )
 
 type Config struct {
-	Rating  int    `json:"rating"`
-	Weights string `json:"weights"`
-	Backend string `json:"backend"`
-	Path    string `json:"path"`
-	Profile string `json:"profile"`
-	Threads int    `json:"threads"`
-	Hash    int    `json:"hash"`
-	Depth   int    `json:"depth"`
-	MultiPV int    `json:"multiPV"`
-	TimeMS  int    `json:"timeMS"`
+	Tablebases string `json:"tablebases"`
+	Rating     int    `json:"rating"`
+	Weights    string `json:"weights"`
+	Backend    string `json:"backend"`
+	Path       string `json:"path"`
+	Profile    string `json:"profile"`
+	Threads    int    `json:"threads"`
+	Hash       int    `json:"hash"`
+	Depth      int    `json:"depth"`
+	MultiPV    int    `json:"multiPV"`
+	TimeMS     int    `json:"timeMS"`
 }
 
 func Profiles() []Config {
@@ -35,7 +36,18 @@ func Profiles() []Config {
 func DefaultConfig() Config { return Profiles()[1] }
 
 func ValidateConfig(config Config) (Config, error) {
-	return validateConfig(config, "Stockfish")
+	config, err := validateConfig(config, "Stockfish")
+	if err != nil {
+		return Config{}, err
+	}
+	config.Tablebases = strings.TrimSpace(config.Tablebases)
+	if config.Tablebases != "" {
+		if !filepath.IsAbs(config.Tablebases) || len(config.Tablebases) > 1024 ||
+			strings.ContainsAny(config.Tablebases, "\r\n\x00;") || strings.Contains(config.Tablebases, " value ") {
+			return Config{}, errors.New("enter one absolute Syzygy tablebase directory")
+		}
+	}
+	return config, nil
 }
 
 func validateConfig(config Config, label string) (Config, error) {
