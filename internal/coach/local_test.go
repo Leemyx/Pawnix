@@ -54,7 +54,9 @@ func TestCoachContextAndLengthSettings(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload struct {
 			Temperature float64
-			MaxTokens   int `json:"max_tokens"`
+			MaxTokens   int             `json:"max_tokens"`
+			Template    map[string]bool `json:"chat_template_kwargs"`
+			Reasoning   string          `json:"reasoning_effort"`
 			Messages    []struct{ Content string }
 		}
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || len(payload.Messages) != 2 {
@@ -68,14 +70,15 @@ func TestCoachContextAndLengthSettings(t *testing.T) {
 		}
 		var facts []string
 		if err := json.Unmarshal(input["facts"], &facts); err != nil || len(facts) != 6 ||
-			payload.MaxTokens != 100 || payload.Temperature != .3 ||
+			payload.MaxTokens != 100 || payload.Temperature != .3 || payload.Reasoning != "none" ||
+			len(payload.Template) != 1 || payload.Template["enable_thinking"] ||
 			string(input["question"]) != `"Reply"` || string(input["training_priorities"]) != `["Missed threats"]` {
 			t.Errorf("config not applied: %v %+v %v", input, payload, err)
 		}
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{\"facts\":[1]} {}"}}]}`))
 	}))
 	defer server.Close()
-	config := Config{Endpoint: server.URL + "/v1", Model: "local", Context: "Focused", Length: "Brief", Temperature: .3, UseProfile: true}
+	config := Config{Endpoint: server.URL + "/v1", Model: "qwen/qwen3.5-9b", Context: "Focused", Length: "Brief", Temperature: .3, UseProfile: true}
 	input := Context{Focus: "Reply", Facts: []string{"first", "second", "third", "fourth", "fifth", "sixth", "seventh"}, Priorities: []string{"Missed threats"}}
 	result := Explain(t.Context(), config, input)
 	if result.Note == "" || result.Mode != "Verified evidence" || len(result.Facts) != 2 || result.Facts[0] != "first" {

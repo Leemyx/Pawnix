@@ -165,6 +165,11 @@ func Explain(ctx context.Context, config Config, input Context) Explanation {
 					"properties": map[string]any{"facts": map[string]any{"type": "array", "items": map[string]string{"type": "integer"}, "minItems": 1, "maxItems": maxFacts}}}},
 		},
 	}
+	// Qwen 3.5 can spend the small selection budget on hidden reasoning.
+	if strings.Contains(strings.ToLower(c.Model), "qwen3.5") {
+		payload["chat_template_kwargs"] = map[string]bool{"enable_thinking": false}
+		payload["reasoning_effort"] = "none"
+	}
 	if err := request(ctx, http.MethodPost, c.Endpoint+"/chat/completions", payload, &data); err != nil || len(data.Choices) == 0 {
 		fallback.Note = "LM Studio unavailable. Showing verified evidence."
 		return fallback

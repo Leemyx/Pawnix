@@ -1,5 +1,9 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Live Qwen 3.5 9B verification
+
+The loaded Qwen 3.5 9B model initially returned a selection Chess Nexus rejected, and the offline evidence appeared. The structured-selection request now disables thinking for Qwen 3.5. Two live explanations through the Chess Nexus backend used Stockfish 19 evidence and returned valid selections in 2.7 and 1.2 seconds for the reply and plan questions. These are single-run timings. [Qwen 3.5 model settings](https://lmstudio.ai/models/unsloth/qwen3.5-9b)
+
 ## 2026-11-30 — Phase 6
 
 Analysis Lab asks focused questions about verified recommendations and played moves. The local coach supports the selected experience level, optional recurring training priorities, context size, temperature and response length. The application keeps all chess claims grounded in Stockfish and deterministic evidence.
