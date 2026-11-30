@@ -73,6 +73,12 @@
 - A separate PubAPI client reads the completed monthly archives over HTTPS. It validates archive paths, declines redirects, serializes sync requests, bounds its in-memory validator cache and honors HTTP 429 backoff. The local game library owns transactional PGN deduplication. Schema v4 records the archive time class and retains the original deduplication key. Rating filters read existing PGN Elo tags. [Chess.com Published Data API](https://www.chess.com/announcements/view/published-data-api)
 - Completed-game review parses the saved PGN once, grades each legal half-move through the existing Stockfish verifier, and streams request-scoped progress. Review holds priority over automatic position searches. The UI drops canceled or superseded results. Reports live in the active Analysis Lab session. Existing Stockfish search caching remains available.
 
+## Phase 5
+
+- The profile scans up to 40 completed local games by exact player name and determines the side from the library. It searches only that player's moves, comparing the played move against Stockfish's leading candidate under a common MultiPV search when the moves differ. Search targets depth 8–12, with a maximum of 600 ms per search. Decisions below depth 8 and positions with one legal move are excluded from rate denominators.
+- Pattern detection is deterministic. It uses legal Stockfish lines and board geometry for material, tactics, development, king safety, and phase-aware grouping. The endgame threshold is 2,600 combined non-pawn material points, and opening positions otherwise run through move 12. Clock findings use the previous recorded clock for the same side. Broad phase categories follow recurring specific motifs in training priorities.
+- SQLite stores one completed profile snapshot and its per-game evidence in the existing settings table. Refresh reuses matching game and side evidence under the same Stockfish executable fingerprint, options and configuration. The previous snapshot stays available while refresh runs. A profile example links to the saved position immediately before the analyzed move.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

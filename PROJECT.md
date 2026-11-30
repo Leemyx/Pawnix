@@ -261,6 +261,12 @@ Compară ultimele 20 de partide cu precedentele 20 pentru a identifica progresul
 
 Generează un raport personalizat cu cele mai importante trei probleme și recomandări concrete de îmbunătățire.
 
+Player Profile selectează jucătorul după numele din My Games și analizează doar mutările sale din partide finalizate. Cele mai recente 20 formează eșantionul curent. Precedentele 20 formează baza de comparație, disponibilă când ambele ferestre sunt complete și au suficiente decizii. Jocurile cu dată necunoscută urmează după cele datate, în ordinea salvării.
+
+Un incident necesită o pierdere de cel puțin 110 centipioni sau o schimbare decisivă privind matul forțat, evaluată cu Stockfish. Clasificarea motivelor combină geometria tablei cu variantele legale verificate. Gravitatea folosește nivelurile 1–3, după pierdere sau după apariția unei schimbări decisive de mat. Rata indică incidentele la 100 de decizii comparabile. Categoriile se pot suprapune. Prioritățile cer dovezi din cel puțin două partide, până la trei categorii.
+
+Timpul este analizat numai cu adnotări PGN de ceas, în controale simple de minimum trei minute, când eșantionul include cel puțin 20 de decizii cu adnotări din minimum două partide. Profilul indică asocierea dintre erori și timpul rămas sub 30 de secunde.
+
 ## 10. Mistake Replay
 
 Construiește un sistem de exerciții bazat pe propriile greșeli ale utilizatorului.

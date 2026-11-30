@@ -12,6 +12,7 @@ import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
 import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
 import { Training } from './chess/Training'
+import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
 
 type EngineChoice = 'Automatic' | AnalysisEngine
@@ -19,7 +20,7 @@ const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc
 const engineChoiceKey = 'chess-nexus.analysis-engine'
 
 export function App() {
-  const [{ section, gameId }, setRoute] = useState(currentRoute)
+  const [{ section, gameId, gamePly }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
   const chessCom = useChessComSync()
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
@@ -27,7 +28,7 @@ export function App() {
     setPlayingStyle(style)
     savePlayingStyle(style)
   }
-  const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings')
+  const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings' || section.id === 'profile')
   const patricia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', PatriciaStatus)
   const lc0 = useEngineStatus(section.id === 'settings' || section.id === 'analysis', Lc0Status)
   const maia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', MaiaStatus)
@@ -122,11 +123,13 @@ export function App() {
               <EngineSettings name="Maia" status={maia.status} error={maia.error} onSave={maia.accept} />
             </div>}
             {section.id === 'games' && <MyGames chessCom={chessCom} />}
+            {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessCom.settings.username}
+              stockfishReady={engine.status?.kind === 'ready'} />}
             {section.id === 'coach' && <CoachSettings />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
-              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={selectedEngine.status}
+              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status}
                 stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
                 engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine} />
             </div>

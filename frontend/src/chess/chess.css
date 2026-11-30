@@ -362,3 +362,10 @@ button.evaluation-bar { cursor: pointer; }
 .review-library-filters { flex-wrap: wrap; margin: .75rem 0; }
 .review-library-filters label { display: grid; gap: .35rem; }
 .review-library-filters input[type="number"] { width: 7rem; }
+
+.player-profile .notation-actions { align-items: end; }
+.player-profile form label, .profile-examples li { display: grid; gap: .35rem; }
+.profile-priorities, .profile-examples { padding-inline-start: 1.35rem; }
+.profile-priorities li + li, .profile-examples li + li { margin-top: .75rem; }
+.profile-examples a { color: #b9aaff; }
+.player-profile details + details { margin-top: .65rem; }

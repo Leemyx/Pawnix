@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 5
+
+Player Profile analyzes one player's moves from up to 40 recent completed games. The SQLite snapshot stores frequencies, severity, evidence from the original games, confidence labels, up to three recurring training priorities and a 20-game comparison when enough data exists. Examples reopen the original decision in Analysis Lab. Refresh is cancelable and reuses matching per-game engine evidence.
+
+The Go suite, go vet, 14 frontend tests and Windows x64 production build passed. A local Stockfish 19 test verified a missed mate, SQLite persistence after reopening and reuse on refresh.
+
+Motifs depend on bounded Stockfish lines and board geometry. Short searches can miss deeper motifs. Clock coverage comes from completed PGNs with usable annotations. The next base-project milestone is Phase 6, expanding the LM Studio coach with personalized, verified context.
+
 ## 2026-11-30 — Phase 4
 
 My Games imports recent completed standard games from Chess.com, walks older monthly archives as needed and deduplicates them in SQLite. The library filters by player color, date, result, PGN Elo and archive game type. Optional syncing runs every 12 hours while the desktop app is open.

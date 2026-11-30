@@ -73,10 +73,11 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
   )
 }
 
-export function AnalysisLab({ active, gameId, stockfishReady, engineStatus, engineError, playingStyle, onPlayingStyleChange,
+export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineStatus, engineError, playingStyle, onPlayingStyleChange,
   engineName, engineChoice, engineChoices, onEngineChoice }: {
   active: boolean
   gameId?: number
+  gamePly: number
   stockfishReady: boolean
   engineStatus?: engine.Status
   engineError: string
@@ -180,7 +181,7 @@ export function AnalysisLab({ active, gameId, stockfishReady, engineStatus, engi
     GamePGN(gameId).then((pgn) => {
       if (active) {
         const imported = importPGN(pgn)[0]
-        load(imported)
+        load(imported, Math.min(gamePly, imported.moves.length))
         setSavedStudy(imported)
       }
     }).catch((cause: unknown) => {
@@ -189,7 +190,7 @@ export function AnalysisLab({ active, gameId, stockfishReady, engineStatus, engi
       if (active) setOpenedGame(gameId)
     })
     return () => { active = false }
-  }, [gameId])
+  }, [gameId, gamePly])
 
   function jump(index: number) {
     setAnimation(index === ply + 1 ? study.moves[index - 1] : undefined)
