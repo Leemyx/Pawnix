@@ -9,6 +9,7 @@ import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
+import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
 import { describeVariation, presentArrows } from './enginePresentation'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
@@ -72,10 +73,11 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
   )
 }
 
-export function AnalysisLab({ active, gameId, engineStatus, engineError, playingStyle, onPlayingStyleChange,
+export function AnalysisLab({ active, gameId, stockfishReady, engineStatus, engineError, playingStyle, onPlayingStyleChange,
   engineName, engineChoice, engineChoices, onEngineChoice }: {
   active: boolean
   gameId?: number
+  stockfishReady: boolean
   engineStatus?: engine.Status
   engineError: string
   playingStyle: PlayingStyle
@@ -95,6 +97,8 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [openedGame, setOpenedGame] = useState<number>()
+  const [savedStudy, setSavedStudy] = useState<Study>()
+  const reviewTask = useGameReview()
   const loading = gameId !== undefined && gameId !== openedGame
   const [busy, setBusy] = useState(false)
   const [coordinates, setCoordinates] = useState(true)
@@ -108,7 +112,9 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
   const pieces = useMemo(() => new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : [])), [chess])
   const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
-  const analysis = usePositionAnalysis(fen, legal.length, active && !loading, engineStatus, engineName)
+  const savedReview = reviewTask.result?.gameId === gameId && study === savedStudy ? reviewTask.result?.review : undefined
+  const reviewScore = savedReview?.moves[ply - 1]?.Played?.Score ?? (ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined)
+  const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy, engineStatus, engineName)
   const nativeLines = analysis.result?.lines
   const analysisId = analysis.result?.id
   const completed = analysis.result?.state === 'complete'
@@ -172,7 +178,11 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
     }
     let active = true
     GamePGN(gameId).then((pgn) => {
-      if (active) load(importPGN(pgn)[0])
+      if (active) {
+        const imported = importPGN(pgn)[0]
+        load(imported)
+        setSavedStudy(imported)
+      }
     }).catch((cause: unknown) => {
       if (active) setError(errorMessage(cause))
     }).finally(() => {
@@ -264,7 +274,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
             {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
           </div>
           <div className="board-with-evaluation">
-            <EvaluationBar score={rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
+            <EvaluationBar score={reviewScore ?? rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
@@ -304,7 +314,10 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
               setArrowChoice(!line || (showArrows && rank === selectedRank) ? undefined : { fen, engine: engineName, san: line.san })
             }}
             arrows={showArrows} onArrows={setShowArrows} ended={Boolean(status.result)} error={engineError} />
-          {active && !loading && <ComparisonPanel key={comparisonKey} fen={fen}
+          {active && !loading && gameId && study === savedStudy && study.result !== '*' && study.moves.length > 0 &&
+            <GameReviewPanel key={gameId} gameId={gameId} ply={ply} onJump={jump} perspective={perspective}
+              task={reviewTask} stockfishReady={stockfishReady} />}
+          {active && !loading && !reviewTask.busy && <ComparisonPanel key={comparisonKey} fen={fen}
             ready={legal.length > 0 || ply > 0} positionBusy={analysis.busy} style={playingStyle} perspective={perspective}
             previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)} />}
           <section className="panel notation-panel" aria-label="Game and position tools">

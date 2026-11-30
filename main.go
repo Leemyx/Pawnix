@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"chessnexus/internal/engine"
+	"chessnexus/internal/pubapi"
 	"chessnexus/internal/storage"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -49,7 +50,7 @@ func run() error {
 	}
 	maia := engine.NewMaia(maiaPrefs.Config, maiaPrefs.Enabled)
 	defer maia.Close()
-	app := &App{store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia}
+	app := &App{pubAPI: pubapi.New(), store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,

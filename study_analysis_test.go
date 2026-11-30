@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestStudyTaskCancellationAndReplacement(t *testing.T) {
 	app := App{ctx: t.Context()}
@@ -24,5 +27,17 @@ func TestStudyTaskCancellationAndReplacement(t *testing.T) {
 	app.CancelStudyTask("second")
 	if second.Err() == nil {
 		t.Fatal("current request survived cancellation")
+	}
+}
+
+func TestPositionSearchDoesNotCancelGameReview(t *testing.T) {
+	app := App{ctx: t.Context()}
+	ctx, done, err := app.startStudyTask("game", time.Minute, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	if _, err := app.StartEngineAnalysis("Stockfish", "", 0, 0); err == nil || ctx.Err() != nil {
+		t.Fatalf("position search interrupted review: %v / %v", err, ctx.Err())
 	}
 }

@@ -350,3 +350,15 @@ button.evaluation-bar { cursor: pointer; }
   .game-result { grid-column: 2; }
   .game-row > svg { grid-column: 3; }
 }
+
+.pubapi-import { padding: 0.75rem 0; }
+.pubapi-import summary { cursor: pointer; }
+.pubapi-import form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 0.75rem 0; }
+.pubapi-import label:has(.chess-field), .review-move-picker, .review-evidence { display: grid; gap: 0.35rem; }
+.pubapi-import input[type="number"] { width: 7rem; }
+.review-graph { color: #b2a0ff; margin: 0.75rem 0; cursor: pointer; }
+.review-graph svg { display: block; width: 100%; height: 6.5rem; overflow: visible; }
+.review-evidence { margin-top: 0.75rem; }
+.review-library-filters { flex-wrap: wrap; margin: .75rem 0; }
+.review-library-filters label { display: grid; gap: .35rem; }
+.review-library-filters input[type="number"] { width: 7rem; }

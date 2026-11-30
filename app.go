@@ -7,28 +7,31 @@ import (
 
 	"chessnexus/internal/engine"
 	"chessnexus/internal/intelligence"
+	"chessnexus/internal/pubapi"
 	"chessnexus/internal/storage"
 )
 
 // App defines the desktop API consumed by the frontend.
 type App struct {
-	ctx         context.Context
-	store       *storage.Store
-	storageErr  error
-	engine      *engine.Manager
-	patricia    *engine.Manager
-	lc0         *engine.Manager
-	maia        *engine.Manager
-	engineSave  sync.Mutex
-	verifyMu    sync.Mutex
-	verifyStop  context.CancelFunc
-	verifyID    int
-	verifyName  string
-	activeName  string
-	activeID    int
-	taskID      string
-	taskCancel  context.CancelFunc
-	lastCompare *verifiedComparison
+	ctx           context.Context
+	pubAPI        *pubapi.Client
+	store         *storage.Store
+	storageErr    error
+	engine        *engine.Manager
+	patricia      *engine.Manager
+	lc0           *engine.Manager
+	maia          *engine.Manager
+	engineSave    sync.Mutex
+	verifyMu      sync.Mutex
+	verifyStop    context.CancelFunc
+	verifyID      int
+	verifyName    string
+	activeName    string
+	activeID      int
+	taskID        string
+	taskExclusive bool
+	taskCancel    context.CancelFunc
+	lastCompare   *verifiedComparison
 }
 
 type verifiedComparison struct {

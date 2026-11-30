@@ -90,6 +90,8 @@ Implementează:
 - Cereri secvențiale, fără suprasolicitarea API-ului.
 - User-Agent identificabil, cu date de contact configurabile.
 
+În My Games, importul folosește arhivele lunare publice și păstrează local PGN-urile finalizate de șah standard. Limita configurabilă este de 1–500 de partide și 4 MiB per import. Sincronizarea automată este opțională și rulează la 12 ore cât timp aplicația este deschisă. Cache-ul HTTP pentru ETag și Last-Modified se păstrează în memorie pe durata sesiunii. Tipul de joc folosește câmpul time_class din arhivă, iar filtrul de rating folosește etichetele Elo prezente în PGN.
+
 Nu solicita parole, cookies sau token-uri Chess.com.
 
 Nu implementa scraping, overlay-uri peste partide online, automatizarea mutărilor sau analiza partidelor competitive aflate în desfășurare.
@@ -172,7 +174,9 @@ Pentru fiecare mutare afișează:
 
 Adaugă o bară de evaluare, săgeți pe tablă, evidențierea pieselor și un grafic interactiv al evoluției avantajului.
 
-Calculează un indicator propriu de precizie, documentând formula. Nu pretinde că este identic cu cel utilizat de Chess.com.
+Pentru o partidă finalizată salvată, Analysis Lab analizează fiecare semimutare cu detectorul determinist și Stockfish. Afișează progresul și permite anularea. Graficul folosește perspectiva albului, iar selectorul de mutări permite navigarea cu tastatura. Bara folosește evaluarea mutării jucate în poziția selectată, iar detaliile compară varianta jucată cu cea mai bună variantă găsită la căutare.
+
+Precizia Chess Nexus este media valorilor 100 × exp(−pierdere_cp / 150) pe semimutările unde ambele evaluări sunt în centipioni. Scorurile de mat se afișează separat. Dacă nu există semimutări eligibile, interfața nu afișează precizia.
 
 ## 8. AI Coach — Antrenor local
 

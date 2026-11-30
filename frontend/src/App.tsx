@@ -5,6 +5,7 @@ import { currentRoute, navigation } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
 import { AnalysisLab } from './chess/AnalysisLab'
+import { useChessComSync } from './chess/ChessComImport'
 import { MyGames } from './chess/MyGames'
 import { EngineSettings } from './chess/EngineSettings'
 import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
@@ -20,6 +21,7 @@ const engineChoiceKey = 'chess-nexus.analysis-engine'
 export function App() {
   const [{ section, gameId }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
+  const chessCom = useChessComSync()
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
   function changePlayingStyle(style: PlayingStyle) {
     setPlayingStyle(style)
@@ -119,13 +121,13 @@ export function App() {
               <EngineSettings name="Lc0" status={lc0.status} error={lc0.error} onSave={lc0.accept} />
               <EngineSettings name="Maia" status={maia.status} error={maia.error} onSave={maia.accept} />
             </div>}
-            {section.id === 'games' && <MyGames />}
+            {section.id === 'games' && <MyGames chessCom={chessCom} />}
             {section.id === 'coach' && <CoachSettings />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={selectedEngine.status}
-                engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
+                stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
                 engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine} />
             </div>
             {section.planned && <PlannedSection section={section} />}

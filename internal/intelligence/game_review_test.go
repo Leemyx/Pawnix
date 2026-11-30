@@ -1,0 +1,67 @@
+package intelligence
+
+import (
+	"context"
+	"errors"
+	"os"
+	"slices"
+	"testing"
+
+	"chessnexus/internal/engine"
+)
+
+const foolsMate = "1. f3 e5 2. g4 Qh4# 0-1"
+
+func TestGameReviewCancellationAndUnfinishedGame(t *testing.T) {
+	opts := DefaultOptions()
+	probes := 0
+	detector, err := NewDetector(analysisFunc(func(ctx context.Context, _ engine.Search) (engine.Analysis, error) {
+		probes++
+		return engine.Analysis{}, ctx.Err()
+	}), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := detector.ReviewGame(t.Context(), "1. e4 e5 *", nil); err == nil {
+		t.Fatal("review accepted an unfinished game")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	if _, err := detector.ReviewGame(ctx, foolsMate, func(_, _ int) { cancel() }); !errors.Is(err, context.Canceled) || probes != 0 {
+		t.Fatalf("canceled review performed %d searches: %v", probes, err)
+	}
+}
+
+func TestStockfishCompleteGameReview(t *testing.T) {
+	path := os.Getenv("CHESS_NEXUS_TEST_STOCKFISH")
+	if path == "" {
+		t.Skip("set CHESS_NEXUS_TEST_STOCKFISH to review a complete game")
+	}
+	config := engine.Profiles()[0]
+	config.Path, config.Threads = path, 1
+	manager := engine.New(config)
+	t.Cleanup(manager.Close)
+	opts := DefaultOptions()
+	opts.ProbeDepth, opts.VerifyDepth = 8, 12
+	detector, err := NewDetector(manager, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var steps []int
+	result, err := detector.ReviewGame(t.Context(), foolsMate, func(done, total int) {
+		steps = append(steps, done)
+		if total != 4 {
+			t.Errorf("total = %d", total)
+		}
+	})
+	if err != nil || len(result.Moves) != 4 || !slices.Equal(steps, []int{0, 1, 2, 3, 4}) {
+		t.Fatalf("review = %+v, progress = %v, error = %v", result, steps, err)
+	}
+	last := result.Moves[3]
+	if last.Played.SAN != "Qh4#" || last.Played.Score.Kind != "mate" || last.Played.Score.Value != -1 || last.LossCP != nil {
+		t.Fatalf("final move = %+v, score = %+v", last, last.Played.Score)
+	}
+	if result.ScoredPlies < 1 || result.ScoredPlies >= 4 || result.Precision == nil || *result.Precision < 0 || *result.Precision > 100 {
+		t.Fatalf("invalid precision = %+v", result)
+	}
+}

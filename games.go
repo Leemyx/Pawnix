@@ -70,3 +70,12 @@ func writePGN(path, pgn string) error {
 	}
 	return os.Rename(file.Name(), path)
 }
+
+func (app *App) FilterGames(search, result string, offset int, filters storage.GameFilters) (storage.GamePage, error) {
+	if app.storageErr != nil {
+		return storage.GamePage{}, app.storageErr
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 3*time.Second)
+	defer cancel()
+	return app.store.FilterGames(ctx, search, result, offset, filters)
+}

@@ -50,6 +50,9 @@ func (app *App) StartEngineAnalysis(name, fen string, legalMoves, revision int) 
 	app.verifyMu.Lock()
 	defer app.verifyMu.Unlock()
 	if app.taskCancel != nil {
+		if app.taskExclusive {
+			return 0, errors.New("completed game analysis is running")
+		}
 		app.taskCancel()
 		app.taskCancel = nil
 	}

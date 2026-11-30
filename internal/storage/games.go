@@ -9,7 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -19,6 +21,7 @@ const gamePageSize = 40
 var uciMove = regexp.MustCompile(`^[a-h][1-8][a-h][1-8][qrbn]?$`)
 
 type GameInput struct {
+	TimeClass  string   `json:"timeClass,omitempty"`
 	PGN        string   `json:"pgn"`
 	InitialFEN string   `json:"initialFen"`
 	Moves      []string `json:"moves"`
@@ -115,13 +118,18 @@ func (s *Store) SaveGames(ctx context.Context, games []GameInput) (ImportResult,
 	for i, game := range games {
 		var id int64
 		searchText := strings.ToLower(strings.Join([]string{game.White, game.Black, game.Event, game.PlayedOn}, " "))
-		err := tx.QueryRowContext(ctx, `INSERT INTO games (fingerprint, pgn, white, black, event, played_on, search_text, result, plies)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id`,
-			keys[i], game.PGN, game.White, game.Black, game.Event, game.PlayedOn, searchText, game.Result, len(game.Moves)).Scan(&id)
+		err := tx.QueryRowContext(ctx, `INSERT INTO games (fingerprint, pgn, white, black, event, played_on, search_text, result, plies, time_class)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id`,
+			keys[i], game.PGN, game.White, game.Black, game.Event, game.PlayedOn, searchText, game.Result, len(game.Moves), game.TimeClass).Scan(&id)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 			if err := tx.QueryRowContext(ctx, "SELECT id FROM games WHERE fingerprint = ?", keys[i]).Scan(&id); err != nil {
 				return ImportResult{}, err
+			}
+			if game.TimeClass != "" {
+				if _, err := tx.ExecContext(ctx, "UPDATE games SET time_class = ? WHERE id = ? AND length(time_class) = 0", game.TimeClass, id); err != nil {
+					return ImportResult{}, err
+				}
 			}
 			result.Duplicates++
 		case err != nil:
@@ -139,7 +147,21 @@ func (s *Store) SaveGames(ctx context.Context, games []GameInput) (ImportResult,
 	return result, nil
 }
 
+type GameFilters struct {
+	Player    string `json:"player"`
+	Side      string `json:"side"`
+	DateFrom  string `json:"dateFrom"`
+	DateTo    string `json:"dateTo"`
+	MinRating int    `json:"minRating"`
+	MaxRating int    `json:"maxRating"`
+	TimeClass string `json:"timeClass"`
+}
+
 func (s *Store) ListGames(ctx context.Context, search, result string, offset int) (GamePage, error) {
+	return s.FilterGames(ctx, search, result, offset, GameFilters{})
+}
+
+func (s *Store) FilterGames(ctx context.Context, search, result string, offset int, filters GameFilters) (GamePage, error) {
 	if len(search) > 1024 || offset < 0 || (result != "" && result != "completed" && !validResult(result)) {
 		return GamePage{}, errors.New("invalid game filter")
 	}
@@ -156,6 +178,58 @@ func (s *Store) ListGames(ctx context.Context, search, result string, offset int
 		query += ` AND search_text LIKE ? ESCAPE '\'`
 		escaped := strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(search)
 		args = append(args, "%"+escaped+"%")
+	}
+	if !slices.Contains([]string{"", "white", "black"}, filters.Side) || len(filters.Player) > 100 ||
+		filters.MinRating < 0 || filters.MaxRating < 0 || filters.MaxRating > 5000 || filters.MinRating > 5000 ||
+		(filters.MaxRating > 0 && filters.MinRating > filters.MaxRating) ||
+		!slices.Contains([]string{"", "bullet", "blitz", "rapid", "daily"}, filters.TimeClass) {
+		return GamePage{}, errors.New("invalid game filters")
+	}
+	if filters.Side != "" && strings.TrimSpace(filters.Player) == "" {
+		return GamePage{}, errors.New("enter a player to filter by color")
+	}
+	if filters.TimeClass != "" {
+		query += " AND time_class = ?"
+		args = append(args, filters.TimeClass)
+	}
+	for _, date := range []struct{ value, operator string }{{filters.DateFrom, ">="}, {filters.DateTo, "<="}} {
+		if date.value != "" {
+			parsed, err := time.Parse("2006-01-02", date.value)
+			if err != nil {
+				return GamePage{}, errors.New("invalid game date")
+			}
+			query += " AND played_on NOT LIKE '%?%' AND played_on " + date.operator + " ?"
+			args = append(args, parsed.Format("2006.01.02"))
+		}
+	}
+	if player := strings.TrimSpace(filters.Player); player != "" || filters.MinRating > 0 || filters.MaxRating > 0 {
+		sides := []string{"white", "black"}
+		if filters.Side != "" {
+			sides = []string{filters.Side}
+		}
+		var conditions []string
+		for _, side := range sides {
+			condition := "1=1"
+			if player != "" {
+				condition += " AND " + side + " = ? COLLATE NOCASE"
+				args = append(args, player)
+			}
+			if filters.MinRating > 0 || filters.MaxRating > 0 {
+				tag := map[string]string{"white": "WhiteElo", "black": "BlackElo"}[side]
+				prefix := "[" + tag + " \""
+				tail := "substr(pgn, instr(pgn, '" + prefix + "') + " + fmt.Sprint(len(prefix)) + ")"
+				rating := "substr(" + tail + ", 1, instr(" + tail + ", char(34)) - 1)"
+				condition += " AND instr(pgn, '" + prefix + "') > 0 AND " + rating + " <> '' AND " + rating +
+					" NOT GLOB '*[^0-9]*' AND CAST(" + rating + " AS INTEGER) BETWEEN ? AND ?"
+				upper := filters.MaxRating
+				if upper == 0 {
+					upper = 5000
+				}
+				args = append(args, max(1, filters.MinRating), upper)
+			}
+			conditions = append(conditions, "("+condition+")")
+		}
+		query += " AND (" + strings.Join(conditions, " OR ") + ")"
 	}
 	query += " ORDER BY id DESC LIMIT ? OFFSET ?"
 	args = append(args, gamePageSize+1, offset)

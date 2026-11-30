@@ -1,0 +1,1 @@
+ALTER TABLE games ADD COLUMN time_class TEXT NOT NULL DEFAULT '';

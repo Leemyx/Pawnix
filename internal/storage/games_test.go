@@ -113,3 +113,33 @@ func TestGameBatchValidationAndPagination(t *testing.T) {
 		t.Fatalf("next page = %+v, error = %v", next, err)
 	}
 }
+
+func TestImportFiltersPreserveDeduplication(t *testing.T) {
+	ctx := t.Context()
+	store, err := Open(ctx, filepath.Join(t.TempDir(), "filters.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	game := sampleGame()
+	game.PGN = "[WhiteElo \"1800\"]\n[BlackElo \"1300\"]\n" + game.PGN
+	original, err := store.SaveGames(ctx, []GameInput{game})
+	if err != nil || original.Added != 1 {
+		t.Fatalf("original = %+v, %v", original, err)
+	}
+	game.TimeClass = "rapid"
+	repeat, err := store.SaveGames(ctx, []GameInput{game})
+	if err != nil || repeat.Duplicates != 1 || repeat.FirstID != original.FirstID {
+		t.Fatalf("duplicate = %+v, %v", repeat, err)
+	}
+	filters := GameFilters{Player: "ilya", Side: "black", DateFrom: "2026-11-28", DateTo: "2026-11-29", MinRating: 1200, MaxRating: 1400, TimeClass: "rapid"}
+	page, err := store.FilterGames(ctx, "", "1-0", 0, filters)
+	if err != nil || len(page.Games) != 1 || page.Games[0].ID != original.FirstID {
+		t.Fatalf("filtered page = %+v, %v", page, err)
+	}
+	filters.MinRating, filters.MaxRating = 1700, 1900
+	page, err = store.FilterGames(ctx, "", "1-0", 0, filters)
+	if err != nil || len(page.Games) != 0 {
+		t.Fatalf("wrong side rating = %+v, %v", page, err)
+	}
+}

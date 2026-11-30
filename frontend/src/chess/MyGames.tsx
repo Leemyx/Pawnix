@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, FilePlus, LibraryBig, Search } from 'lucide-react'
-import { ListGames } from '../../wailsjs/go/main/App'
+import { FilterGames } from '../../wailsjs/go/main/App'
 import type { storage } from '../../wailsjs/go/models'
 import { NotationDialog } from './NotationDialog'
 import { errorMessage } from './study'
 import { importMessage, storePGN } from './library'
+import { ChessComImport, type useChessComSync } from './ChessComImport'
 
 const pageSize = 40
+const defaultFilters = { player: '', side: '', dateFrom: '', dateTo: '', minRating: 0, maxRating: 0, timeClass: '' }
 const resultNames = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }
 
-export function MyGames() {
+export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComSync> }) {
   const [search, setSearch] = useState('')
   const [result, setResult] = useState('')
+  const [filters, setFilters] = useState(defaultFilters)
   const [offset, setOffset] = useState(0)
   const [page, setPage] = useState<storage.GamePage>()
   const [revision, setRevision] = useState(0)
@@ -23,18 +26,26 @@ export function MyGames() {
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(() => {
-      ListGames(search, result, offset).then(
+      FilterGames(search, result, offset, filters).then(
         (data) => { if (active) setPage(data) },
         (cause: unknown) => { if (active) setError(errorMessage(cause)) },
       ).finally(() => { if (active) setLoading(false) })
     }, search ? 140 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [search, result, offset, revision])
+  }, [search, result, offset, revision, chessCom.revision, filters])
 
   function refresh() {
     setLoading(true)
     setError('')
   }
+
+  function filter<K extends keyof typeof defaultFilters>(key: K, value: typeof defaultFilters[K]) {
+    setFilters({ ...filters, [key]: value, ...(key === 'player' && !String(value).trim() ? { side: '' } : {}) })
+    setOffset(0)
+    refresh()
+  }
+
+  const filtered = search || result || Object.values(filters).some(Boolean)
 
   return (
     <>
@@ -54,6 +65,31 @@ export function MyGames() {
           </div>
           <button type="button" className="chess-button primary" onClick={() => setImporting(true)}><FilePlus size={16} /> Import PGN</button>
         </div>
+        <details className="pubapi-import">
+          <summary>More filters</summary>
+          <div className="library-filters review-library-filters">
+            <label>Player <input className="chess-field" maxLength={100} value={filters.player}
+              onChange={(event) => filter('player', event.target.value)} /></label>
+            <label>Color <select className="chess-field" disabled={!filters.player.trim()} value={filters.side}
+              onChange={(event) => filter('side', event.target.value)}>
+              <option value="">Either</option><option value="white">White</option><option value="black">Black</option>
+            </select></label>
+            <label>From <input className="chess-field" type="date" value={filters.dateFrom}
+              onChange={(event) => filter('dateFrom', event.target.value)} /></label>
+            <label>To <input className="chess-field" type="date" value={filters.dateTo}
+              onChange={(event) => filter('dateTo', event.target.value)} /></label>
+            <label>Min rating <input className="chess-field" type="number" min={1} max={5000} value={filters.minRating || ''}
+              onChange={(event) => filter('minRating', event.target.valueAsNumber || 0)} /></label>
+            <label>Max rating <input className="chess-field" type="number" min={1} max={5000} value={filters.maxRating || ''}
+              onChange={(event) => filter('maxRating', event.target.valueAsNumber || 0)} /></label>
+            <label>Chess.com game type <select className="chess-field" value={filters.timeClass}
+              onChange={(event) => filter('timeClass', event.target.value)}>
+              <option value="">All types</option>
+              {['bullet', 'blitz', 'rapid', 'daily'].map((type) => <option key={type} value={type}>{type}</option>)}
+            </select></label>
+          </div>
+        </details>
+        <ChessComImport state={chessCom} />
         {notice && <p className="chess-message success" role="status">{notice}</p>}
         {error && <p className="chess-message error" role="alert">{error}</p>}
         {loading && <p className="library-loading" role="status">Loading games…</p>}
@@ -76,8 +112,8 @@ export function MyGames() {
         ) : (
           <div className="library-empty">
             <span className="tile-icon"><LibraryBig size={21} aria-hidden="true" /></span>
-            <h2>{search || result ? 'No matching games' : 'No games yet'}</h2>
-            <p>{search || result ? 'Try a different search or result filter.' : 'Import a PGN file or paste PGN from your clipboard.'}</p>
+            <h2>{filtered ? 'No matching games' : 'No games yet'}</h2>
+            <p>{filtered ? 'Try a different search or result filter.' : 'Import a PGN file or paste PGN from your clipboard.'}</p>
           </div>
         ))}
         {!loading && !error && page && (offset > 0 || page.hasMore) && (

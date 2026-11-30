@@ -1,5 +1,15 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 4
+
+My Games imports recent completed standard games from Chess.com, walks older monthly archives as needed and deduplicates them in SQLite. The library filters by player color, date, result, PGN Elo and archive game type. Optional syncing runs every 12 hours while the desktop app is open.
+
+Analysis Lab reviews every half-move in a saved completed game with Stockfish. It shows progress, supports cancellation, and provides a linked evaluation graph, move-by-move classifications, candidate continuations and a documented precision score.
+
+Conditional requests, rate limiting, archive validation, database upgrades, filters and completed-game cancellation are covered by regression tests. A full four-ply checkmate fixture was reviewed with the local Stockfish 19 executable on Windows. The Go suite, go vet, 13 frontend tests and the Windows x64 production build passed. The PubAPI integration was verified with HTTP fixtures.
+
+PGN-only games have no Chess.com time class, and missing Elo tags are excluded by rating filters. Review reports are session-local. Search uses individual FEN positions, so historical repetition beyond the root is not encoded in the engine request. The next milestone is Phase 5, player profiles and recurring weakness detection.
+
 ## 2026-11-30 — Navigation fix
 
 Removed the duplicate React key shared by the page heading and training view. Verified repeated navigation between Daily Training, Mistake Replay and AI Coach in the Windows executable.

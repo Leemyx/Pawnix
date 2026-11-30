@@ -10,6 +10,10 @@ import (
 )
 
 func (app *App) beginStudyTask(id string) (context.Context, func(), error) {
+	return app.startStudyTask(id, 2*time.Minute, false)
+}
+
+func (app *App) startStudyTask(id string, timeout time.Duration, exclusive bool) (context.Context, func(), error) {
 	if len(id) < 1 || len(id) > 80 {
 		return nil, nil, errors.New("invalid analysis request")
 	}
@@ -22,7 +26,14 @@ func (app *App) beginStudyTask(id string) (context.Context, func(), error) {
 		app.verifyStop()
 		app.verifyStop = nil
 	}
-	ctx, cancel := context.WithTimeout(app.ctx, 2*time.Minute)
+	if exclusive && app.activeName != "" {
+		if manager, err := app.analysisEngine(app.activeName); err == nil {
+			manager.Stop(app.activeID, true)
+		}
+		app.activeName, app.activeID = "", 0
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, timeout)
+	app.taskExclusive = exclusive
 	app.taskID, app.taskCancel = id, cancel
 	done := func() {
 		cancel()

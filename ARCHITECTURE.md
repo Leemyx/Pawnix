@@ -68,6 +68,11 @@
 - Training analyzes completed local PGNs through the same verifier, stores source game and ply in SQLite, and checks legal answers before counting attempts. The most recent eight eligible moves bound one exercise search.
 - The optional coach calls LM Studio over loopback. It supplies server-held evidence and accepts only validated indexes into that evidence. Refused redirects, bounded requests, cancellation, and deterministic fallback preserve offline operation. GPU workers release their processes before requesting a model.
 
+## Phase 4
+
+- A separate PubAPI client reads the completed monthly archives over HTTPS. It validates archive paths, declines redirects, serializes sync requests, bounds its in-memory validator cache and honors HTTP 429 backoff. The local game library owns transactional PGN deduplication. Schema v4 records the archive time class and retains the original deduplication key. Rating filters read existing PGN Elo tags. [Chess.com Published Data API](https://www.chess.com/announcements/view/published-data-api)
+- Completed-game review parses the saved PGN once, grades each legal half-move through the existing Stockfish verifier, and streams request-scoped progress. Review holds priority over automatic position searches. The UI drops canceled or superseded results. Reports live in the active Analysis Lab session. Existing Stockfish search caching remains available.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.
@@ -75,7 +80,7 @@
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.
 - Stockfish remains the authoritative analysis engine. Persist the engine version and settings with future durable evaluations.
-- Put Chess.com Published Data API access in a separate importer for completed games. Keep imported PGN as data. Never assist with ongoing competitive online games.
+- Keep imported PGN as data. Online integration remains restricted to completed games.
 - Use LM Studio exclusively for local LLM integration. The future coach consumes verified analysis and produces explanations and personalized coaching. Give it loopback connectivity by default and keep it separate from evaluation, command execution, and persistence.
 - Add reports, training, and statistics as separate domains backed by versioned migrations after their data contracts are defined.
 

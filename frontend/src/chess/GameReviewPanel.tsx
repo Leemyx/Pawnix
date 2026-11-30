@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import type { Color } from 'chess.js'
+import { ReviewSavedGame } from '../../wailsjs/go/main/App'
+import { EventsOn } from '../../wailsjs/runtime/runtime'
+import { explainScore, formatScore, whiteShare } from './enginePresentation'
+import { useStudyTask } from './useStudyTask'
+
+export function useGameReview() {
+  return useStudyTask<{ gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }>()
+}
+
+export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockfishReady }: {
+  gameId: number
+  ply: number
+  onJump: (ply: number) => void
+  perspective: Color
+  task: ReturnType<typeof useGameReview>
+  stockfishReady: boolean
+}) {
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const { busy, cancel } = task
+  const result = task.result?.gameId === gameId ? task.result.review : undefined
+  const selected = result?.moves[ply - 1]
+  const played = selected?.Played
+  const best = selected?.Best
+
+  useEffect(() => () => cancel(), [])
+
+  function start() {
+    setProgress({ done: 0, total: 0 })
+    void task.run(async (id) => {
+      const off = EventsOn('chess:game-review:' + id, setProgress)
+      try {
+        return { gameId, review: await ReviewSavedGame(id, gameId) }
+      } finally {
+        off()
+      }
+    })
+  }
+
+  const graph = result?.moves.flatMap((review, index) => review.Played
+    ? [{ x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
+
+  return (
+    <section className="panel notation-panel" aria-label="Completed game analysis">
+      <h2>Completed game analysis</h2>
+      {busy ? <div className="notation-actions">
+        <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />
+        <span role="status">{progress.done} / {progress.total || '…'} half-moves</span>
+        <button className="chess-button" type="button" onClick={cancel}>Cancel</button>
+      </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady}>
+        {result ? 'Reanalyze with Stockfish' : 'Analyze every move'}
+      </button>}
+      {!stockfishReady && <p>Set up Stockfish in Settings to run game analysis.</p>}
+      {task.error && <p className="chess-message error" role="alert">{task.error}</p>}
+      {result && graph && <>
+        {result.precision != null && <p>Precision {result.precision.toFixed(1)}% over {result.scoredPlies} half-moves with centipawn scores.</p>}
+        <div className="review-graph" onClick={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect()
+          onJump(Math.min(graph.length, Math.max(1, Math.round((event.clientX - bounds.left) / bounds.width * graph.length))))
+        }}>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="White advantage above the center line">
+            <line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" vectorEffect="non-scaling-stroke" opacity=".35" />
+            <polyline points={graph.map(({ x, y }) => x + ',' + y).join(' ')} fill="none" stroke="currentColor"
+              strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            {graph.map(({ x, y }, index) => <circle key={index} cx={x} cy={y} r={ply === index + 1 ? 2 : .65} fill="currentColor" />)}
+          </svg>
+        </div>
+        <label className="review-move-picker">Reviewed move
+          <select className="chess-field" value={ply} onChange={(event) => onJump(Number(event.target.value))}>
+            <option value={0}>Starting position</option>
+            {result.moves.map((review, index) => <option key={index} value={index + 1}>
+              {index + 1}. {review.Played?.SAN} · {review.Class}
+            </option>)}
+          </select>
+        </label>
+        {selected && best && played && <div className="review-evidence">
+          <strong>{played.SAN} · {selected.Class}</strong>
+          <span>Best before move {formatScore(best.Score, perspective)} · Played continuation {formatScore(played.Score, perspective)}</span>
+          <span>{explainScore(played.Score, perspective)} at depth {played.Depth}
+            {selected.LossCP != null ? ' · ' + selected.LossCP + ' cp lost' : ''}</span>
+          <span>Best continuation {best.Variation.join(' ')}</span>
+          {played.UCI !== best.UCI && <span>Played continuation {played.Variation.join(' ')}</span>}
+          {selected.Exceptional && <span>{selected.Exceptional.SAN} · Brilliance {selected.Exceptional.Brilliance}/100</span>}
+          {selected.DefensiveResource && <span>Stockfish found an exceptional defensive resource.</span>}
+        </div>}
+      </>}
+    </section>
+  )
+}
