@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import type { Color, Piece, Square } from 'chess.js'
 import { colorName, pieceNames } from './study'
 import { usePreferences } from '../preferencesContext'
+import { BoardArrows, type BoardArrow } from './BoardArrows'
+import type { BoardCue, BoardMove } from './arrowGeometry'
 
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
@@ -11,8 +13,7 @@ export function PieceImage({ piece }: { piece: Piece }) {
   return <img className="chess-piece" src={assets['../assets/pieces/' + piece.color + piece.type.toUpperCase() + '.svg']} alt="" draggable={false} />
 }
 
-export type BoardMove = { from: Square; to: Square }
-type BoardArrow = BoardMove & { rank: number }
+export type { BoardMove } from './arrowGeometry'
 type Drag = { from: Square; pointer: number; startX: number; startY: number; moving: boolean }
 type Props = {
   pieces: ReadonlyMap<Square, Piece>
@@ -27,13 +28,15 @@ type Props = {
   coordinates?: boolean
   arrows?: BoardArrow[]
   provisionalArrows?: boolean
+  teaching?: BoardCue
+  showTeachingArrow?: boolean
   onSelect?: (square: Square) => void
   onMove?: (from: Square, to: Square) => void
 }
 
 export function Chessboard({
   pieces, orientation, selected, legalTargets, movable, lastMove, queuedMove, animation,
-  checkedKing, coordinates, arrows = [], provisionalArrows = false, onSelect, onMove,
+  checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
   const showCoordinates = coordinates ?? preferences.coordinates
@@ -118,15 +121,19 @@ export function Chessboard({
         const piece = pieces.get(square)
         const canDrag = Boolean(onMove && movable?.has(square))
         const target = legalTargets?.has(square)
+        const teachingStart = teaching?.from === square
+        const teachingEnd = teaching?.to === square
         const className = [
           'board-square', (Math.floor(index / 8) + index % 8) % 2 === 0 ? 'light-square' : 'dark-square',
           selected === square && 'selected-square', target && (piece ? 'legal-capture' : 'legal-square'),
           (lastMove?.from === square || lastMove?.to === square) && 'last-square', checkedKing === square && 'checked-square',
           (queuedMove?.from === square || queuedMove?.to === square) && 'queued-square',
           canDrag && 'movable-square', ghost?.from === square && 'drag-origin',
+          teachingStart && 'teaching-start', teachingEnd && 'teaching-end',
         ].filter(Boolean).join(' ')
         const label = square + (piece ? ', ' + colorName(piece.color) + ' ' + pieceNames[piece.type] : ', empty') +
-          (target ? ', legal destination' : '')
+          (target ? ', legal destination' : '') +
+          (teachingStart ? ', suggested starting square' : teachingEnd ? ', suggested destination square' : '')
         return (
           <button
             className={className} key={square} data-square={square} type="button"
@@ -143,27 +150,7 @@ export function Chessboard({
           </button>
         )
       })}
-      {arrows.length > 0 && <svg className={provisionalArrows ? 'board-arrows provisional' : 'board-arrows'} viewBox="0 0 8 8" aria-hidden="true">
-        {[...arrows].reverse().map(({ from, to, rank }) => {
-          const start = order.indexOf(from)
-          const end = order.indexOf(to)
-          const x = start % 8 + .5
-          const y = Math.floor(start / 8) + .5
-          const endX = end % 8 + .5
-          const endY = Math.floor(end / 8) + .5
-          const length = Math.hypot(endX - x, endY - y)
-          const dx = (endX - x) / length
-          const dy = (endY - y) / length
-          const tipX = endX + dx * .24
-          const tipY = endY + dy * .24
-          const baseX = endX - dx * .27
-          const baseY = endY - dy * .27
-          return <g key={rank} className={'engine-rank rank-' + rank}>
-            <line x1={x + dx * .19} y1={y + dy * .19} x2={baseX} y2={baseY} />
-            <polygon points={`${tipX},${tipY} ${baseX - dy * .24},${baseY + dx * .24} ${baseX + dy * .24},${baseY - dx * .24}`} />
-          </g>
-        })}
-      </svg>}
+      <BoardArrows order={order} arrows={arrows} provisional={provisionalArrows} teaching={showTeachingArrow ? teaching : undefined} />
       {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
         <PieceImage piece={ghostPiece} />
       </span>}

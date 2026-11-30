@@ -13,6 +13,7 @@ import { EnginePanel, EvaluationBar } from './EnginePanel'
 import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
 import { describeVariation, presentArrows } from './enginePresentation'
+import { TeachingInstruction } from './TeachingInstruction'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
 import { Dialog, NotationDialog } from './NotationDialog'
@@ -157,6 +158,15 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const comparisonMove = comparisonArrow?.key === comparisonKey && active
     ? legal.find((move) => move.lan === comparisonArrow.uci) : undefined
   const boardArrows = comparisonMove && showArrows ? [{ ...comparisonMove, rank: 1 }] : arrows
+  const recommendedLine = lines.find((line) => line.rank === selectedRank) ?? lines[0]
+  const teachingMove = preferences.visualTeaching && active && !loading && !status.result
+    ? comparisonMove ?? (completed && rawLines?.length
+      ? legal.find((move) => move.lan === recommendedLine?.uci)
+      : undefined)
+    : undefined
+  const waitingForTeachingMove = loading || analysis.busy || Boolean(
+    completed && engineName !== 'Stockfish' && nativeLines?.length && !checked,
+  )
   const choices = selected ? legal.filter((move) => move.from === selected) : []
   const targets = new Set(choices.map((move) => move.to))
   const checkedKing = chess.inCheck()
@@ -275,12 +285,22 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             <strong>{loading ? 'Opening game…' : recorded || status.text}</strong>
             {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
           </div>
-          <div className="board-with-evaluation">
+          <div className="teaching-controls">
+            <label className="engine-enable">
+              <input type="checkbox" checked={preferences.visualTeaching}
+                onChange={(event) => update({ visualTeaching: event.target.checked })} />
+              Visual teaching
+            </label>
+          </div>
+          {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove} />}
+          <div className={preferences.visualTeaching ? 'board-with-evaluation teaching-board' : 'board-with-evaluation'}>
             <EvaluationBar score={reviewScore ?? rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-              arrows={boardArrows} provisionalArrows={!comparisonMove && provisional} onSelect={selectSquare} onMove={attemptMove} />
+              arrows={preferences.visualTeaching ? [] : boardArrows} provisionalArrows={!preferences.visualTeaching && !comparisonMove && provisional}
+              teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, knight: teachingMove.piece === 'n' }}
+              showTeachingArrow={showArrows} onSelect={selectSquare} onMove={attemptMove} />
           </div>
           <div className="board-controls">
             <button type="button" className="chess-button" onClick={() => {
@@ -305,9 +325,11 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             prediction={engineName === 'Maia' && nativeLines?.[0] ? describeVariation(fen, nativeLines[0])?.san : undefined}
             engineName={engineName} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={onEngineChoice}
             scoreSource={engineName === 'Stockfish' || rawLines ? 'Stockfish' : engineName}
-            verificationMessage={provisional && lines.length > 0 ? checked?.error
-              ? 'Provisional arrows · Stockfish verification unavailable'
-              : completed ? 'Provisional arrows · Verifying with Stockfish…' : 'Provisional arrows' : undefined}
+            verificationMessage={provisional && lines.length > 0
+              ? (preferences.visualTeaching ? '' : 'Provisional arrows · ') + (checked?.error
+                ? 'Stockfish verification unavailable'
+                : completed ? 'Verifying with Stockfish…' : 'Engine candidates pending verification')
+              : undefined}
             playingStyle={playingStyle} onPlayingStyleChange={onPlayingStyleChange}
             appliedStyle={currentRanking?.chosen ?? (completed && playingStyle === 'Best' ? 'Best' : undefined)}
             selected={selectedRank} onSelect={(rank) => {

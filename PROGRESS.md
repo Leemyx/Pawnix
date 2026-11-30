@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Increment 6.1
+
+Analysis Lab highlights the starting square in yellow and the destination in green for a Stockfish-verified recommendation. It shows a directional arrow and a piece-name instruction before the SAN. The instruction handles captures, en passant, castling, promotions, checks and mate. Knight arrows follow an L shape. The persistent teaching toggle is on by default, and guidance runs without LM Studio.
+
+The Go suite with Stockfish 19, Go vet, 33 frontend tests and the Windows x64 build passed. Browser checks exercised board flips, candidate changes, delayed verification, stale cues and preference persistence at 390, 680 and 1440 pixels.
+
+Guidance covers the first move of a verified line in Analysis Lab. Training, Game Review and AI Coach can reuse the cue and instruction components in later increments.
+
 ## 2026-11-30 — Settings follow-up
 
 Settings now groups appearance and offline play, brilliance thresholds, engine limits, and storage. The app has three workspace themes and four board palettes, with saved coordinates and animation preferences. The optional offline premove stores one move and rechecks legality after Stockfish replies. Engine selectors use bounded values, while style budgets and weights use sliders.

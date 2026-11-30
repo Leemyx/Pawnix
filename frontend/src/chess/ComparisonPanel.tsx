@@ -148,7 +148,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
               <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
           </dl>
           {!!move.evidence?.length && <ul>{move.evidence.map((item) => <li key={item}>{item}</li>)}</ul>}
-          <button type="button" className="chess-button" aria-pressed={focusedMove === move.uci} onClick={() => {
+          <button type="button" className="chess-button" disabled={!move.verified} aria-pressed={focusedMove === move.uci} onClick={() => {
             const next = focusedMove === move.uci ? '' : move.uci
             setFocusedMove(next)
             onArrow(next || undefined)

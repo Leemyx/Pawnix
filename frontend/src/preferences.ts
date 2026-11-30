@@ -7,10 +7,11 @@ export type Preferences = {
   coordinates: boolean
   animations: boolean
   premove: boolean
+  visualTeaching: boolean
 }
 
 export const defaultPreferences: Preferences = {
-  workspace: 'graphite', board: 'violet', coordinates: true, animations: true, premove: false,
+  workspace: 'graphite', board: 'violet', coordinates: true, animations: true, premove: false, visualTeaching: true,
 }
 
 export const preferencesKey = 'chess-nexus.preferences.v1'
@@ -25,6 +26,7 @@ export function parsePreferences(saved: string | null): Preferences {
       coordinates: typeof data.coordinates === 'boolean' ? data.coordinates : defaultPreferences.coordinates,
       animations: typeof data.animations === 'boolean' ? data.animations : defaultPreferences.animations,
       premove: typeof data.premove === 'boolean' ? data.premove : defaultPreferences.premove,
+      visualTeaching: typeof data.visualTeaching === 'boolean' ? data.visualTeaching : defaultPreferences.visualTeaching,
     }
   } catch {
     return { ...defaultPreferences }

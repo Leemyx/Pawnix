@@ -15,6 +15,12 @@
 
 The Phase 9 settings follow-up added independent app and board themes, offline premove, bounded engine controls, and configurable brilliance heuristics.
 
+## Product increments
+
+| Increment | Scope | Status |
+| --- | --- | --- |
+| 6.1 | Visual Teaching in Analysis Lab | Complete |
+
 ## Advanced Multi-Engine Intelligence System
 
 | Stage | Scope | Status |

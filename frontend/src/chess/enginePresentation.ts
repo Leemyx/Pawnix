@@ -52,6 +52,6 @@ export function describeVariation(fen: string, line: EngineLine) {
     return
   }
   if (!first) return
-  return { rank: line.rank, depth: line.depth, score: line.score, san: first.san,
+  return { rank: line.rank, depth: line.depth, score: line.score, san: first.san, uci: first.lan,
     variation: notation.join(' '), from: first.from, to: first.to }
 }

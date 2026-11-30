@@ -215,6 +215,10 @@ Permite selectarea modelului AI, contextului, temperaturii și lungimii răspuns
 
 Aplicația trebuie să funcționeze și atunci când LLM-ul nu este disponibil, folosind explicații deterministe de bază.
 
+### Increment 6.1 — Visual Teaching System
+
+În Analysis Lab, opțiunea Visual teaching este activă implicit și rămâne salvată. O recomandare Stockfish finalizată sau o mutare aleasă din comparația verificată marchează pătratul de plecare cu galben și destinația cu verde. Săgeata urmează orientarea tablei și arată traseul în L pentru cal. Instrucțiunea folosește numele pieselor și culorile pătratelor, cu notația SAN afișată secundar. Explicațiile despre capturi, rocadă, promovare, șah și mat se bazează pe mutarea legală și funcționează fără LM Studio. Dezactivarea opțiunii revine la săgețile obișnuite de analiză.
+
 ## 9. Personal Intelligence System
 
 Aceasta este funcționalitatea centrală a proiectului.

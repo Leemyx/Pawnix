@@ -91,6 +91,11 @@
 - Analysis Lab routes guided questions through the same coach for Stockfish-verified candidates and played-move reviews. The bridge constructs the evidence from cached backend results and the legal continuations. Strategic notes describe measurable changes to development, central control and king pressure.
 - The loopback LM Studio request includes the chosen focus and experience. When enabled, it includes just the saved profile's recurring priority labels and a relevant practice prompt. The model response is constrained to distinct indexes into the supplied evidence. The offline response uses the same evidence ordering and response length. Context size, temperature and reply length are persisted with the existing coach settings.
 
+### Increment 6.1 — Visual Teaching
+
+- Analysis Lab selects a completed Stockfish line or a verified comparison candidate for the current position, then resolves its UCI move against the board's legal moves. The instruction formats chess.js move facts. It does not call the coach or a model.
+- Chessboard accepts an optional teaching cue alongside its existing arrow props. The shared arrow layer uses board order to project the endpoints for either orientation and adds an L bend for teaching knight moves. The WebView preferences retain the teaching toggle. Teaching presents one recommendation at a time, and the existing Show arrows switch still controls arrow visibility.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

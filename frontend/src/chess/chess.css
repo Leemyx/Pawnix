@@ -140,6 +140,34 @@ button.evaluation-bar { cursor: pointer; }
 .board-arrows g { fill: var(--rank-color); opacity: .78; }
 .board-arrows line { stroke: var(--rank-color); stroke-width: .19; stroke-linecap: round; }
 .board-arrows.provisional line { stroke-dasharray: .24 .25; }
+.board-square.teaching-start { background-image: linear-gradient(#f9d446bb, #f9d446bb); }
+.board-square.teaching-end { background-image: linear-gradient(#61e694bd, #61e694bd); }
+.board-square:is(.teaching-start,.teaching-end) { color: #2a2034; }
+.board-square:is(.teaching-start,.teaching-end)::before {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; content: '';
+  box-shadow: inset 0 0 0 3px var(--teaching-border), inset 0 0 0 4px #241b28ad;
+}
+.teaching-start { --teaching-border: #ffe04b; }
+.teaching-end { --teaching-border: #74f0a2; }
+.board-arrows .teaching-arrow {
+  fill: #ffea95;
+  opacity: 1;
+  filter: drop-shadow(0 0 .035px #2b202b) drop-shadow(0 .035px .035px #2b202b);
+}
+.board-arrows .teaching-arrow :is(line,polyline) {
+  stroke: #ffea95; stroke-width: .14; stroke-linejoin: round; stroke-linecap: round; fill: none;
+}
+.teaching-controls { margin: 0 2px 8px; font-size: 13px; color: var(--muted); }
+.teaching-instruction {
+  display: grid; gap: 4px; margin-bottom: 10px; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+  font-size: 13px; line-height: 1.4; color: var(--muted);
+}
+.teaching-instruction strong { font-size: 14px; color: var(--teaching-text, #f5edf9); }
+.teaching-notation { font-size: 11px; }
+.teaching-notation code { margin-left: 4px; font-weight: 700; }
+[data-workspace='light'] .teaching-instruction { --teaching-text: #2f2340; }
+.teaching-board { max-width: min(100%, max(310px, calc(100dvh - 380px))); margin-inline: auto; }
 .board-controls, .chess-toolbar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 .board-controls { margin-top: 11px; }
 .coordinates-toggle {
