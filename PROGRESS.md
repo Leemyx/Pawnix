@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 10
+
+All Go tests and 13 frontend tests passed. Go vet and race checks for the engine, intelligence, and coach packages passed. Windows x64 production build verified. The opt-in regression exercised local Stockfish, Patricia, Lc0, and Maia together and checked cancellation, verification depth, SAN and the evaluation-loss budget.
+
+On the i5-12600HX, an engine-cold four-engine CPU comparison from the starting position took 984 ms. Thirty repeated comparisons of the same cached position averaged 0.95 ms per call. The fixture used probe depth 6 and verification depth 10. A live LM Studio model and actual Syzygy files were unavailable for this verification. The next base-project milestone remains completed-game import and full-game review.
+
 ## 2026-11-30 — Multi-engine stage 9
 
 Mistake Replay and Daily Training create verified exercises from completed PGNs on the chosen side. The search checks up to eight eligible moves per request and supports general, attacking, defensive, tactical, and missed-brilliance exercises. SQLite schema v3 records exercises and legal attempts.

@@ -26,4 +26,4 @@
 | 7 | Remaining styles, custom scoring, and multi-engine consensus | Complete |
 | 8 | Analysis Lab engine comparison, recommendations, and evidence | Complete |
 | 9 | Personalized exercises and structured LM Studio explanations | Complete |
-| 10 | Regression tests and Windows performance verification | Planned |
+| 10 | Regression tests and Windows performance verification | Complete |
