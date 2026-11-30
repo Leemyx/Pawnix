@@ -1,5 +1,9 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Training side selection
+
+Mistake Replay and Daily Training select the side from the saved Player Profile name, or the Chess.com username when no profile exists. The selector labels both colors with their players, supports a manual override and asks for a choice when the match is ambiguous or missing.
+
 ## 2026-11-30 — Live Qwen 3.5 9B verification
 
 The loaded Qwen 3.5 9B model initially returned a selection Chess Nexus rejected, and the offline evidence appeared. The structured-selection request now disables thinking for Qwen 3.5. Two live explanations through the Chess Nexus backend used Stockfish 19 evidence and returned valid selections in 2.7 and 1.2 seconds for the reply and plan questions. These are single-run timings. [Qwen 3.5 model settings](https://lmstudio.ai/models/unsloth/qwen3.5-9b)

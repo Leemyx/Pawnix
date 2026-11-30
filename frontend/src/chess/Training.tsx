@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
-import { GenerateTrainingExercise, ListGames, SubmitTrainingMove, TrainingStats } from '../../wailsjs/go/main/App'
+import { GenerateTrainingExercise, ListGames, PlayerProfile, SubmitTrainingMove, TrainingStats } from '../../wailsjs/go/main/App'
 import type { intelligence, storage } from '../../wailsjs/go/models'
 import { Chessboard } from './Chessboard'
 import { errorMessage } from './study'
 import { useStudyTask } from './useStudyTask'
+import { playerSide } from './playerSide'
 
 function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.TrainingExercise; onAttempt: () => void }) {
   const chess = useMemo(() => new Chess(exercise.fen), [exercise.fen])
@@ -74,7 +75,7 @@ function TrainingSearch({ game, side, style, onAttempt }: { game: number; side: 
   const task = useStudyTask<intelligence.TrainingExercise | null>()
   return <>
     <div className="engine-actions">
-      <button type="button" className="chess-button primary" disabled={task.busy || !game}
+      <button type="button" className="chess-button primary" disabled={task.busy || !game || !side}
         onClick={() => void task.run((id) => GenerateTrainingExercise(id, game, side, style))}>Find exercise</button>
       {task.busy && <button type="button" className="chess-button" onClick={task.cancel}>Cancel</button>}
     </div>
@@ -85,15 +86,30 @@ function TrainingSearch({ game, side, style, onAttempt }: { game: number; side: 
   </>
 }
 
-export function Training({ defaultStyle = 'Best' }: { defaultStyle?: string }) {
+export function Training({ defaultStyle = 'Best', chessComPlayer }: { defaultStyle?: string; chessComPlayer: string }) {
   const [games, setGames] = useState<storage.GamePage>()
   const [offset, setOffset] = useState(0)
   const [game, setGame] = useState(0)
-  const [side, setSide] = useState('w')
+  const [override, setOverride] = useState('')
+  const [profilePlayer, setProfilePlayer] = useState<string>()
   const [style, setStyle] = useState(defaultStyle)
   const [error, setError] = useState('')
   const [stats, setStats] = useState<storage.TrainingStats>()
   const [attempt, setAttempt] = useState(0)
+  const selectedGame = games?.games.find((item) => item.id === game)
+  const player = profilePlayer === undefined ? '' : profilePlayer || chessComPlayer.trim()
+  const detected = playerSide(selectedGame, player)
+  const side = override || detected
+
+  useEffect(() => {
+    let current = true
+    void PlayerProfile().then((profile) => {
+      if (current) setProfilePlayer(profile?.player.trim() || '')
+    }).catch(() => {
+      if (current) setProfilePlayer('')
+    })
+    return () => { current = false }
+  }, [])
 
   useEffect(() => {
     let current = true
@@ -101,6 +117,7 @@ export function Training({ defaultStyle = 'Best' }: { defaultStyle?: string }) {
       if (current) {
         setGames(page)
         setGame(page.games[0]?.id ?? 0)
+        setOverride('')
       }
     }).catch((cause: unknown) => { if (current) setError(errorMessage(cause)) })
     return () => { current = false }
@@ -119,7 +136,7 @@ export function Training({ defaultStyle = 'Best' }: { defaultStyle?: string }) {
       <h2>Train from your games</h2>
       <div className="engine-form">
         <label>Completed game
-          <select value={game} onChange={(event) => setGame(Number(event.target.value))}>
+          <select value={game} onChange={(event) => { setGame(Number(event.target.value)); setOverride('') }}>
             {games?.games.map((item) => <option key={item.id} value={item.id}>{item.white} vs {item.black} · {item.playedOn}</option>)}
           </select>
         </label>
@@ -128,13 +145,18 @@ export function Training({ defaultStyle = 'Best' }: { defaultStyle?: string }) {
           <button type="button" className="chess-button" disabled={!games?.hasMore} onClick={() => setOffset(offset + 40)}>Next games</button>
         </div>
         <div className="engine-fields">
-          <label>Your side<select value={side} onChange={(event) => setSide(event.target.value)}>
-            <option value="w">White</option><option value="b">Black</option>
+          <label>Your side<select value={side} disabled={!selectedGame} onChange={(event) => setOverride(event.target.value)}>
+            <option value="">{detected ? 'Use detected side' : 'Select a side'}</option>
+            <option value="w">White{selectedGame ? ' · ' + selectedGame.white : ''}</option>
+            <option value="b">Black{selectedGame ? ' · ' + selectedGame.black : ''}</option>
           </select></label>
           <label>Training style<select value={style} onChange={(event) => setStyle(event.target.value)}>
             {['Best', 'Aggressive', 'Defensive', 'Tactical', 'Brilliant'].map((name) => <option key={name}>{name}</option>)}
           </select></label>
         </div>
+        {selectedGame && <p className="engine-summary">{detected
+          ? player + ' played ' + (detected === 'w' ? 'White' : 'Black') + '.'
+          : 'Choose your name next to White or Black.'}</p>}
       </div>
       {error && <p className="engine-summary" role="alert">{error}</p>}
       {games && !games.games.length && <p className="engine-summary">Import a completed PGN in My Games to begin.</p>}
