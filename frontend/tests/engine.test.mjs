@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_POSITION } from 'chess.js'
-import { describeVariation, explainScore, formatScore, whiteShare } from '../src/chess/enginePresentation.ts'
+import { describeVariation, explainScore, formatScore, presentArrows, whiteShare } from '../src/chess/enginePresentation.ts'
+
+test('engine candidates have immediate provisional arrows while verification is pending', () => {
+  const native = [{ rank: 1, from: 'e2', to: 'e4' }, { rank: 2, from: 'd2', to: 'd4' }]
+  assert.deepEqual(presentArrows(native, true, false), { arrows: native, provisional: true })
+  assert.deepEqual(presentArrows(native, true, false, 2).arrows, [native[1]])
+  assert.deepEqual(presentArrows(native, false, false).arrows, [])
+  const verified = [{ rank: 1, from: 'd2', to: 'd4' }]
+  assert.deepEqual(presentArrows(verified, true, true), { arrows: verified, provisional: false })
+  assert.deepEqual(presentArrows([], true, false).arrows, [])
+})
 
 test('centipawn and mate scores display either perspective and scale the bar', () => {
   const cp = { kind: 'cp', value: -120 }

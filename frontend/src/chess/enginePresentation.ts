@@ -3,6 +3,15 @@ import { Chess, type Color } from 'chess.js'
 export type EngineScore = { kind: string; value: number }
 type EngineLine = { rank: number; depth: number; score: EngineScore; moves: string[] }
 
+export function presentArrows<T extends { rank: number }>(
+  lines: T[], show: boolean, verified: boolean, selectedRank?: number,
+) {
+  return {
+    arrows: show ? lines.filter((line) => selectedRank === undefined || selectedRank === line.rank) : [],
+    provisional: !verified,
+  }
+}
+
 export function formatScore({ kind, value }: EngineScore, perspective: Color) {
   const score = perspective === 'w' ? value : -value
   if (kind === 'mate') return (score > 0 ? '+' : '−') + 'M' + Math.abs(score)

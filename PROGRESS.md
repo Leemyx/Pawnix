@@ -6,6 +6,8 @@ Analysis Lab now selects the search engine independently of the playing style. S
 
 Discovery includes the normal engine directories and the project's local development binaries. Lc0 can use the single network file next to its executable or in its weights folder. Multiple files require an explicit selection. The panel labels the selected engine's analysis separately from Stockfish-verified scores.
 
+Patricia and Lc0 now show dashed board arrows alongside their local variations during Stockfish verification. The verified arrows are solid. A selected arrow follows the move when the verified order changes.
+
 ## 2026-11-30 — Global playing style
 
 Added a playing-style selector in the workspace header. Automatic is the default, and manual choices persist across launches. Analysis Lab applies the selected style to verified Stockfish candidates without starting a second search. The result shows the style that was applied. Stage 8 still covers the full comparison interface.

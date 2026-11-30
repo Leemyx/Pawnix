@@ -9,7 +9,7 @@ import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
-import { describeVariation } from './enginePresentation'
+import { describeVariation, presentArrows } from './enginePresentation'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
 import { Dialog, NotationDialog } from './NotationDialog'
@@ -99,7 +99,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
   const [coordinates, setCoordinates] = useState(true)
   const [perspective, setPerspective] = useState<Color>('w')
   const [showArrows, setShowArrows] = useState(true)
-  const [arrowChoice, setArrowChoice] = useState<{ fen: string; rank: number }>()
+  const [arrowChoice, setArrowChoice] = useState<{ fen: string; engine: AnalysisEngine; san: string }>()
   const fen = positionAt(study, ply)
   const chess = useMemo(() => new Chess(fen), [fen])
   const status = useMemo(() => positionStatus(study, ply, chess), [study, ply, chess])
@@ -140,8 +140,9 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
     const valid = converted.filter((line) => line !== undefined)
     return valid.length === converted.length ? valid : []
   }, [fen, displayedLines])
-  const selectedRank = arrowChoice?.fen === fen ? arrowChoice.rank : undefined
-  const arrows = showArrows && rawLines ? lines.filter((line) => !selectedRank || selectedRank === line.rank) : []
+  const selectedRank = arrowChoice?.fen === fen && arrowChoice.engine === engineName
+    ? lines.find((line) => line.san === arrowChoice.san)?.rank : undefined
+  const { arrows, provisional } = presentArrows(lines, showArrows, engineName === 'Stockfish' || Boolean(rawLines), selectedRank)
   const choices = selected ? legal.filter((move) => move.from === selected) : []
   const targets = new Set(choices.map((move) => move.to))
   const checkedKing = chess.inCheck()
@@ -261,7 +262,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-              arrows={arrows} coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
+              arrows={arrows} provisionalArrows={provisional} coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
           </div>
           <div className="board-controls">
             <button type="button" className="chess-button" onClick={() => {
@@ -285,13 +286,15 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
           <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
             engineName={engineName} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={onEngineChoice}
             scoreSource={engineName === 'Stockfish' || rawLines ? 'Stockfish' : engineName}
-            verificationMessage={engineName !== 'Stockfish' && completed && !rawLines ? checked?.error
-              ? 'Stockfish verification unavailable. Showing engine analysis.' : 'Verifying with Stockfish…' : undefined}
+            verificationMessage={provisional && lines.length > 0 ? checked?.error
+              ? 'Provisional arrows · Stockfish verification unavailable'
+              : completed ? 'Provisional arrows · Verifying with Stockfish…' : 'Provisional arrows' : undefined}
             playingStyle={playingStyle} onPlayingStyleChange={onPlayingStyleChange}
             appliedStyle={currentRanking?.chosen ?? (completed && playingStyle === 'Best' ? 'Best' : undefined)}
             selected={selectedRank} onSelect={(rank) => {
               if (!showArrows) setShowArrows(true)
-              setArrowChoice(showArrows && rank === selectedRank ? undefined : { fen, rank })
+              const line = lines.find((item) => item.rank === rank)
+              setArrowChoice(!line || (showArrows && rank === selectedRank) ? undefined : { fen, engine: engineName, san: line.san })
             }}
             arrows={showArrows} onArrows={setShowArrows} ended={Boolean(status.result)} error={engineError} />
           <section className="panel notation-panel" aria-label="Game and position tools">

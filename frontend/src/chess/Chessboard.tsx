@@ -24,13 +24,14 @@ type Props = {
   checkedKing?: Square
   coordinates?: boolean
   arrows?: BoardArrow[]
+  provisionalArrows?: boolean
   onSelect?: (square: Square) => void
   onMove?: (from: Square, to: Square) => void
 }
 
 export function Chessboard({
   pieces, orientation, selected, legalTargets, movable, lastMove, animation,
-  checkedKing, coordinates = true, arrows = [], onSelect, onMove,
+  checkedKing, coordinates = true, arrows = [], provisionalArrows = false, onSelect, onMove,
 }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
@@ -137,7 +138,7 @@ export function Chessboard({
           </button>
         )
       })}
-      {arrows.length > 0 && <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
+      {arrows.length > 0 && <svg className={provisionalArrows ? 'board-arrows provisional' : 'board-arrows'} viewBox="0 0 8 8" aria-hidden="true">
         {[...arrows].reverse().map(({ from, to, rank }) => {
           const start = order.indexOf(from)
           const end = order.indexOf(to)
