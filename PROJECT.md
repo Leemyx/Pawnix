@@ -516,4 +516,6 @@ Profilurile Best, Aggressive, Hyper Aggressive, Defensive, Positional, Tactical,
 
 Analysis Lab afișează profilurile, comparația motoarelor, variantele, clasificările, săgețile, bara și dovezile verificabile. Antrenamentul folosește greșeli reale din partide finalizate. LM Studio poate explica rezultatele verificate prin endpointul local `http://127.0.0.1:1234/v1`. Recomandările și clasificările funcționează independent de LLM.
 
+Primele patru profiluri sunt disponibile în backend. Variantele ofensive pot folosi candidați Patricia, iar Stockfish verifică mutările comparate. Bugetul de pierdere este configurabil între 0 și 150 centipawns.
+
 Limitează simultaneitatea, resursele CPU și GPU și durata căutărilor. Folosește cache cu poziție, configurație, versiune și ponderi. Anulează lucrul depășit la schimbarea poziției. Extensia se implementează, se testează și se construiește pentru Windows câte o etapă în ordinea din ROADMAP.md.

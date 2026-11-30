@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 4
+
+Added Best, Aggressive, Hyper Aggressive, and Defensive recommendations for independent study positions. Stockfish verifies the candidate shortlist and filters objective loss. Patricia can supply attacking candidates. The Go API returns SAN, variations, source engines, score loss where comparable, and ranking evidence, including Stockfish's strongest reported reply for defensive moves.
+
+Verified the four profiles with Stockfish 19 and Patricia 5.1, the objective filter for both colors and forced mates, and the Windows x64 production build. The profiles rank a bounded shortlist and use local positional heuristics. Analysis Lab presentation is scheduled for stage 8. The next stage integrates Lc0.
+
 ## 2026-11-30 — Multi-engine stage 3
 
 Integrated the local Patricia 5.1 UCI adapter for attacking candidates. In **Settings → Patricia engine**, enable Patricia, choose the UCI executable or leave the path blank for automatic discovery, and select **Save & check**. Patricia is disabled by default. Its configuration is saved independently of Stockfish.

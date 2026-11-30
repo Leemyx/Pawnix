@@ -43,6 +43,11 @@
 - **Patricia** — A separate instance of the existing UCI worker validates the Patricia identity and required options. It accepts Patricia's MultiPV field order and normalizes score perspective. Patricia 5.1 ignores `searchmoves`, so its adapter rejects restricted searches. Its MultiPV lines supply attacking candidates for later ranking. Stockfish supplies objective evaluations and restricted verification.
 - **Setup and resources** — A separate SQLite settings entry stores enabled state, executable path, and resource limits. The default is disabled. The Balanced preset uses up to 2 threads, 64 MiB of hash, 3 lines, and a 1.5-second limit at depth 14. Disabling the engine cancels pending work and closes its process. The configured executable supplies the embedded networks and identifies the cached results along with its UCI name and search settings. Chess Nexus uses a separately installed CPU executable. [Patricia 5.1 release](https://github.com/Adam-Kulju/Patricia/releases/tag/5.1) · [MIT license](https://raw.githubusercontent.com/Adam-Kulju/Patricia/5.1/LICENSE)
 
+## Multi-engine stage 4
+
+- **Verification** — The Go recommender searches up to five distinct roots. Aggressive styles take up to three legal Patricia proposals and add Stockfish candidates. A single restricted Stockfish search compares the merged roots at a common depth. Shallower verification falls back to the unrestricted Stockfish result. Stylistic ranking follows a configurable 0–150 centipawn loss filter and preserves forced mates. Stockfish alone supplies the objective score.
+- **Ranking** — Best uses Stockfish order. Aggressive weighs checks, attacks on the king zone, attacks by the moved piece on enemy pieces, restricted legal replies, and material offers. Hyper Aggressive increases the weight of threats and offers. Defensive penalizes available enemy checks, material captured and king-zone pressure in Stockfish's leading reply. These bounded heuristics use the verified continuation and geometric attacks. They can miss longer threats, and their scores are ordinal heuristics.
+
 ## Boundaries for later phases
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.
