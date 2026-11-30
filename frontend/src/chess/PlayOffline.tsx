@@ -6,6 +6,8 @@ import { MoveBoard } from './MoveBoard'
 import { adaptiveLevel, applyOfflineMove, createOfflineMatch, finishOfflineMatch, flagOfflineMatch, pauseOfflineMatch, remaining, type OfflineMatch } from './offlineMatch'
 import { errorMessage, gameRecord, positionAt, positionStatus, type Study } from './study'
 import { useStudyTask } from './useStudyTask'
+import { usePreferences } from '../preferencesContext'
+import { resolvePremove, type Premove } from './premove'
 
 function clockText(ms: number) {
   const total = Math.ceil(ms / 1000)
@@ -20,6 +22,7 @@ function flag(match: OfflineMatch, now: number) {
 }
 
 export function PlayOffline({ active, ready, player }: { active: boolean; ready: boolean; player: string }) {
+  const { preferences } = usePreferences()
   const [color, setColor] = useState<Color>('w')
   const [level, setLevel] = useState(3)
   const [minutes, setMinutes] = useState(0)
@@ -40,6 +43,8 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const [hintRequested, setHintRequested] = useState(false)
   const [resume, setResume] = useState(0)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [queued, setQueued] = useState<Premove>()
+  const [premoveMessage, setPremoveMessage] = useState('')
   const adjusted = useRef('')
   const task = useStudyTask<{ fen: string; match: string; move: string; hint: boolean }>()
   const review = useGameReview()
@@ -58,6 +63,8 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     setSaveError('')
     setConfirmReset(false)
     setHintRequested(false)
+    setQueued(undefined)
+    setPremoveMessage('')
     const stamp = performance.now()
     setNow(stamp)
     const date = new Date()
@@ -84,8 +91,12 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
       }
       return current
     })
-    if (!active) { task.cancel(); review.cancel() }
+    if (!active) { task.cancel(); review.cancel(); setQueued(undefined); setPremoveMessage('') }
   }, [active])
+
+  useEffect(() => {
+    if (!preferences.premove || !ongoing) setQueued(undefined)
+  }, [preferences.premove, ongoing])
 
   useEffect(() => {
     if (!active || !ongoing || !match?.baseMs) return
@@ -110,19 +121,29 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
 
   const validReply = task.result?.match === match?.id && task.result?.fen === fen ? task.result : undefined
 
-  function move(played: Move) {
+  function move(played: Move, premove?: Move) {
     const stamp = performance.now()
     setNow(stamp)
     setMatch((current) => {
       if (!current || current.id !== match?.id || current.study.moves.length !== ply) return current
       const timed = flag(current, stamp)
-      return timed === current ? applyOfflineMove(current, played, stamp) : timed
+      if (timed !== current) return timed
+      const after = applyOfflineMove(current, played, stamp)
+      return premove && after !== current ? applyOfflineMove(after, premove, stamp) : after
     })
   }
 
   useEffect(() => {
     if (!active || !botTurn || !validReply || validReply.hint) return
-    try { move(new Chess(fen).move(validReply.move)) }
+    try {
+      const reply = new Chess(fen).move(validReply.move)
+      const premove = preferences.premove && queued && match ? resolvePremove(reply.after, match.color, queued) : undefined
+      if (queued) {
+        setQueued(undefined)
+        setPremoveMessage(premove ? '' : 'Premove discarded. Choose a legal move.')
+      }
+      move(reply, premove)
+    }
     catch (cause) { setEngineError(errorMessage(cause)) }
   }, [active, botTurn, validReply])
 
@@ -162,6 +183,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const displayFen = match ? positionAt(match.study, shown) : ''
   const awaitingSave = match && !ongoing && ply > 0 && !currentGame && !saveError
   const playable = active && ongoing && !botTurn && shown === ply && match?.startedAt !== null
+  const canQueue = preferences.premove && active && botTurn && shown === ply && match?.startedAt !== null
 
   return <div className="settings-stack play-layout">
     <section className="panel engine-panel match-settings">
@@ -200,11 +222,14 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
       </div>}
       <MoveBoard key={match.id + '|' + shown} fen={displayFen} orientation={match.color}
         enabled={Boolean(playable)} lastMove={match.study.moves[shown - 1]}
+        premoveColor={canQueue ? match.color : undefined} queuedMove={canQueue ? queued : undefined}
+        onPremove={(next) => { setPremoveMessage(''); setQueued(next) }}
         hint={hint && playable ? { from: hint.slice(0, 2) as Move['from'], to: hint.slice(2, 4) as Move['to'] } : undefined}
-        onMove={(answer) => { task.cancel(); setHintRequested(false); move(answer) }} />
+        onMove={(answer) => { task.cancel(); setHintRequested(false); setPremoveMessage(''); move(answer) }} />
       <div className="engine-actions">
         {ongoing && <>
           <button className="chess-button" onClick={() => endMatch(match.color === 'w' ? '0-1' : '1-0', 'You resigned')}>Resign</button>
+          {canQueue && queued && <button className="chess-button" onClick={() => setQueued(undefined)}>Cancel premove</button>}
           {playable && match.training && <button className="chess-button" disabled={!ready || task.busy} onClick={() => request(true)}>Show hint</button>}
           {playable && status?.claimable && <button className="chess-button"
             onClick={() => endMatch('1/2-1/2', 'Draw claimed · ' + status.claimable)}>Claim draw</button>}
@@ -221,6 +246,9 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
         </>}
       </div>
       {task.busy && ongoing && <p role="status">{botTurn ? 'Stockfish is thinking…' : 'Checking a hint…'}</p>}
+      {ongoing && (canQueue || premoveMessage) && <p role="status">{queued && canQueue
+        ? 'Premove queued · ' + queued.from + '–' + queued.to + (queued.promotion ? '=' + queued.promotion.toUpperCase() : '')
+        : canQueue ? 'You can queue your next move.' : premoveMessage}</p>}
       {(saveError || ongoing && (task.error || engineError)) && <p role="alert">{saveError || task.error || engineError}</p>}
       {awaitingSave && <p role="status">Saving completed game…</p>}
     </section>}

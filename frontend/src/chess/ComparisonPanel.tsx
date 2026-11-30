@@ -92,8 +92,8 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
               {styles.map((name) => <option key={name}>{name}</option>)}
             </select>
           </label>
-          <label>Loss budget (cp)
-            <input type="number" min={0} max={150} value={profile.lossBudgetCP}
+          <label>Loss budget ({profile.lossBudgetCP} cp)
+            <input type="range" min={0} max={150} value={profile.lossBudgetCP} disabled={task.busy}
               onChange={(event) => setProfile({ ...profile, lossBudgetCP: event.target.valueAsNumber })} />
           </label>
         </div>
@@ -112,8 +112,8 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
             <input value={profile.name} maxLength={60} onChange={(event) => setProfile({ ...profile, name: event.target.value })} />
           </label>
           <div className="engine-fields">{weightFields.map(([key, label]) =>
-            <label key={key}>{label}
-              <input type="number" min={0} max={100} value={profile.weights[key]}
+            <label key={key}>{label} ({profile.weights[key]})
+              <input type="range" min={0} max={100} value={profile.weights[key]} disabled={task.busy}
                 onChange={(event) => setProfile({ ...profile, weights: { ...profile.weights, [key]: event.target.valueAsNumber } })} />
             </label>)}</div>
           <button type="button" className="chess-button" onClick={() => void save()}>Save profile</button>

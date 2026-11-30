@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
+import { usePreferences } from '../preferencesContext'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
@@ -102,7 +103,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const reviewTask = useGameReview()
   const loading = gameId !== undefined && gameId !== openedGame
   const [busy, setBusy] = useState(false)
-  const [coordinates, setCoordinates] = useState(true)
+  const { preferences, update } = usePreferences()
   const [perspective, setPerspective] = useState<Color>('w')
   const [showArrows, setShowArrows] = useState(true)
   const [arrowChoice, setArrowChoice] = useState<{ fen: string; engine: AnalysisEngine; san: string }>()
@@ -279,7 +280,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-              arrows={boardArrows} provisionalArrows={!comparisonMove && provisional} coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
+              arrows={boardArrows} provisionalArrows={!comparisonMove && provisional} onSelect={selectSquare} onMove={attemptMove} />
           </div>
           <div className="board-controls">
             <button type="button" className="chess-button" onClick={() => {
@@ -293,7 +294,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
               <RotateCcw size={15} /> Reset
             </button>
             <label className="coordinates-toggle">
-              <input type="checkbox" checked={coordinates} onChange={(event) => setCoordinates(event.target.checked)} />
+              <input type="checkbox" checked={preferences.coordinates} onChange={(event) => update({ coordinates: event.target.checked })} />
               Coordinates
             </label>
           </div>

@@ -14,3 +14,12 @@ test('opens profile examples at a valid position and preserves plain game links'
   assert.equal(currentRoute().section.id, 'profile')
   assert.equal(currentRoute().gameId, undefined)
 })
+
+test('settings links open the requested category and invalid categories use General', () => {
+  globalThis.window = { location: { hash: '#settings/engines' } }
+  assert.equal(currentRoute().settingsSection, 'engines')
+  window.location.hash = '#settings/storage'
+  assert.equal(currentRoute().settingsSection, 'storage')
+  window.location.hash = '#settings/invalid'
+  assert.equal(currentRoute().settingsSection, 'general')
+})

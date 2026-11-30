@@ -13,6 +13,8 @@
 | 9 | Dashboard, real statistics, and visual refinement | Complete |
 | 10 | Audit, performance, wider platform testing, and distribution | Planned |
 
+The Phase 9 settings follow-up added independent app and board themes, offline premove, bounded engine controls, and configurable brilliance heuristics.
+
 ## Advanced Multi-Engine Intelligence System
 
 | Stage | Scope | Status |

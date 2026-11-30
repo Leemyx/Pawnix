@@ -148,6 +148,58 @@ summary { cursor: pointer; }
 .skill-list li { padding: 8px 9px; border-radius: 7px; background: #211b2c; font-size: 13px; }
 .skill-list li span { color: var(--muted); }
 
+.appearance-preview { width: min(100%, 220px); }
+.settings-sections { display: flex; flex-wrap: wrap; gap: 7px; }
+.settings-sections .chess-button[aria-current] { border-color: #a485c8; background: #453460; color: #fff; }
+[data-workspace='light'] .settings-sections .chess-button[aria-current]:not(.primary) { border-color: #9b78bd; background: #e4d1f7; color: #3b2356; }
+.queued-square { box-shadow: inset 0 0 0 3px #ffd58b; background-image: linear-gradient(#ad61146a, #ad61146a); }
+[data-board='walnut'] { --square-light: #dfc39e; --square-dark: #875f47; --square-ink: #4b3225; }
+[data-board='slate'] { --square-light: #c4d3df; --square-dark: #527183; --square-ink: #2d4857; }
+[data-board='jade'] { --square-light: #c9dcc5; --square-dark: #557d69; --square-ink: #2c4b39; }
+.light-square { background-color: var(--square-light, #cbbad9); color: var(--square-ink, #473652); }
+.dark-square { background-color: var(--square-dark, #725b86); }
+
+[data-workspace='midnight'] { --panel: #141e2d; --border: #2d4258; --accent: #a8d3ff; --muted: #b0c2d6; }
+[data-workspace='midnight'] .sidebar { background: linear-gradient(#15283b, #101a29); }
+[data-workspace='midnight'] .topbar, [data-workspace='midnight'] .sidebar-footer { background: #111c2a; }
+[data-workspace='midnight'] .main-view { background: radial-gradient(ellipse at 66% 0, #19334a, #101827 69%); }
+[data-workspace='midnight'] .nav-link[aria-current='page'] { background: #20364c; border-color: #395774; }
+[data-workspace='midnight'] .nav-link[aria-current='page']::before { background: #9bc6f3; }
+[data-workspace='midnight'] :is(.board-panel, .metric, .next-practice, .game-row, .engine-line, .skill-list li) { background: #172437; border-color: var(--border); }
+[data-workspace='midnight'] :is(.chess-field, .search-field, .engine-form input:not([type='checkbox']), .engine-form select) { background: #111b29; border-color: #3c536c; }
+[data-workspace='midnight'] :is(.chess-button, .chess-icon-button):not(.primary) { background: #24364c; border-color: #455e7c; }
+
+[data-workspace='light'] {
+  color-scheme: light;
+  color: #211a2e;
+  scrollbar-color: #9e8fb5 #eeeaf4;
+  --panel: #fff;
+  --border: #d8cde5;
+  --accent: #5d368a;
+  --muted: #635773;
+}
+[data-workspace='light'] .sidebar, [data-workspace='light'] .topbar { background: #f3edf9; border-color: var(--border); }
+[data-workspace='light'] .main-view { background: radial-gradient(ellipse at 65% 0, #eee5fa, #f7f4fa 65%); }
+[data-workspace='light'] :is(.brand-name, .brand-name > span, .current-crumb, .board-status, .game-row, .engine-form, .engine-score, .engine-line, .dashboard-filters label, .engine-panel > details summary, .training-goals strong, .comparison-result summary) { color: #2f2340; }
+[data-workspace='light'] :is(.nav-link, .nav-caption, .game-event, .storage-status .status-label, .database-location dd, .field-label) { color: #534662; }
+[data-workspace='light'] .nav-link:is(:hover, [aria-current='page']) { background: #e6d9f7; border-color: #cec0e3; color: #3c2358; }
+[data-workspace='light'] .nav-link[aria-current='page'] svg { color: #694294; }
+[data-workspace='light'] .nav-link[aria-current='page']::before { background: #7748ad; }
+[data-workspace='light'] :is(.tile-icon, .brand-mark) { background: #e6d7f8; color: #512778; border-color: #d3bfe9; }
+[data-workspace='light'] .offline-label { background: #e6f4ec; color: #245f48; border-color: #c2e0d0; }
+[data-workspace='light'] :is(.chess-field, .search-field, .engine-form input:not([type='checkbox']), .engine-form select) { background: #f8f4fc; color: #2c2238; border-color: #cbbcdc; }
+[data-workspace='light'] .search-field input { color: #2c2238; }
+[data-workspace='light'] :is(.chess-button, .chess-icon-button):not(.primary) { background: #f0e8fa; color: #422e5d; border-color: #cbb9e2; }
+[data-workspace='light'] :is(.chess-button, .chess-icon-button):not(.primary):hover:not(:disabled) { background: #e5d7f4; }
+[data-workspace='light'] :is(.board-panel, .metric, .next-practice, .game-row, .engine-line, .skill-list li,.storage-status,.empty-state) { background: #f7f1fb; border-color: var(--border); }
+[data-workspace='light'] :is(.engine-line, .game-row, .recent-games a):hover, [data-workspace='light'] .engine-line[aria-pressed='true'] { background: #ecdefa; border-color: #cdb9e4; }
+[data-workspace='light'] :is(.move-entry:hover,.move-entry[aria-current='step'],.match-clocks > .active-clock) { color: #422965; background: #e3d4f6; border-color: #b49ccf; }
+[data-workspace='light'] :is(.chess-dialog, .rating-bars) { background: #f5edf9; color: #2f2340; border-color: var(--border); }
+[data-workspace='light'] .text-link:hover { color: #30184c; }
+[data-workspace='light'] .pubapi-import > summary { color: #59436d; }
+[data-workspace='light'] :where(button,input,select,textarea,summary,a):focus-visible { outline-color: #6f44a0; }
+[data-workspace='light'] .hero { color: #f5f1fc; }
+
 @media (min-width: 1110px) {
   .settings-grid, .play-layout:has(.offline-board), .openings-layout, .training-layout { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); align-items: start; }
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

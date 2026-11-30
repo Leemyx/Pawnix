@@ -14,6 +14,7 @@ export type Section = {
 
 export const overview: Section = { id: 'overview', label: 'Overview', icon: LayoutGrid }
 export const settings: Section = { id: 'settings', label: 'Settings', icon: Settings }
+export const settingsSections = ['general', 'analysis', 'engines', 'storage'] as const
 
 export const navigation: { label: string; sections: Section[] }[] = [
   {
@@ -51,5 +52,6 @@ export function currentRoute() {
   const gameId = section.id === 'analysis' && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined
   const cursor = /^\d+$/.test(ply ?? '') ? Number(ply) : 0
   const gamePly = gameId && Number.isSafeInteger(cursor) ? cursor : 0
-  return { section, gameId, gamePly }
+  const settingsSection = section.id === 'settings' ? settingsSections.find((area) => area === game) ?? 'general' : 'general'
+  return { section, gameId, gamePly, settingsSection }
 }

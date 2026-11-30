@@ -57,6 +57,10 @@ func (app *App) CancelStudyTask(id string) {
 
 func (app *App) studyDetector() (*intelligence.Detector, error) {
 	opts := intelligence.DefaultOptions()
+	// Preferences can fall back to defaults when local storage is unavailable.
+	settings, _ := app.BrilliancePreferences()
+	opts.InvestmentCP, opts.NearBestCP = settings.InvestmentCP, settings.NearBestCP
+	opts.Rating, opts.Experience = settings.Rating, settings.Experience
 	c := app.engine.Status().Config
 	opts.ProbeDepth = max(1, min(c.Depth-2, 14))
 	opts.VerifyDepth = max(opts.ProbeDepth+1, c.Depth)

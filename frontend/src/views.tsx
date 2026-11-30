@@ -110,7 +110,7 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
         <h3>Go chess library</h3>
         <pre>{chessGoLicense}</pre>
       </details>}
-      {!details && <a className="text-link inline-flex items-center" href="#settings">Storage settings <ArrowUpRight size={15} aria-hidden="true" /></a>}
+      {!details && <a className="text-link inline-flex items-center" href="#settings/storage">Storage settings <ArrowUpRight size={15} aria-hidden="true" /></a>}
     </section>
   )
 }

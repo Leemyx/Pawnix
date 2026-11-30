@@ -330,6 +330,8 @@ Nu prezenta ratingul estimat al botului drept un rating oficial sau perfect echi
 
 Jocul offline are cinci trepte locale. Treptele 1–3 pot alege o alternativă Stockfish verificată la aceeași adâncime, în limite de 140, 85 și 35 cp pentru evaluări comparabile. Treptele 4–5 folosesc prima alegere Stockfish. Adversarul adaptiv urcă o treaptă după o victorie a utilizatorului și coboară o treaptă după o înfrângere. Se aplică limitele 1–5, iar remizele păstrează treapta. Cronometrul se oprește când utilizatorul părăsește fila de joc și reia de acolo la întoarcere. Rejucarea unei poziții încheiate pornește cu ceasurile configurate pentru noua partidă.
 
+Opțiunea premove din Settings → General permite o mutare în așteptare în timpul răspunsului Stockfish. Mutarea se execută numai dacă rămâne legală în poziția rezultată. Utilizatorul poate înlocui sau anula mutarea în așteptare și poate alege piesa la promovare. Implicit, opțiunea este dezactivată.
+
 ## 13. Opening Trainer
 
 Creează o secțiune pentru învățarea deschiderilor.
@@ -389,6 +391,8 @@ Direcția vizuală:
 - Mesaje clare pentru erori.
 - Interfață adaptabilă la dimensiunea ferestrei.
 - Teme originale pentru tablă și piese.
+
+Settings → General salvează tema aplicației și paleta tablei separat. Coordonatele se aplică tuturor tablelor, iar opțiunea de animații controlează tranzițiile pieselor. Settings → Engines oferă valori limitate pentru adâncime (1–40), fire, memorie, MultiPV și timp. Settings → Analysis permite configurarea pragurilor de sacrificiu și apropiere de mutarea optimă, a ratingului estimat și a experienței. Analysis Lab afișează bugetul de pierdere și ponderile stilurilor pe glisoare cu limite fixe.
 
 Nu copia interfața, iconografia, sunetele sau identitatea vizuală Chess.com.
 

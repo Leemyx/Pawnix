@@ -71,7 +71,7 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
     <section className="panel engine-panel" aria-label={engineName + ' analysis'}>
       <header className="move-heading">
         <Cpu size={17} aria-hidden="true" /><h2>{engineName}</h2>
-        {status && <a href="#settings" className="engine-profile" title={engineName + ' profile settings'}>{status.config.profile}</a>}
+        {status && <a href="#settings/engines" className="engine-profile" title={engineName + ' profile settings'}>{status.config.profile}</a>}
       </header>
       <label className="engine-style-control">
         Analysis engine
@@ -96,7 +96,7 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
       {verificationMessage && <p className="engine-summary" role="status">{verificationMessage}</p>}
       {prediction && <p className="engine-summary">Maia {status?.config.rating} predicts <strong>{prediction}</strong></p>}
       {(status?.kind === 'missing' || status?.kind === 'error') &&
-        <a className="engine-profile" href="#settings">Configure {engineName}</a>}
+        <a className="engine-profile" href="#settings/engines">Configure {engineName}</a>}
       {lines.length > 0 && <>
         <p className="engine-summary">{scoreSource === 'Maia' ? 'Maia prediction' : scoreSource + ' scores · Depth ' + lines[0].depth + ' · ' + (perspective === 'w' ? 'White' : 'Black') + ' perspective'}{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached && scoreSource === engineName ? ' · Cached' : ''}</p>
         <ol className="engine-lines" aria-label="Candidate moves">

@@ -5,11 +5,11 @@ import type { engine } from '../../wailsjs/go/models'
 import { errorMessage } from './study'
 
 const fields = [
-  { key: 'threads', label: 'Threads', min: 1, max: 12 },
-  { key: 'hash', label: 'Hash (MiB)', min: 16, max: 2048 },
-  { key: 'depth', label: 'Depth', min: 1, max: 40 },
-  { key: 'multiPV', label: 'MultiPV', min: 1, max: 5 },
-  { key: 'timeMS', label: 'Time limit (ms)', min: 250, max: 120000 },
+  { key: 'threads', label: 'Threads', choices: Array.from({ length: 12 }, (_, i) => i + 1) },
+  { key: 'hash', label: 'Hash (MiB)', choices: [16, 32, 64, 128, 256, 512, 1024, 2048] },
+  { key: 'depth', label: 'Depth (1–40)', choices: Array.from({ length: 40 }, (_, i) => i + 1) },
+  { key: 'multiPV', label: 'MultiPV', choices: [1, 2, 3, 4, 5] },
+  { key: 'timeMS', label: 'Time limit', choices: [250, 500, 1000, 1500, 2500, 5000, 10000, 15000, 20000, 30000, 60000, 120000] },
 ] as const
 
 type Name = 'Stockfish' | 'Patricia' | 'Lc0' | 'Maia'
@@ -99,10 +99,12 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
             {status.profiles.map((profile) => <option key={profile.profile}>{profile.profile}</option>)}
           </select>
         </label>
-        {fields.filter(({ key }) => (!usesWeights || key !== 'hash') && (!isMaia || (key !== 'depth' && key !== 'multiPV'))).map(({ key, label, min, max }) => (
+        {fields.filter(({ key }) => (!usesWeights || key !== 'hash') && (!isMaia || (key !== 'depth' && key !== 'multiPV'))).map(({ key, label, choices }) => (
           <label key={key}>{label}
-            <input type="number" required value={Number.isNaN(draft[key]) ? '' : draft[key]} min={min} max={max}
-              onChange={(event) => setDraft({ ...draft, [key]: event.target.valueAsNumber })} />
+            <select value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: Number(event.target.value) })}>
+              {[...new Set<number>([...choices, draft[key]])].sort((a, b) => a - b).map((value) =>
+                <option key={value} value={value}>{key === 'timeMS' ? value / 1000 + ' s' : value}</option>)}
+            </select>
           </label>
         ))}
       </div>

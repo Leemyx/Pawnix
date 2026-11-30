@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Color, Piece, Square } from 'chess.js'
 import { colorName, pieceNames } from './study'
+import { usePreferences } from '../preferencesContext'
 
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
@@ -20,6 +21,7 @@ type Props = {
   legalTargets?: ReadonlySet<Square>
   movable?: ReadonlySet<Square>
   lastMove?: BoardMove
+  queuedMove?: BoardMove
   animation?: BoardMove
   checkedKing?: Square
   coordinates?: boolean
@@ -30,9 +32,11 @@ type Props = {
 }
 
 export function Chessboard({
-  pieces, orientation, selected, legalTargets, movable, lastMove, animation,
-  checkedKing, coordinates = true, arrows = [], provisionalArrows = false, onSelect, onMove,
+  pieces, orientation, selected, legalTargets, movable, lastMove, queuedMove, animation,
+  checkedKing, coordinates, arrows = [], provisionalArrows = false, onSelect, onMove,
 }: Props) {
+  const { preferences } = usePreferences()
+  const showCoordinates = coordinates ?? preferences.coordinates
   const board = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
@@ -41,7 +45,7 @@ export function Chessboard({
   const order = orientation === 'w' ? squares : [...squares].reverse()
 
   useLayoutEffect(() => {
-    if (!animation || !board.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!preferences.animations || !animation || !board.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const indexOf = (square: Square) => orientation === 'w' ? squares.indexOf(square) : 63 - squares.indexOf(square)
     const to = indexOf(animation.to)
     const from = indexOf(animation.from)
@@ -55,7 +59,7 @@ export function Chessboard({
       { duration: 155, easing: 'cubic-bezier(.2,.7,.3,1)' },
     )
     return () => motion.cancel()
-  }, [animation, orientation])
+  }, [animation, orientation, preferences.animations])
 
   function navigateSquare(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const row = Math.floor(index / 8)
@@ -118,6 +122,7 @@ export function Chessboard({
           'board-square', (Math.floor(index / 8) + index % 8) % 2 === 0 ? 'light-square' : 'dark-square',
           selected === square && 'selected-square', target && (piece ? 'legal-capture' : 'legal-square'),
           (lastMove?.from === square || lastMove?.to === square) && 'last-square', checkedKing === square && 'checked-square',
+          (queuedMove?.from === square || queuedMove?.to === square) && 'queued-square',
           canDrag && 'movable-square', ghost?.from === square && 'drag-origin',
         ].filter(Boolean).join(' ')
         const label = square + (piece ? ', ' + colorName(piece.color) + ' ' + pieceNames[piece.type] : ', empty') +
@@ -133,8 +138,8 @@ export function Chessboard({
             }}
           >
             {piece && <PieceImage piece={piece} />}
-            {coordinates && index % 8 === 0 && <span className="rank-label" aria-hidden="true">{square[1]}</span>}
-            {coordinates && index >= 56 && <span className="file-label" aria-hidden="true">{square[0]}</span>}
+            {showCoordinates && index % 8 === 0 && <span className="rank-label" aria-hidden="true">{square[1]}</span>}
+            {showCoordinates && index >= 56 && <span className="file-label" aria-hidden="true">{square[0]}</span>}
           </button>
         )
       })}

@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Chess, type Color, type Move, type Square } from 'chess.js'
 import { Chessboard, type BoardMove } from './Chessboard'
+import { premovePromotions, premoveTargets, type Premove } from './premove'
+import { pieceNames } from './study'
 
-export function MoveBoard({ fen, orientation, enabled, lastMove, hint, onMove }: {
+export function MoveBoard({ fen, orientation, enabled, lastMove, hint, premoveColor, queuedMove, onPremove, onMove }: {
   fen: string
   orientation: Color
   enabled: boolean
   lastMove?: BoardMove
   hint?: BoardMove
+  premoveColor?: Color
+  queuedMove?: Premove
+  onPremove?: (move: Premove) => void
   onMove: (move: Move) => void
 }) {
   const chess = useMemo(() => new Chess(fen), [fen])
@@ -15,9 +20,25 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, hint, onMove }:
   const [selected, setSelected] = useState<Square>()
   const [promotion, setPromotion] = useState<BoardMove>()
   const moves = enabled ? chess.moves({ verbose: true }) : []
-  const targets = new Set(moves.filter((move) => move.from === selected).map((move) => move.to))
+  const premove = !enabled && Boolean(premoveColor && onPremove)
+  const selectedPiece = selected ? pieces.get(selected) : undefined
+  const targets = new Set(premove && selected && selectedPiece?.color === premoveColor && selectedPiece
+    ? premoveTargets(selected, selectedPiece) : moves.filter((move) => move.from === selected).map((move) => move.to))
+  const movable = new Set(premove ? [...pieces].filter(([, piece]) => piece.color === premoveColor).map(([square]) => square)
+    : moves.map((move) => move.from))
 
   function choose(from: Square, to: Square) {
+    if (premove) {
+      const piece = pieces.get(from)
+      if (!piece || piece.color !== premoveColor || !premoveTargets(from, piece).includes(to)) return
+      if (piece.type === 'p' && to[1] === (piece.color === 'w' ? '8' : '1')) setPromotion({ from, to })
+      else {
+        setSelected(undefined)
+        setPromotion(undefined)
+        onPremove?.({ from, to })
+      }
+      return
+    }
     const options = moves.filter((move) => move.from === from && move.to === to)
     if (!options.length) return
     if (options[0].promotion) setPromotion({ from, to })
@@ -28,13 +49,13 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, hint, onMove }:
   }
 
   return <>
-    <Chessboard pieces={pieces} orientation={orientation} selected={enabled ? selected : undefined}
-      legalTargets={targets} movable={new Set(moves.map((move) => move.from))} lastMove={lastMove}
+    <Chessboard pieces={pieces} orientation={orientation} selected={enabled || premove ? selected : undefined}
+      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} queuedMove={queuedMove}
       arrows={hint ? [{ ...hint, rank: 1 }] : []}
       onMove={choose} onSelect={(square) => {
-        if (!enabled) return
+        if (!enabled && !premove) return
         if (selected && targets.has(square)) choose(selected, square)
-        else { setPromotion(undefined); setSelected(square) }
+        else { setPromotion(undefined); setSelected(movable.has(square) ? square : undefined) }
       }} />
     {enabled && promotion && <div className="engine-actions" aria-label="Choose promotion">
       {moves.filter((move) => move.from === promotion.from && move.to === promotion.to).map((move) =>
@@ -43,6 +64,13 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, hint, onMove }:
           setSelected(undefined)
           onMove(move)
         }}>{move.san}</button>)}
+    </div>}
+    {premove && promotion && <div className="engine-actions" aria-label="Choose premove promotion">
+      {premovePromotions.map((piece) => <button key={piece} type="button" className="chess-button" onClick={() => {
+        onPremove?.({ ...promotion, promotion: piece })
+        setPromotion(undefined)
+        setSelected(undefined)
+      }}>{pieceNames[piece]}</button>)}
     </div>}
   </>
 }

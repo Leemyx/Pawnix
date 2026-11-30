@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Settings follow-up
+
+Settings now groups appearance and offline play, brilliance thresholds, engine limits, and storage. The app has three workspace themes and four board palettes, with saved coordinates and animation preferences. The optional offline premove stores one move and rechecks legality after Stockfish replies. Engine selectors use bounded values, while style budgets and weights use sliders.
+
+Go tests with Stockfish 19, Go vet, 28 frontend tests, and the Windows x64 build passed. Browser smoke tests with controlled engine responses verified setting navigation, theme changes, the depth limit, algorithm form submission, and an offline premove. The next roadmap phase remains audit, performance, and distribution.
+
 ## 2026-11-30 — Phase 9
 
 Overview now shows completed and reviewed game counts, recent games, daily progress and the next practice action. Statistics shows filtered results by color, Stockfish precision and blunder rates by phase, interactive imported Elo history, public rating snapshots, opening results, profile weaknesses and training activity. SQLite schema v6 saves side-and-phase summaries from full reviews.
