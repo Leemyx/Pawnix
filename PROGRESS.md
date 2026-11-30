@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Shared board arrow redesign
+
+The board has separate layers for squares and highlights, the SVG arrows, and the pieces. Arrows use square-relative dimensions, an amber primary path and muted alternatives. Knight moves have rounded L-shaped routes. Coach previews, game reviews, exercise reveals and opening hints use the shared board renderer.
+
+Reviewed browser screenshots at 390, 680 and 1440 pixels with both orientations, both piece colors, short moves, a long diagonal capture and simultaneous arrows. Verified pointer selection and dragging through the overlay. The Go suite with Stockfish 19, Go vet, all 35 frontend tests, and the Windows x64 build passed.
+
 ## 2026-12-01 — Visual Teaching refinement
 
 Analysis Lab now keeps all returned MultiPV alternatives visible with Visual teaching enabled, even if style ranking produces a shorter shortlist. The green arrow and Best label identify the raw Stockfish leader. The instruction still focuses on one move, and teaching and regular engine arrows are thin, translucent and drawn beneath the pieces.

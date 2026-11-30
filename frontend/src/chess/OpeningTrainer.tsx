@@ -30,30 +30,36 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
   const [practice, setPractice] = useState(false)
   const [ply, setPly] = useState(0)
   const [feedback, setFeedback] = useState('')
+  const [revealed, setRevealed] = useState(false)
   const next = moves[ply]
   const done = ply === moves.length
 
   function switchMode() {
     setPly(practice ? 0 : openingPracticePly(moves, 0, side))
     setFeedback('')
+    setRevealed(false)
     setPractice(!practice)
   }
 
   return <div className="training-board-wrap">
     <MoveBoard key={ply} fen={positions[ply]} orientation={side} enabled={practice && !done}
-      lastMove={moves[ply - 1]} onMove={(played) => {
+      lastMove={moves[ply - 1]} hint={practice && revealed ? next : undefined} onMove={(played) => {
         if (played.lan !== next?.lan) {
           setFeedback(played.san + ' is outside this variation.')
           return
         }
         setFeedback('')
+        setRevealed(false)
         setPly(openingPracticePly(moves, ply + 1, side))
       }} />
     <div className="engine-actions">
       <button className="chess-button primary" onClick={switchMode}>{practice ? 'Study variation' : 'Practice variation'}</button>
       {practice ? <>
-        <button className="chess-button" disabled={done} onClick={() => setFeedback('The repertoire move is ' + next.san + '.')}>Show move</button>
-        <button className="chess-button" onClick={() => { setPly(openingPracticePly(moves, 0, side)); setFeedback('') }}>Restart</button>
+        <button className="chess-button" disabled={done} onClick={() => {
+          setRevealed(true)
+          setFeedback('The repertoire move is ' + next.san + '.')
+        }}>Show move</button>
+        <button className="chess-button" onClick={() => { setPly(openingPracticePly(moves, 0, side)); setFeedback(''); setRevealed(false) }}>Restart</button>
       </> : <>
         <button className="chess-button" disabled={ply === 0} onClick={() => setPly(ply - 1)}>Previous</button>
         <button className="chess-button" disabled={done} onClick={() => setPly(ply + 1)}>Next</button>

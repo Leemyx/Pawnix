@@ -43,19 +43,26 @@ test('castling and underpromotion describe the extra action', () => {
   assert.match(describeTeachingMove(new Chess('8/8/8/8/8/5kq1/8/7K b - - 0 1').move('Qg2#')).explanation, /checkmate/)
 })
 
-test('teaching arrow rotates with the board and its knight bend ends in the destination', () => {
-  const knight = { from: 'g1', to: 'f3', knight: true }
+test('the shared arrow rotates with the board and rounds its knight bend', () => {
+  const knight = { from: 'g1', to: 'f3' }
   const white = arrowGeometry(SQUARES, knight)
   const black = arrowGeometry([...SQUARES].reverse(), knight)
-  assert.deepEqual(white.corner, [6.5, 5.5])
-  assert.deepEqual(black.corner, [1.5, 2.5])
-  assert.deepEqual(white.head[0], [5.38, 5.5])
-  assert.deepEqual(black.head[0], [2.62, 2.5])
-  const sideways = arrowGeometry(SQUARES, { from: 'b1', to: 'd2', knight: true })
-  assert.deepEqual(sideways.corner, [3.5, 7.5])
-  assert.deepEqual(sideways.head[0], [3.5, 6.38])
-  const straight = arrowGeometry(SQUARES, { from: 'e1', to: 'g1' })
-  assert.equal(straight.corner, undefined)
-  assert.deepEqual(straight.head[0], [6.62, 7.5])
+  assert.match(white.shaft, /Q 6.5 5.5 /)
+  assert.match(black.shaft, /Q 1.5 2.5 /)
+  assert.deepEqual(white.head[0], [5.6, 5.5])
+  assert.deepEqual(black.head[0], [2.4, 2.5])
+  const sideways = arrowGeometry(SQUARES, { from: 'b1', to: 'd2' })
+  assert.match(sideways.shaft, /Q 3.5 7.5 /)
+  assert.deepEqual(sideways.head[0], [3.5, 6.6])
   assert.equal(arrowGeometry(SQUARES, { from: 'e1', to: 'e1' }), undefined)
+})
+
+test('short and long straight arrows share a proportioned triangular head', () => {
+  for (const move of [{ from: 'e1', to: 'f1' }, { from: 'b7', to: 'g2' }]) {
+    const { shaft, head: [tip, left, right] } = arrowGeometry(SQUARES, move)
+    assert.match(shaft, /^M [0-9.]+ [0-9.]+ L [0-9.]+ [0-9.]+$/)
+    const base = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2]
+    assert.ok(Math.abs(Math.hypot(tip[0] - base[0], tip[1] - base[1]) - .40) < 1e-9)
+    assert.ok(Math.abs(Math.hypot(left[0] - right[0], left[1] - right[1]) - .46) < 1e-9)
+  }
 })

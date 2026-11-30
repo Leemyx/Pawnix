@@ -184,6 +184,9 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const awaitingSave = match && !ongoing && ply > 0 && !currentGame && !saveError
   const playable = active && ongoing && !botTurn && shown === ply && match?.startedAt !== null
   const canQueue = preferences.premove && active && botTurn && shown === ply && match?.startedAt !== null
+  const reviewedHint = !ongoing && currentGame && review.result?.gameId === currentGame
+    ? review.result.review.moves[shown]?.Best?.UCI : undefined
+  const boardHint = playable ? hint : reviewedHint
 
   return <div className="settings-stack play-layout">
     <section className="panel engine-panel match-settings">
@@ -224,7 +227,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
         enabled={Boolean(playable)} lastMove={match.study.moves[shown - 1]}
         premoveColor={canQueue ? match.color : undefined} queuedMove={canQueue ? queued : undefined}
         onPremove={(next) => { setPremoveMessage(''); setQueued(next) }}
-        hint={hint && playable ? { from: hint.slice(0, 2) as Move['from'], to: hint.slice(2, 4) as Move['to'] } : undefined}
+        hint={boardHint ? { from: boardHint.slice(0, 2) as Move['from'], to: boardHint.slice(2, 4) as Move['to'] } : undefined}
         onMove={(answer) => { task.cancel(); setHintRequested(false); setPremoveMessage(''); move(answer) }} />
       <div className="engine-actions">
         {ongoing && <>

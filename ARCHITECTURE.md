@@ -94,7 +94,8 @@
 ### Increment 6.1 — Visual Teaching
 
 - Analysis Lab selects a completed Stockfish line or a verified comparison candidate for the current position, then resolves its UCI move against the board's legal moves. The instruction formats chess.js move facts. It does not call the coach or a model.
-- Chessboard accepts an optional teaching cue alongside its existing arrow props. The shared arrow layer draws translucent arrows beneath the pieces, projects the endpoints using board order, and adds an L bend to the focused knight move. Analysis Lab retains the remaining MultiPV alternatives when a style produces a shortlist. It assigns the green arrow from the raw Stockfish leader before applying style order. The WebView retains the teaching toggle. The instruction explains one move at a time, and Show arrows controls the visibility of every arrow.
+- Chessboard separates hit targets and highlights, the pointer-transparent SVG overlay, and the piece grid into explicit layers. The shared arrow renderer projects from board order in square units, rounds knight bends, and groups coincident paths such as promotion alternatives. The primary recommendation is amber and alternatives share muted blue. Analysis Lab retains the remaining MultiPV lines when a style produces a shortlist and colors the raw Stockfish leader independently of style order. The WebView retains the teaching toggle. The instruction explains one move at a time, and Show arrows controls arrow visibility in Analysis Lab.
+- Analysis Lab and its coach preview, Game Review, Training, and Opening Trainer all use the shared board renderer. Game Review can show the best move from saved review results at the current position. Opening practice draws the hint only after the learner chooses Show move.
 
 ## Boundaries for later phases
 

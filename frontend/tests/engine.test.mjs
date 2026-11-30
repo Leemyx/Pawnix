@@ -13,7 +13,7 @@ test('engine candidates have immediate provisional arrows while verification is 
   assert.deepEqual(presentArrows([], true, false).arrows, [])
 })
 
-test('style shortlists preserve all Stockfish lines and the objective best keeps the green color', () => {
+test('style shortlists preserve all Stockfish lines and reserve the primary color for the objective best', () => {
   const raw = ['e2e4', 'd2d4', 'g1f3'].map((move, i) =>
     ({ rank: i + 1, depth: 14, score: { kind: 'cp', value: 24 - i * 8 }, moves: [move] }))
   const display = keepEngineAlternatives(raw, [{ ...raw[2], rank: 1 }, { ...raw[0], rank: 2 }])

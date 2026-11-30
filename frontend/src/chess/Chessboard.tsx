@@ -52,7 +52,7 @@ export function Chessboard({
     const indexOf = (square: Square) => orientation === 'w' ? squares.indexOf(square) : 63 - squares.indexOf(square)
     const to = indexOf(animation.to)
     const from = indexOf(animation.from)
-    const piece = board.current.querySelector('[data-square="' + animation.to + '"] .chess-piece')
+    const piece = board.current.querySelector('[data-piece-square="' + animation.to + '"] .chess-piece')
     if (!piece) return
     const size = board.current.clientWidth / 8
     const x = (from % 8 - to % 8) * size
@@ -117,6 +117,7 @@ export function Chessboard({
     <div className="chessboard" ref={board} role="group" aria-label={colorName(orientation) + ' facing chessboard'}
       onPointerMove={movePointer} onPointerUp={(event) => finishPointer(event, false)}
       onPointerCancel={(event) => finishPointer(event, true)} onLostPointerCapture={(event) => finishPointer(event, true)}>
+      <div className="board-squares">
       {order.map((square, index) => {
         const piece = pieces.get(square)
         const canDrag = Boolean(onMove && movable?.has(square))
@@ -128,7 +129,7 @@ export function Chessboard({
           selected === square && 'selected-square', target && (piece ? 'legal-capture' : 'legal-square'),
           (lastMove?.from === square || lastMove?.to === square) && 'last-square', checkedKing === square && 'checked-square',
           (queuedMove?.from === square || queuedMove?.to === square) && 'queued-square',
-          canDrag && 'movable-square', ghost?.from === square && 'drag-origin',
+          canDrag && 'movable-square',
           teachingStart && 'teaching-start', teachingEnd && 'teaching-end',
         ].filter(Boolean).join(' ')
         const label = square + (piece ? ', ' + colorName(piece.color) + ' ' + pieceNames[piece.type] : ', empty') +
@@ -144,13 +145,23 @@ export function Chessboard({
               if (event.detail === 0 || !suppressClick.current) onSelect?.(square)
             }}
           >
-            {piece && <PieceImage piece={piece} />}
             {showCoordinates && index % 8 === 0 && <span className="rank-label" aria-hidden="true">{square[1]}</span>}
             {showCoordinates && index >= 56 && <span className="file-label" aria-hidden="true">{square[0]}</span>}
           </button>
         )
       })}
+      </div>
       <BoardArrows order={order} arrows={arrows} provisional={provisionalArrows} teaching={showTeachingArrow ? teaching : undefined} />
+      <div className="board-pieces" aria-hidden="true">
+        {order.map((square, index) => {
+          const piece = pieces.get(square)
+          if (!piece) return null
+          return <span key={square} data-piece-square={square} className={ghost?.from === square ? 'board-piece drag-origin' : 'board-piece'}
+            style={{ gridColumn: index % 8 + 1, gridRow: Math.floor(index / 8) + 1 }}>
+            <PieceImage piece={piece} />
+          </span>
+        })}
+      </div>
       {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
         <PieceImage piece={ghostPiece} />
       </span>}

@@ -9,6 +9,7 @@ import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import { usePreferences } from '../preferencesContext'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
+import type { BoardArrow } from './BoardArrows'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
 import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
@@ -163,15 +164,21 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const comparisonKey = [gameId, ply, fen, engineName].join('|')
   const comparisonMove = comparisonArrow?.key === comparisonKey && active
     ? legal.find((move) => move.lan === comparisonArrow.uci) : undefined
-  const boardArrows = comparisonMove && showArrows ? [{ ...comparisonMove, rank: 1 }] : arrows
+  const reviewedMove = savedReview && !loading ? legal.find((move) => move.lan === savedReview.moves[ply]?.Best?.UCI) : undefined
+  const reviewArrows: BoardArrow[] = reviewedMove && showArrows ? [{ ...reviewedMove, rank: 1 }] : []
+  const boardArrows = comparisonMove && showArrows ? [{ ...comparisonMove, rank: 1 }] : arrows.length ? arrows : reviewArrows
   const recommendedLine = lines.find((line) => line.rank === selectedRank) ?? lines.find((line) => line.rank === bestRank)
+  const liveTeachingMove = completed && rawLines?.length ? legal.find((move) => move.lan === recommendedLine?.uci) : undefined
   const teachingMove = preferences.visualTeaching && active && !loading && !status.result
-    ? comparisonMove ?? (completed && rawLines?.length
-      ? legal.find((move) => move.lan === recommendedLine?.uci)
-      : undefined)
+    ? comparisonMove ?? liveTeachingMove ?? reviewedMove
     : undefined
-  const teachingColorRank = coloredLines.find((line) => line.uci === teachingMove?.lan)?.colorRank
-  const showBestArrow = bestRank !== undefined && arrows.some((line) => line.rank === bestRank)
+  const liveColorRank = completed && rawLines?.length
+    ? coloredLines.find((line) => line.uci === teachingMove?.lan)?.colorRank : undefined
+  const comparisonIsAlternative = comparisonMove && (bestRank !== undefined || (reviewedMove && comparisonMove.lan !== reviewedMove.lan))
+  const teachingColorRank = liveColorRank ?? (comparisonIsAlternative ? 2 : undefined)
+  const teachingArrows = completed && rawLines?.length ? arrows : reviewArrows
+  const isTeachingBest = Boolean(teachingMove && (teachingMove.lan === bestUci || (!liveTeachingMove && teachingMove === reviewedMove)))
+  const showBestArrow = teachingArrows.some((line) => (line.colorRank ?? line.rank) === 1)
   const waitingForTeachingMove = loading || analysis.busy || Boolean(
     completed && engineName !== 'Stockfish' && nativeLines?.length && !checked,
   )
@@ -301,15 +308,15 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             </label>
           </div>
           {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove}
-            showBestArrow={showBestArrow} best={teachingMove?.lan === bestUci} />}
+            showBestArrow={showBestArrow} best={isTeachingBest} />}
           <div className={preferences.visualTeaching ? 'board-with-evaluation teaching-board' : 'board-with-evaluation'}>
             <EvaluationBar score={reviewScore ?? rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-              arrows={preferences.visualTeaching ? (completed && rawLines?.length ? arrows : []) : boardArrows}
-              provisionalArrows={!preferences.visualTeaching && !comparisonMove && provisional}
-              teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, knight: teachingMove.piece === 'n', colorRank: teachingColorRank }}
+              arrows={preferences.visualTeaching ? teachingArrows : boardArrows}
+              provisionalArrows={!preferences.visualTeaching && !comparisonMove && arrows.length > 0 && provisional}
+              teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, colorRank: teachingColorRank }}
               showTeachingArrow={showArrows} onSelect={selectSquare} onMove={attemptMove} />
           </div>
           <div className="board-controls">

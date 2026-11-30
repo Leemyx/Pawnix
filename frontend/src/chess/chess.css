@@ -34,9 +34,6 @@
 .match-title { margin-left: auto; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .chessboard {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  grid-template-rows: repeat(8, minmax(0, 1fr));
   aspect-ratio: 1;
   isolation: isolate;
   border-radius: 7px;
@@ -44,6 +41,15 @@
   user-select: none;
   touch-action: manipulation;
 }
+.board-squares, .board-pieces {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+}
+.board-squares { z-index: 0; }
+.board-pieces { z-index: 2; pointer-events: none; }
+.board-piece { display: grid; place-items: center; min-width: 0; min-height: 0; }
 .board-square {
   position: relative;
   display: grid;
@@ -136,15 +142,11 @@ button.evaluation-bar { cursor: pointer; }
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
-.board-arrows { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.board-arrows g { fill: var(--rank-color, #efcc85); opacity: .54; }
-.board-arrows :is(line,polyline) {
-  stroke: var(--rank-color, #efcc85); stroke-width: .055; stroke-linecap: round; stroke-linejoin: round; fill: none;
-}
-.board-arrows .rank-1 { opacity: .72; }
-.board-arrows .rank-1 :is(line,polyline) { stroke-width: .075; }
-.board-arrows .rank-1 polygon { stroke: #246049; stroke-width: .035; paint-order: stroke fill; }
-.board-arrows.provisional line { stroke-dasharray: .24 .25; }
+.board-arrows { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.board-arrow { color: var(--primary-arrow, #e89428); fill: currentColor; opacity: .86; }
+.board-arrow.alternative { color: var(--alternative-arrow, #89a6bd); }
+.board-arrow-shaft { stroke: currentColor; stroke-width: .18; stroke-linecap: round; fill: none; }
+.board-arrows.provisional .board-arrow-shaft { stroke-dasharray: .24 .18; }
 .board-square.teaching-start { background-image: linear-gradient(#f9d446bb, #f9d446bb); }
 .board-square.teaching-end { background-image: linear-gradient(#61e69473, #61e69473); }
 .board-square:is(.teaching-start,.teaching-end) { color: #2a2034; }
@@ -164,10 +166,10 @@ button.evaluation-bar { cursor: pointer; }
 .teaching-notation { font-size: 11px; }
 .teaching-notation code { margin-left: 4px; font-weight: 700; }
 .teaching-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.best-move-key, .best-move-label { color: var(--best-label-color, #99ebc4); font-size: 11px; font-weight: 700; }
+.best-move-key, .best-move-label { color: var(--best-label-color, #f0b871); font-size: 11px; font-weight: 700; }
 .best-move-key::before { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--rank-color); content: ''; }
 .best-move-label { margin-left: 7px; }
-[data-workspace='light'] { --best-label-color: #23634c; }
+[data-workspace='light'] { --best-label-color: #865316; }
 [data-workspace='light'] .teaching-instruction { --teaching-text: #2f2340; }
 .teaching-board { max-width: min(100%, max(310px, calc(100dvh - 380px))); margin-inline: auto; }
 .board-controls, .chess-toolbar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
@@ -341,13 +343,11 @@ button.evaluation-bar { cursor: pointer; }
   cursor: pointer;
 }
 .engine-line:hover, .engine-line[aria-pressed="true"] { border-color: #655286; background: #232037; }
-.engine-line[data-best="true"] { box-shadow: inset 2px 0 var(--best-label-color, #75dfba); }
-.engine-rank { color: var(--rank-color); font-weight: 700; }
-.rank-1 { --rank-color: #75dfba; }
-.rank-2 { --rank-color: #bca6ff; }
-.rank-3 { --rank-color: #87c8ff; }
-.rank-4 { --rank-color: #e7c981; }
-.rank-5 { --rank-color: #f6a3c7; }
+.engine-line[data-best="true"] { box-shadow: inset 2px 0 var(--best-label-color, #e89428); }
+.engine-rank { color: var(--alternative-label-color, #adbfce); font-weight: 700; }
+.rank-1 { --rank-color: var(--primary-arrow, #e89428); }
+.engine-rank.rank-1 { color: var(--best-label-color, #f0b871); }
+[data-workspace='light'] { --alternative-label-color: #4d6272; }
 .engine-score { color: #eee5ff; font-variant-numeric: tabular-nums; }
 .engine-variation { grid-column: 2 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .engine-settings-status { display: grid; gap: 4px; margin-top: 14px; color: var(--muted); font-size: 12px; }

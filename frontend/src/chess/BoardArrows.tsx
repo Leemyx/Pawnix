@@ -1,20 +1,20 @@
 import type { Square } from 'chess.js'
-import { arrowGeometry, type BoardCue, type BoardMove } from './arrowGeometry'
+import { arrowGeometry, type BoardMove } from './arrowGeometry'
 
 export type BoardArrow = BoardMove & { rank: number; colorRank?: number }
-export type TeachingArrow = BoardCue & { colorRank?: number }
+export type TeachingArrow = BoardMove & { colorRank?: number }
 
-function Arrow({ order, move, className }: { order: readonly Square[]; move: BoardCue; className: string }) {
+function Arrow({ order, move, alternative }: { order: readonly Square[]; move: BoardMove; alternative: boolean }) {
   const geometry = arrowGeometry(order, move)
   if (!geometry) return null
-  const { start, corner, base, head } = geometry
-  return <g className={className}>
-    {corner
-      ? <polyline points={[start, corner, base].map((point) => point.join(',')).join(' ')} />
-      : <line x1={start[0]} y1={start[1]} x2={base[0]} y2={base[1]} />}
-    <polygon points={head.map((point) => point.join(',')).join(' ')} />
+  return <g className={alternative ? 'board-arrow alternative' : 'board-arrow'} data-from={move.from} data-to={move.to}>
+    <path className="board-arrow-shaft" d={geometry.shaft} />
+    <polygon points={geometry.head.map((point) => point.join(',')).join(' ')} />
   </g>
 }
+
+const colorRank = (move: BoardArrow) => move.colorRank ?? move.rank
+const pathKey = (move: BoardMove) => move.from + move.to
 
 export function BoardArrows({ order, arrows, provisional, teaching }: {
   order: readonly Square[]
@@ -23,15 +23,16 @@ export function BoardArrows({ order, arrows, provisional, teaching }: {
   teaching?: TeachingArrow
 }) {
   if (!arrows.length && !teaching) return null
-  const samePath = (move: BoardMove) => teaching !== undefined && move.from === teaching.from && move.to === teaching.to
-  const teachingColor = arrows.find((move) => samePath(move) && (move.colorRank ?? move.rank) === 1)
-    ? 1 : teaching?.colorRank
+  // Some promotions share the same path. Paint that path once, using the
+  // highest-ranked move's color so the shapes cannot darken each other.
+  const paths = new Map<string, BoardArrow>()
+  for (const move of [...arrows].sort((a, b) => colorRank(b) - colorRank(a))) paths.set(pathKey(move), move)
+  const focusedPath = teaching && paths.get(pathKey(teaching))
+  if (teaching) paths.delete(pathKey(teaching))
+  const teachingRank = focusedPath ? colorRank(focusedPath) : teaching?.colorRank ?? 1
   return <svg className={provisional ? 'board-arrows provisional' : 'board-arrows'} viewBox="0 0 8 8" aria-hidden="true">
-    {[...arrows].sort((a, b) => (b.colorRank ?? b.rank) - (a.colorRank ?? a.rank))
-      .filter((move) => !samePath(move))
-      .map((move) => <Arrow key={move.rank} order={order} move={move} className={'engine-rank rank-' + (move.colorRank ?? move.rank)} />)}
-    {teaching && <Arrow order={order} move={teaching} className={
-      'teaching-arrow' + (teachingColor === undefined ? '' : ' rank-' + teachingColor)
-    } />}
+    {[...paths.values()].map((move) =>
+      <Arrow key={pathKey(move)} order={order} move={move} alternative={colorRank(move) > 1} />)}
+    {teaching && <Arrow order={order} move={teaching} alternative={teachingRank > 1} />}
   </svg>
 }
