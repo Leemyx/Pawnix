@@ -1,0 +1,48 @@
+import { Chess, type Color } from 'chess.js'
+
+export type EngineScore = { kind: string; value: number }
+type EngineLine = { rank: number; depth: number; score: EngineScore; moves: string[] }
+
+export function formatScore({ kind, value }: EngineScore, perspective: Color) {
+  const score = perspective === 'w' ? value : -value
+  if (kind === 'mate') return (score > 0 ? '+' : '−') + 'M' + Math.abs(score)
+  return (score > 0 ? '+' : score < 0 ? '−' : '') + (Math.abs(score) / 100).toFixed(2)
+}
+
+export function whiteShare({ kind, value }: EngineScore) {
+  if (kind === 'mate') return value > 0 ? 100 : 0
+  return 50 + 50 * Math.tanh(value / 400)
+}
+
+export function explainScore(score: EngineScore, perspective: Color) {
+  const side = perspective === 'w' ? 'White' : 'Black'
+  const opponent = perspective === 'w' ? 'Black' : 'White'
+  const ahead = (score.value > 0) === (perspective === 'w')
+  if (score.kind === 'mate') {
+    return (ahead ? side : opponent) + ' has mate in ' + Math.abs(score.value)
+  }
+  if (score.value === 0) return 'Equal evaluation'
+  return (ahead ? side : opponent) + ' leads by ' + (Math.abs(score.value) / 100).toFixed(2) + ' pawns'
+}
+
+export function describeVariation(fen: string, line: EngineLine) {
+  const chess = new Chess(fen)
+  let first
+  const notation: string[] = []
+  try {
+    for (const uci of line.moves) {
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) return
+      const number = chess.moveNumber()
+      const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
+      if (move.color === 'w') notation.push(number + '.')
+      else if (!first) notation.push(number + '...')
+      notation.push(move.san)
+      first ??= move
+    }
+  } catch {
+    return
+  }
+  if (!first) return
+  return { rank: line.rank, depth: line.depth, score: line.score, san: first.san,
+    variation: notation.join(' '), from: first.from, to: first.to }
+}

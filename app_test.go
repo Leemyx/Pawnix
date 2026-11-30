@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"chessnexus/internal/engine"
+	"chessnexus/internal/storage"
 )
 
 func TestWritePGNReplacesFile(t *testing.T) {
@@ -24,6 +28,42 @@ func TestWritePGNReplacesFile(t *testing.T) {
 	files, err := os.ReadDir(dir)
 	if err != nil || len(files) != 1 {
 		t.Fatalf("temporary file was retained: %v, %v", files, err)
+	}
+}
+
+func TestEngineSettingsPersistAcrossRestarts(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "settings.db")
+	store, err := storage.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config := loadEngineConfig(store); config != engine.DefaultConfig() {
+		t.Fatalf("default config = %+v", config)
+	}
+	preset := engine.Profiles()[2]
+	preset.Path = filepath.Join(t.TempDir(), "stockfish.exe")
+	manager := engine.New(preset)
+	defer manager.Close()
+	app := App{ctx: ctx, store: store, engine: manager}
+	if _, err := app.SaveEngineConfig(preset); err != nil {
+		t.Fatal(err)
+	}
+	invalid := preset
+	invalid.MultiPV = 0
+	if _, err := app.SaveEngineConfig(invalid); err == nil {
+		t.Fatal("invalid configuration was saved")
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := storage.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	if config := loadEngineConfig(reopened); config != preset {
+		t.Fatalf("persisted config = %+v, want %+v", config, preset)
 	}
 }
 

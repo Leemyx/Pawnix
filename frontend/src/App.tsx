@@ -5,10 +5,13 @@ import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
 import { AnalysisLab } from './chess/AnalysisLab'
 import { MyGames } from './chess/MyGames'
+import { EngineSettings } from './chess/EngineSettings'
+import { useEngineStatus } from './chess/useEngine'
 
 export function App() {
   const [{ section, gameId }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
+  const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings')
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -69,9 +72,14 @@ export function App() {
               <p>{section.id === 'overview' ? 'Your home for games, analysis, and training.' : section.summary ?? 'View your desktop workspace and local storage details.'}</p>
             </div>
             {section.id === 'overview' && <Overview storage={storage} />}
-            {section.id === 'settings' && <StoragePanel storage={storage} details />}
+            {section.id === 'settings' && <div className="settings-stack">
+              <EngineSettings status={engine.status} error={engine.error} onSave={engine.accept} />
+              <StoragePanel storage={storage} details />
+            </div>}
             {section.id === 'games' && <MyGames />}
-            <div hidden={section.id !== 'analysis'}><AnalysisLab gameId={gameId} /></div>
+            <div hidden={section.id !== 'analysis'}>
+              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} engineStatus={engine.status} engineError={engine.error} />
+            </div>
             {section.planned && <PlannedSection section={section} />}
           </div>
         </main>

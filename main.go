@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"chessnexus/internal/engine"
 	"chessnexus/internal/storage"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -34,7 +35,9 @@ func run() error {
 		defer store.Close()
 	}
 
-	app := &App{store: store, storageErr: storageErr}
+	manager := engine.New(loadEngineConfig(store))
+	defer manager.Close()
+	app := &App{store: store, storageErr: storageErr, engine: manager}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,
@@ -45,6 +48,7 @@ func run() error {
 		AssetServer:      &assetserver.Options{Assets: assets},
 		Windows:          &windows.Options{Theme: windows.Dark},
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
+		OnShutdown:       func(context.Context) { manager.Close() },
 		Bind:             []any{app},
 	})
 }

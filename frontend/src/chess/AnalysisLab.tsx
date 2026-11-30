@@ -6,7 +6,11 @@ import {
 } from 'lucide-react'
 import { ExportPGN, GamePGN, SaveGames } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
+import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
+import { EnginePanel, EvaluationBar } from './EnginePanel'
+import { describeVariation } from './enginePresentation'
+import { usePositionAnalysis } from './useEngine'
 import { Dialog, NotationDialog } from './NotationDialog'
 import { importMessage, storePGN } from './library'
 import {
@@ -66,7 +70,12 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
   )
 }
 
-export function AnalysisLab({ gameId }: { gameId?: number }) {
+export function AnalysisLab({ active, gameId, engineStatus, engineError }: {
+  active: boolean
+  gameId?: number
+  engineStatus?: engine.Status
+  engineError: string
+}) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Color>('w')
@@ -76,14 +85,29 @@ export function AnalysisLab({ gameId }: { gameId?: number }) {
   const [dialog, setDialog] = useState<'PGN' | 'FEN' | 'reset'>()
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(Boolean(gameId))
+  const [openedGame, setOpenedGame] = useState<number>()
+  const loading = gameId !== undefined && gameId !== openedGame
   const [busy, setBusy] = useState(false)
   const [coordinates, setCoordinates] = useState(true)
-  const chess = useMemo(() => new Chess(positionAt(study, ply)), [study, ply])
+  const [perspective, setPerspective] = useState<Color>('w')
+  const [showArrows, setShowArrows] = useState(true)
+  const [arrowChoice, setArrowChoice] = useState<{ fen: string; rank: number }>()
+  const fen = positionAt(study, ply)
+  const chess = useMemo(() => new Chess(fen), [fen])
   const status = useMemo(() => positionStatus(study, ply, chess), [study, ply, chess])
   const pieces = useMemo(() => new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : [])), [chess])
-  const movable = useMemo(() => new Set(status.result ? [] : chess.moves({ verbose: true }).map((move) => move.from)), [chess, status.result])
-  const choices = selected && !status.result ? chess.moves({ square: selected, verbose: true }) : []
+  const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
+  const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
+  const analysis = usePositionAnalysis(fen, legal.length, active && !loading, engineStatus)
+  const rawLines = analysis.result?.lines
+  const lines = useMemo(() => {
+    const converted = rawLines?.map((line) => describeVariation(fen, line)) ?? []
+    const valid = converted.filter((line) => line !== undefined)
+    return valid.length === converted.length ? valid : []
+  }, [fen, rawLines])
+  const selectedRank = arrowChoice?.fen === fen ? arrowChoice.rank : undefined
+  const arrows = showArrows ? lines.filter((line) => !selectedRank || selectedRank === line.rank) : []
+  const choices = selected ? legal.filter((move) => move.from === selected) : []
   const targets = new Set(choices.map((move) => move.to))
   const checkedKing = chess.inCheck()
     ? Array.from(pieces.entries()).find(([, piece]) => piece.type === 'k' && piece.color === chess.turn())?.[0]
@@ -101,17 +125,16 @@ export function AnalysisLab({ gameId }: { gameId?: number }) {
 
   useEffect(() => {
     if (!gameId) {
-      setLoading(false)
+      setOpenedGame(undefined)
       return
     }
     let active = true
-    setLoading(true)
     GamePGN(gameId).then((pgn) => {
       if (active) load(importPGN(pgn)[0])
     }).catch((cause: unknown) => {
       if (active) setError(errorMessage(cause))
     }).finally(() => {
-      if (active) setLoading(false)
+      if (active) setOpenedGame(gameId)
     })
     return () => { active = false }
   }, [gameId])
@@ -146,7 +169,7 @@ export function AnalysisLab({ gameId }: { gameId?: number }) {
 
   function attemptMove(from: Square, to: Square) {
     if (loading || status.result || from === to) return
-    const options = chess.moves({ square: from, verbose: true }).filter((move) => move.to === to)
+    const options = legal.filter((move) => move.from === from && move.to === to)
     if (options.length === 0) {
       setError('That move is illegal in this position.')
       return
@@ -198,9 +221,13 @@ export function AnalysisLab({ gameId }: { gameId?: number }) {
             <strong>{loading ? 'Opening game…' : recorded || status.text}</strong>
             {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
           </div>
-          <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
-            movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-            coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
+          <div className="board-with-evaluation">
+            <EvaluationBar score={lines[0]?.score} orientation={orientation} perspective={perspective}
+              toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
+            <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
+              movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
+              arrows={arrows} coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
+          </div>
           <div className="board-controls">
             <button type="button" className="chess-button" onClick={() => {
               setAnimation(undefined)
@@ -220,6 +247,12 @@ export function AnalysisLab({ gameId }: { gameId?: number }) {
         </section>
         <div className="analysis-side">
           <MoveList moves={study.moves} ply={ply} onJump={jump} />
+          <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
+            selected={selectedRank} onSelect={(rank) => {
+              if (!showArrows) setShowArrows(true)
+              setArrowChoice(showArrows && rank === selectedRank ? undefined : { fen, rank })
+            }}
+            arrows={showArrows} onArrows={setShowArrows} ended={Boolean(status.result)} error={engineError} />
           <section className="panel notation-panel" aria-label="Game and position tools">
             <h2>Game &amp; position</h2>
             <div className="notation-actions">

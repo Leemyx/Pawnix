@@ -1,0 +1,233 @@
+package engine
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const handshakeTimeout = 8 * time.Second
+const stopTimeout = 1500 * time.Millisecond
+
+type process struct {
+	cmd      *exec.Cmd
+	stdin    io.WriteCloser
+	stdout   *os.File
+	lines    chan string
+	done     chan struct{}
+	stopRead chan struct{}
+	name     string
+	threads  int
+	hash     int
+	multiPV  int
+}
+
+func openProcess(ctx context.Context, cmd *exec.Cmd) (*process, error) {
+	hideConsole(cmd)
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	stdout, output, err := os.Pipe()
+	if err != nil {
+		stdin.Close()
+		return nil, err
+	}
+	cmd.Stdout = output
+	err = cmd.Start()
+	output.Close()
+	if err != nil {
+		stdin.Close()
+		stdout.Close()
+		return nil, fmt.Errorf("could not launch Stockfish: %w", err)
+	}
+	p := &process{cmd: cmd, stdin: stdin, stdout: stdout, lines: make(chan string, 128),
+		done: make(chan struct{}), stopRead: make(chan struct{})}
+	go func() {
+		defer close(p.lines)
+		scanner := bufio.NewScanner(stdout)
+		for scanner.Scan() {
+			select {
+			case p.lines <- scanner.Text():
+			case <-p.stopRead:
+				return
+			}
+		}
+	}()
+	go func() {
+		_ = cmd.Wait()
+		close(p.done)
+	}()
+
+	setup, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+	if err := p.initialize(setup); err != nil {
+		p.close()
+		return nil, fmt.Errorf("Stockfish handshake: %w", err)
+	}
+	return p, nil
+}
+
+func engineCommand(path string) *exec.Cmd {
+	cmd := exec.Command(path)
+	cmd.Dir = filepath.Dir(path)
+	return cmd
+}
+
+// Only short, bounded commands are sent, with acknowledgements between
+// batches. A blocked reader cannot fill the input pipe with queued searches.
+func (p *process) send(command string) error {
+	if _, err := io.WriteString(p.stdin, command+"\n"); err != nil {
+		return errors.New("Stockfish closed its command input")
+	}
+	return nil
+}
+
+func (p *process) next(ctx context.Context) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case line, ok := <-p.lines:
+		if !ok {
+			return "", errors.New("Stockfish exited or closed its output")
+		}
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "info string CRITICAL ERROR") {
+			return "", errors.New(line[len("info string "):])
+		}
+		return line, nil
+	}
+}
+
+func (p *process) initialize(ctx context.Context) error {
+	if err := p.send("uci"); err != nil {
+		return err
+	}
+	options := map[string]bool{}
+	for {
+		line, err := p.next(ctx)
+		if err != nil {
+			return err
+		}
+		if line == "uciok" {
+			break
+		}
+		if name, ok := strings.CutPrefix(line, "id name "); ok {
+			p.name = name
+		}
+		if option, ok := strings.CutPrefix(line, "option name "); ok {
+			name, _, _ := strings.Cut(option, " type ")
+			options[name] = true
+		}
+	}
+	if !strings.HasPrefix(strings.ToLower(p.name), "stockfish") || !options["Threads"] || !options["Hash"] || !options["MultiPV"] {
+		return errors.New("the executable did not identify itself as a supported Stockfish engine")
+	}
+	return p.ready(ctx)
+}
+
+func (p *process) ready(ctx context.Context) error {
+	if err := p.send("isready"); err != nil {
+		return err
+	}
+	for {
+		line, err := p.next(ctx)
+		if err != nil || line == "readyok" {
+			return err
+		}
+	}
+}
+
+func (p *process) prepare(ctx context.Context, config Config, count int) error {
+	setup, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+	for _, setting := range []struct {
+		name  string
+		value int
+		last  *int
+	}{
+		{"Threads", config.Threads, &p.threads},
+		{"Hash", config.Hash, &p.hash},
+		{"MultiPV", count, &p.multiPV},
+	} {
+		if setting.value != *setting.last {
+			if err := p.send(fmt.Sprintf("setoption name %s value %d", setting.name, setting.value)); err != nil {
+				return err
+			}
+			*setting.last = setting.value
+		}
+	}
+	if err := p.send("ucinewgame"); err != nil {
+		return err
+	}
+	return p.ready(setup)
+}
+
+func (p *process) search(ctx context.Context, fen string, black bool, count int, config Config, publish func([]Line)) ([]Line, error) {
+	if err := p.prepare(ctx, config, count); err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err := p.send("position fen " + fen); err != nil {
+		return nil, err
+	}
+	if err := p.send(fmt.Sprintf("go depth %d movetime %d", config.Depth, config.TimeMS)); err != nil {
+		return nil, err
+	}
+	timeout, cancel := context.WithTimeout(ctx, time.Duration(config.TimeMS)*time.Millisecond+2*time.Second)
+	defer cancel()
+	collector := variations{count: count, black: black, publish: publish}
+	err := p.collect(timeout, &collector)
+	if errors.Is(err, context.Canceled) {
+		if err := p.send("stop"); err != nil {
+			return collector.complete, err
+		}
+		drain, cancel := context.WithTimeout(context.Background(), stopTimeout)
+		defer cancel()
+		if err := p.collect(drain, &collector); err != nil {
+			return collector.complete, fmt.Errorf("Stockfish did not finish stopping: %w", err)
+		}
+		return collector.complete, nil
+	}
+	if err == nil && len(collector.complete) == 0 {
+		err = errors.New("Stockfish finished before returning all requested candidate lines. Try a longer search.")
+	}
+	return collector.complete, err
+}
+
+func (p *process) collect(ctx context.Context, collector *variations) error {
+	for {
+		line, err := p.next(ctx)
+		if err != nil {
+			return err
+		}
+		if strings.HasPrefix(line, "bestmove ") {
+			return nil
+		}
+		collector.add(line)
+	}
+}
+
+func (p *process) close() {
+	_ = p.send("quit")
+	close(p.stopRead)
+	_ = p.stdout.Close()
+	select {
+	case <-p.done:
+	case <-time.After(400 * time.Millisecond):
+		_ = p.cmd.Process.Kill()
+		<-p.done
+	}
+}

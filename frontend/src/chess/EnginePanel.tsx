@@ -1,0 +1,90 @@
+import type { Color } from 'chess.js'
+import { Cpu } from 'lucide-react'
+import type { engine } from '../../wailsjs/go/models'
+import { explainScore, formatScore, whiteShare, type describeVariation, type EngineScore } from './enginePresentation'
+import { type usePositionAnalysis } from './useEngine'
+
+type Variation = NonNullable<ReturnType<typeof describeVariation>>
+
+export function EvaluationBar({ score, orientation, perspective, toggle }: {
+  score?: EngineScore
+  orientation: Color
+  perspective: Color
+  toggle: () => void
+}) {
+  if (!score) return <div className="evaluation-bar" aria-hidden="true" />
+  const white = whiteShare(score)
+  const direction = orientation === 'w' ? 'top' : 'bottom'
+  const label = (perspective === 'w' ? 'White' : 'Black') + ' perspective. ' + explainScore(score, perspective)
+  return (
+    <button type="button" className="evaluation-bar" onClick={toggle} aria-pressed={perspective === 'b'}
+      aria-label={label + '. Switch score perspective.'} title={label + ' · Click to switch perspective'}
+      style={{ background: `linear-gradient(to ${direction}, #e8e1f5 ${white}%, #272336 ${white}%)` }}>
+      <span>{formatScore(score, perspective)}</span>
+    </button>
+  )
+}
+
+export function EnginePanel({ status, analysis, lines, perspective, selected, onSelect, arrows, onArrows, ended, error }: {
+  status?: engine.Status
+  analysis: ReturnType<typeof usePositionAnalysis>
+  lines: Variation[]
+  perspective: Color
+  selected?: number
+  onSelect: (rank: number) => void
+  arrows: boolean
+  onArrows: (show: boolean) => void
+  ended: boolean
+  error: string
+}) {
+  const { result, busy, automatic, start, stop, setAutomatic } = analysis
+  const canStart = !ended && (status?.kind === 'ready' || status?.kind === 'error')
+  let message = result?.message || error
+  if (!message) {
+    if (ended) message = 'No engine search for a finished position.'
+    else if (result?.state === 'stopping') message = 'Stopping analysis…'
+    else if (result?.state === 'stopped') message = 'Analysis stopped.'
+    else if (result?.state === 'canceled') message = 'Analysis canceled.'
+    else if (busy) message = 'Analyzing position…'
+    else if (!status || status.kind === 'checking') message = 'Checking Stockfish…'
+    else if (status.kind !== 'ready') message = status.message
+    else if (!result) message = 'Ready to analyze.'
+  }
+  const invalid = Boolean(result?.lines?.length && !lines.length)
+
+  return (
+    <section className="panel engine-panel" aria-label="Stockfish analysis">
+      <header className="move-heading">
+        <Cpu size={17} aria-hidden="true" /><h2>Stockfish</h2>
+        {status && <a href="#settings" className="engine-profile" title="Stockfish profile settings">{status.config.profile}</a>}
+      </header>
+      <div className="engine-actions">
+        <button type="button" className="chess-button primary" disabled={!canStart || busy} onClick={start}>Start</button>
+        <button type="button" className="chess-button" disabled={!busy || result?.state === 'stopping'} onClick={() => stop(false)}>Stop</button>
+        <button type="button" className="chess-button" disabled={!busy} onClick={() => stop(true)}>Cancel</button>
+      </div>
+      <div className="engine-toggles">
+        <label><input type="checkbox" checked={automatic} onChange={(event) => setAutomatic(event.target.checked)} /> Auto-analyze</label>
+        <label><input type="checkbox" checked={arrows} onChange={(event) => onArrows(event.target.checked)} /> Show arrows</label>
+      </div>
+      {(message || invalid) && <p className="engine-message" role="status">{invalid ? 'Stockfish returned an invalid principal variation.' : message}</p>}
+      {status?.kind === 'missing' && <a className="engine-profile" href="#settings">Configure Stockfish</a>}
+      {lines.length > 0 && <>
+        <p className="engine-summary">Depth {lines[0].depth} · {perspective === 'w' ? 'White' : 'Black'} perspective{result?.cached ? ' · Cached' : ''}</p>
+        <ol className="engine-lines" aria-label="Candidate moves">
+          {lines.map((line) => (
+            <li key={line.rank}>
+              <button type="button" className="engine-line" aria-pressed={selected === line.rank}
+                onClick={() => onSelect(line.rank)} title={explainScore(line.score, perspective)}>
+                <span className={'engine-rank rank-' + line.rank}>{line.rank}</span>
+                <strong>{line.san}</strong>
+                <span className="engine-score">{formatScore(line.score, perspective)}</span>
+                <span className="engine-variation">{line.variation}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </>}
+    </section>
+  )
+}

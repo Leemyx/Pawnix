@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"sync"
 	"time"
 
+	"chessnexus/internal/engine"
 	"chessnexus/internal/storage"
 )
 
@@ -12,6 +14,8 @@ type App struct {
 	ctx        context.Context
 	store      *storage.Store
 	storageErr error
+	engine     *engine.Manager
+	engineSave sync.Mutex
 }
 
 func (app *App) StorageStatus() (storage.Status, error) {

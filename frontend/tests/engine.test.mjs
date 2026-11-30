@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { DEFAULT_POSITION } from 'chess.js'
+import { describeVariation, explainScore, formatScore, whiteShare } from '../src/chess/enginePresentation.ts'
+
+test('centipawn and mate scores display either perspective and scale the bar', () => {
+  const cp = { kind: 'cp', value: -120 }
+  assert.equal(formatScore(cp, 'w'), '−1.20')
+  assert.equal(formatScore(cp, 'b'), '+1.20')
+  assert.equal(explainScore(cp, 'w'), 'Black leads by 1.20 pawns')
+  assert.equal(explainScore(cp, 'b'), 'Black leads by 1.20 pawns')
+  assert.ok(whiteShare(cp) < 50)
+  assert.equal(whiteShare({ kind: 'cp', value: 0 }), 50)
+  const mate = { kind: 'mate', value: -3 }
+  assert.equal(formatScore(mate, 'w'), '−M3')
+  assert.equal(formatScore(mate, 'b'), '+M3')
+  assert.equal(explainScore(mate, 'b'), 'Black has mate in 3')
+  assert.equal(whiteShare(mate), 0)
+  assert.equal(whiteShare({ kind: 'mate', value: 1 }), 100)
+})
+
+test('UCI variations replay in SAN with move numbers, castling, en passant and promotion', () => {
+  const line = (moves) => ({ rank: 1, depth: 14, score: { kind: 'cp', value: 22 }, moves })
+  const opening = describeVariation(DEFAULT_POSITION, line(['e2e4', 'e7e5', 'g1f3']))
+  assert.equal(opening.variation, '1. e4 e5 2. Nf3')
+  assert.deepEqual([opening.from, opening.to, opening.san], ['e2', 'e4', 'e4'])
+  const castling = describeVariation('r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 17', line(['e8g8', 'e1c1']))
+  assert.equal(castling.variation, '17... O-O 18. O-O-O')
+  const ep = describeVariation('7k/8/8/3pP3/8/8/8/K7 w - d6 0 2', line(['e5d6']))
+  assert.equal(ep.san, 'exd6')
+  assert.equal(describeVariation('7k/P7/8/8/8/8/8/K7 w - - 0 1', line(['a7a8r'])).san, 'a8=R+')
+  assert.equal(describeVariation('8/8/8/8/8/5kq1/8/7K b - - 0 1', line(['g3g2'])).san, 'Qg2#')
+  assert.equal(describeVariation(DEFAULT_POSITION, line(['e2e4', 'e7e4'])), undefined)
+  assert.equal(describeVariation(DEFAULT_POSITION, line(['0000'])), undefined)
+})

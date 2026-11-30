@@ -11,6 +11,7 @@ export function PieceImage({ piece }: { piece: Piece }) {
 }
 
 export type BoardMove = { from: Square; to: Square }
+type BoardArrow = BoardMove & { rank: number }
 type Drag = { from: Square; pointer: number; startX: number; startY: number; moving: boolean }
 type Props = {
   pieces: ReadonlyMap<Square, Piece>
@@ -22,13 +23,14 @@ type Props = {
   animation?: BoardMove
   checkedKing?: Square
   coordinates?: boolean
+  arrows?: BoardArrow[]
   onSelect?: (square: Square) => void
   onMove?: (from: Square, to: Square) => void
 }
 
 export function Chessboard({
   pieces, orientation, selected, legalTargets, movable, lastMove, animation,
-  checkedKing, coordinates = true, onSelect, onMove,
+  checkedKing, coordinates = true, arrows = [], onSelect, onMove,
 }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
@@ -135,6 +137,27 @@ export function Chessboard({
           </button>
         )
       })}
+      {arrows.length > 0 && <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
+        {[...arrows].reverse().map(({ from, to, rank }) => {
+          const start = order.indexOf(from)
+          const end = order.indexOf(to)
+          const x = start % 8 + .5
+          const y = Math.floor(start / 8) + .5
+          const endX = end % 8 + .5
+          const endY = Math.floor(end / 8) + .5
+          const length = Math.hypot(endX - x, endY - y)
+          const dx = (endX - x) / length
+          const dy = (endY - y) / length
+          const tipX = endX + dx * .24
+          const tipY = endY + dy * .24
+          const baseX = endX - dx * .27
+          const baseY = endY - dy * .27
+          return <g key={rank} className={'engine-rank rank-' + rank}>
+            <line x1={x + dx * .19} y1={y + dy * .19} x2={baseX} y2={baseY} />
+            <polygon points={`${tipX},${tipY} ${baseX - dy * .24},${baseY + dx * .24} ${baseX + dy * .24},${baseY - dx * .24}`} />
+          </g>
+        })}
+      </svg>}
       {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
         <PieceImage piece={ghostPiece} />
       </span>}

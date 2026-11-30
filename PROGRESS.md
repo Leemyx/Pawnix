@@ -1,5 +1,17 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 3
+
+Analysis Lab now runs local Stockfish for the current FEN, including automatic analysis during move review. The engine returns three candidate moves by default with SAN variations, centipawn or mate scores, and board arrows. The evaluation bar switches the displayed score between White and Black. Stop keeps the last complete iteration and Cancel clears it. Position and configuration changes invalidate the displayed result.
+
+Settings detects Stockfish on PATH and in local engine directories. To set it manually, extract the official Windows release, choose its executable under **Settings → Stockfish engine**, and click **Save & check**. Balanced defaults to 4 threads, 128 MiB, depth 18, and 5 seconds. Quick and Deep are available alongside manual overrides. Settings survive restart and up to 256 completed searches are cached for the current session. [Official Stockfish 19 release](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)
+
+Verified with `go test ./...` against Stockfish 19, `go vet ./...`, `npm test`, and the Wails Windows x64 production build. The native smoke test used an isolated library and covered missing-engine setup, manual path configuration, profile changes, automatic analysis, stale-result removal, cached review, Start, Stop, Cancel, board flip, perspective switching, and a Black mate-in-one from imported FEN. Go tests also cover forced replies, settings after restart, engine crashes, and search and stop timeouts.
+
+Position analysis uses the displayed FEN. The board continues to track repetition from the study history. Time-limited searches may return a depth below the configured target. Linux remains unverified.
+
+Phase 4 adds completed-game Chess.com import and full-game analysis.
+
 ## 2026-11-29 — Phase 2
 
 Analysis Lab now has a reusable board with click-to-move, pointer drag, legal destinations, promotion, SAN history, position navigation, rotation, undo, reset, and coordinate labels. It supports local PGN files and clipboard PGN, FEN import and clipboard export, and PGN file export. My Games stores imports in SQLite schema v2 and supports search, result filtering, and reopening. Imports skip duplicates and preserve the original PGN.

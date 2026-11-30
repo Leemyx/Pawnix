@@ -17,10 +17,19 @@
 
 [chess.js](https://github.com/jhlywa/chess.js/tree/v1.4.0) · [FIDE draw rules](https://handbook.fide.com/chapter/E012023) · [Chessnut artwork and notices](https://github.com/LexLuengas/chessnut-pieces/tree/2b8eaf14a31edad7e9deb53b1473e1d4857868a9)
 
+## Phase 3
+
+- **Engine process** — A dedicated Go worker owns one local Stockfish process and serializes UCI commands. It waits for readiness after option changes, consumes `bestmove` after stopping, and retires the process if a handshake, search, or stop stalls. A new request replaces the previous job. Windows launches the engine without a console window.
+- **Position analysis** — Each request uses the displayed FEN. The backend publishes complete MultiPV sets at a common depth and normalizes centipawn and mate scores to White. The frontend replays the UCI lines through chess.js for SAN. The board matches result snapshots to the requested position and configuration. The evaluation bar can switch the displayed score to Black's perspective.
+- **Resources** — Quick uses depth 13, 2 threads, 64 MiB, and 1.5 seconds. Balanced defaults to depth 18, 4 threads, 128 MiB, and 5 seconds. Deep uses depth 24, 6 threads, 256 MiB, and 20 seconds. Each defaults to 3 lines and caps its preset threads at the available CPU count. Searches end at the first configured limit reached. Automatic analysis debounces navigation.
+- **Settings and cache** — SQLite stores the engine path, profile, and overrides in the existing settings table. A bounded, in-memory cache holds up to 256 completed searches keyed by FEN, executable identity, and configuration. Stopped and canceled searches do not populate it. Stockfish is installed separately and analysis runs offline.
+
+[Stockfish UCI protocol](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands) · [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)
+
 ## Boundaries for later phases
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.
-- Keep Stockfish UCI process management behind a dedicated Go package. Stockfish is the authoritative analysis engine. Persist the engine version and settings with any future cached evaluations.
+- Stockfish remains the authoritative analysis engine. Persist the engine version and settings with future durable evaluations.
 - Put Chess.com Published Data API access in a separate importer for completed games. Keep imported PGN as data. Never assist with ongoing competitive online games.
 - Use LM Studio exclusively for local LLM integration. The future coach consumes verified analysis and produces explanations and personalized coaching. Give it loopback connectivity by default and keep it separate from evaluation, command execution, and persistence.
 - Add reports, training, and statistics as separate domains backed by versioned migrations after their data contracts are defined.
