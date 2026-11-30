@@ -520,4 +520,6 @@ Analysis Lab afișează profilurile, comparația motoarelor, variantele, clasifi
 
 Primele patru profiluri sunt disponibile în backend. Variantele ofensive pot folosi candidați Patricia, iar Stockfish verifică mutările comparate. Bugetul de pierdere este configurabil între 0 și 150 centipawns.
 
+Stilul implicit este Automatic. Selectorul din antet permite schimbarea stilului din orice secțiune și păstrează preferința între porniri. Analysis Lab aplică preferința candidaților deja verificați.
+
 Limitează simultaneitatea, resursele CPU și GPU și durata căutărilor. Folosește cache cu poziție, configurație, versiune și ponderi. Anulează lucrul depășit la schimbarea poziției. Extensia se implementează, se testează și se construiește pentru Windows câte o etapă în ordinea din ROADMAP.md.

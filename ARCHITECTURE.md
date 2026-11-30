@@ -55,6 +55,8 @@
 
 ## Boundaries for later phases
 
+- The global playing-style preference is stored in the desktop WebView. Analysis Lab ranks each completed Stockfish snapshot with the selected style while the evaluation bar keeps the original objective score. Automatic selects Defensive in check, Aggressive when the top move is a check with at least 75 centipawns of advantage, and Best otherwise.
+
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.
 - Stockfish remains the authoritative analysis engine. Persist the engine version and settings with future durable evaluations.
 - Put Chess.com Published Data API access in a separate importer for completed games. Keep imported PGN as data. Never assist with ongoing competitive online games.

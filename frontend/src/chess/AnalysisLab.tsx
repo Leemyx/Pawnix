@@ -4,13 +4,14 @@ import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
   Download, FilePlus, History, RotateCcw, Save, Undo2,
 } from 'lucide-react'
-import { ExportPGN, GamePGN, SaveGames } from '../../wailsjs/go/main/App'
+import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
 import { describeVariation } from './enginePresentation'
 import { usePositionAnalysis } from './useEngine'
+import type { PlayingStyle } from './playingStyle'
 import { Dialog, NotationDialog } from './NotationDialog'
 import { importMessage, storePGN } from './library'
 import {
@@ -70,11 +71,12 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
   )
 }
 
-export function AnalysisLab({ active, gameId, engineStatus, engineError }: {
+export function AnalysisLab({ active, gameId, engineStatus, engineError, playingStyle }: {
   active: boolean
   gameId?: number
   engineStatus?: engine.Status
   engineError: string
+  playingStyle: PlayingStyle
 }) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
@@ -100,11 +102,23 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError }: {
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
   const analysis = usePositionAnalysis(fen, legal.length, active && !loading, engineStatus)
   const rawLines = analysis.result?.lines
+  const completed = analysis.result?.state === 'complete'
+  const [ranking, setRanking] = useState<{ fen: string; style: PlayingStyle; source: engine.Line[]; lines: engine.Line[]; chosen: string }>()
+  useEffect(() => {
+    if (!completed || !rawLines?.length || playingStyle === 'Best') return
+    let current = true
+    void RankVerifiedAnalysis(fen, playingStyle, rawLines).then((result) => {
+      if (current) setRanking({ fen, style: playingStyle, source: rawLines, lines: result.lines, chosen: result.style })
+    }).catch(() => {})
+    return () => { current = false }
+  }, [completed, fen, playingStyle, rawLines])
+  const currentRanking = ranking?.fen === fen && ranking.style === playingStyle && ranking.source === rawLines ? ranking : undefined
+  const displayedLines = currentRanking?.lines ?? rawLines
   const lines = useMemo(() => {
-    const converted = rawLines?.map((line) => describeVariation(fen, line)) ?? []
+    const converted = displayedLines?.map((line) => describeVariation(fen, line)) ?? []
     const valid = converted.filter((line) => line !== undefined)
     return valid.length === converted.length ? valid : []
-  }, [fen, rawLines])
+  }, [fen, displayedLines])
   const selectedRank = arrowChoice?.fen === fen ? arrowChoice.rank : undefined
   const arrows = showArrows ? lines.filter((line) => !selectedRank || selectedRank === line.rank) : []
   const choices = selected ? legal.filter((move) => move.from === selected) : []
@@ -222,7 +236,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError }: {
             {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
           </div>
           <div className="board-with-evaluation">
-            <EvaluationBar score={lines[0]?.score} orientation={orientation} perspective={perspective}
+            <EvaluationBar score={rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
@@ -248,6 +262,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError }: {
         <div className="analysis-side">
           <MoveList moves={study.moves} ply={ply} onJump={jump} />
           <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
+            playingStyle={currentRanking?.chosen ?? (completed && playingStyle === 'Best' ? 'Best' : undefined)}
             selected={selectedRank} onSelect={(rank) => {
               if (!showArrows) setShowArrows(true)
               setArrowChoice(showArrows && rank === selectedRank ? undefined : { fen, rank })

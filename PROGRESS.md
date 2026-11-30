@@ -1,5 +1,9 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Global playing style
+
+Added a playing-style selector in the workspace header. Automatic is the default, and manual choices persist across launches. Analysis Lab applies the selected style to verified Stockfish candidates without starting a second search. The result shows the style that was applied. Stage 8 still covers the full comparison interface.
+
 ## 2026-11-30 — Multi-engine stage 5
 
 Integrated optional Lc0 analysis with separate executable, weights and backend settings. In **Settings → Lc0 engine**, enable Lc0, select the executable and local weights, choose the matching backend, and click **Save & check**. The connection tests the loaded model before reporting ready.
