@@ -63,6 +63,10 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
         <button type="button" className="chess-button" onClick={() => void browse('path')}>Browse…</button>
         {draft.path && <button type="button" className="chess-button" onClick={() => setDraft({ ...draft, path: '' })}>Auto-detect</button>}
       </div>
+      {name === 'Stockfish' && <label>Syzygy tablebase folder
+        <input value={draft.tablebases} placeholder="Optional local folder"
+          onChange={(event) => setDraft({ ...draft, tablebases: event.target.value })} />
+      </label>}
       {isMaia && <label>Target Lichess rating
         <select value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: Number(event.target.value), weights: '' })}>
           {Array.from({ length: 9 }, (_, index) => 1100 + index * 100).map((rating) => <option key={rating}>{rating}</option>)}
@@ -89,7 +93,8 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
         <label>Profile
           <select value={draft.profile} onChange={(event) => {
             const preset = status.profiles.find((profile) => profile.profile === event.target.value)
-            if (preset) setDraft({ ...preset, path: draft.path, weights: draft.weights, backend: draft.backend, rating: draft.rating })
+            if (preset) setDraft({ ...preset, path: draft.path, weights: draft.weights, backend: draft.backend,
+              rating: draft.rating, tablebases: draft.tablebases })
           }}>
             {status.profiles.map((profile) => <option key={profile.profile}>{profile.profile}</option>)}
           </select>

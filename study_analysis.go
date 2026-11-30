@@ -1,0 +1,90 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"chessnexus/internal/engine"
+	"chessnexus/internal/intelligence"
+)
+
+func (app *App) beginStudyTask(id string) (context.Context, func(), error) {
+	if len(id) < 1 || len(id) > 80 {
+		return nil, nil, errors.New("invalid analysis request")
+	}
+	app.verifyMu.Lock()
+	defer app.verifyMu.Unlock()
+	if app.taskCancel != nil {
+		app.taskCancel()
+	}
+	if app.verifyStop != nil {
+		app.verifyStop()
+		app.verifyStop = nil
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 2*time.Minute)
+	app.taskID, app.taskCancel = id, cancel
+	done := func() {
+		cancel()
+		app.verifyMu.Lock()
+		defer app.verifyMu.Unlock()
+		if app.taskID == id {
+			app.taskCancel = nil
+		}
+	}
+	return ctx, done, nil
+}
+
+func (app *App) CancelStudyTask(id string) {
+	app.verifyMu.Lock()
+	defer app.verifyMu.Unlock()
+	if app.taskID == id && app.taskCancel != nil {
+		app.taskCancel()
+		app.taskCancel = nil
+	}
+}
+
+func (app *App) studyDetector() (*intelligence.Detector, error) {
+	opts := intelligence.DefaultOptions()
+	c := app.engine.Status().Config
+	opts.ProbeDepth = max(1, min(c.Depth-2, 14))
+	opts.VerifyDepth = max(opts.ProbeDepth+1, c.Depth)
+	opts.ProbeMS = min(1500, c.TimeMS)
+	opts.VerifyMS = c.TimeMS
+	return intelligence.NewDetector(app.engine, opts)
+}
+
+func (app *App) CompareStudyPosition(id, fen string, profile intelligence.StyleProfile) (intelligence.Comparison, error) {
+	ctx, done, err := app.beginStudyTask(id)
+	if err != nil {
+		return intelligence.Comparison{}, err
+	}
+	defer done()
+	detector, err := app.studyDetector()
+	if err != nil {
+		return intelligence.Comparison{}, err
+	}
+	var sources []intelligence.Source
+	for _, source := range []struct {
+		name    string
+		manager *engine.Manager
+	}{{"Patricia", app.patricia}, {"Lc0", app.lc0}, {"Maia", app.maia}} {
+		if source.manager != nil && source.manager.Status().Kind == "ready" {
+			sources = append(sources, intelligence.Source{Name: source.name, Analyzer: source.manager})
+		}
+	}
+	return detector.Compare(ctx, fen, profile, sources)
+}
+
+func (app *App) ReviewStudyMove(id, fen, played string) (intelligence.Review, error) {
+	ctx, done, err := app.beginStudyTask(id)
+	if err != nil {
+		return intelligence.Review{}, err
+	}
+	defer done()
+	detector, err := app.studyDetector()
+	if err != nil {
+		return intelligence.Review{}, err
+	}
+	return detector.ReviewPosition(ctx, fen, played)
+}

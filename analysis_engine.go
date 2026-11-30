@@ -49,6 +49,10 @@ func (app *App) StartEngineAnalysis(name, fen string, legalMoves, revision int) 
 	}
 	app.verifyMu.Lock()
 	defer app.verifyMu.Unlock()
+	if app.taskCancel != nil {
+		app.taskCancel()
+		app.taskCancel = nil
+	}
 	if app.verifyStop != nil {
 		app.verifyStop()
 		app.verifyStop = nil
@@ -94,7 +98,7 @@ func (app *App) VerifyEngineAnalysis(name string, id int, fen string, legalMoves
 	}
 	app.verifyMu.Lock()
 	result := manager.Result(id)
-	if app.activeName != name || app.activeID != id || result.State != "complete" || len(result.Lines) == 0 {
+	if app.taskCancel != nil || app.activeName != name || app.activeID != id || result.State != "complete" || len(result.Lines) == 0 {
 		app.verifyMu.Unlock()
 		return nil, errors.New("analysis is no longer current")
 	}

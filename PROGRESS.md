@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 8
+
+Analysis Lab compares enabled engines, expands verified move evidence, previews recommendations on the board, and reviews a played move with its classification. The comparison supports all built-in styles, the objective loss budget and saved custom profiles. Stockfish settings expose the optional Syzygy folder.
+
+Build and verification passed on Windows x64 with the Go suite, vet and 13 frontend tests. Comparative searches are cancelable, and changing the board position removes their results. The next stage connects completed-game training and local explanations.
+
 ## 2026-11-30 — Multi-engine stage 7
 
 Added positional, tactical, brilliant, human-like, endgame and custom ranking. A bounded comparison merges legal roots from local engines and verifies the shortlist at a common Stockfish depth. Results include scores, source engines, SAN, evidence and the reached depth. Custom weights and objective loss budgets can be saved in SQLite. Stockfish can use a local Syzygy directory.

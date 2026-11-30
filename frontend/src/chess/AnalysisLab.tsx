@@ -9,6 +9,7 @@ import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
+import { ComparisonPanel } from './ComparisonPanel'
 import { describeVariation, presentArrows } from './enginePresentation'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
@@ -100,6 +101,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
   const [perspective, setPerspective] = useState<Color>('w')
   const [showArrows, setShowArrows] = useState(true)
   const [arrowChoice, setArrowChoice] = useState<{ fen: string; engine: AnalysisEngine; san: string }>()
+  const [comparisonArrow, setComparisonArrow] = useState<{ key: string; uci: string }>()
   const fen = positionAt(study, ply)
   const chess = useMemo(() => new Chess(fen), [fen])
   const status = useMemo(() => positionStatus(study, ply, chess), [study, ply, chess])
@@ -143,6 +145,10 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
   const selectedRank = arrowChoice?.fen === fen && arrowChoice.engine === engineName
     ? lines.find((line) => line.san === arrowChoice.san)?.rank : undefined
   const { arrows, provisional } = presentArrows(lines, showArrows, engineName === 'Stockfish' || Boolean(rawLines), selectedRank)
+  const comparisonKey = [gameId, ply, fen, engineName].join('|')
+  const comparisonMove = comparisonArrow?.key === comparisonKey && active
+    ? legal.find((move) => move.lan === comparisonArrow.uci) : undefined
+  const boardArrows = comparisonMove && showArrows ? [{ ...comparisonMove, rank: 1 }] : arrows
   const choices = selected ? legal.filter((move) => move.from === selected) : []
   const targets = new Set(choices.map((move) => move.to))
   const checkedKing = chess.inCheck()
@@ -262,7 +268,7 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-              arrows={arrows} provisionalArrows={provisional} coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
+              arrows={boardArrows} provisionalArrows={!comparisonMove && provisional} coordinates={coordinates} onSelect={selectSquare} onMove={attemptMove} />
           </div>
           <div className="board-controls">
             <button type="button" className="chess-button" onClick={() => {
@@ -298,6 +304,9 @@ export function AnalysisLab({ active, gameId, engineStatus, engineError, playing
               setArrowChoice(!line || (showArrows && rank === selectedRank) ? undefined : { fen, engine: engineName, san: line.san })
             }}
             arrows={showArrows} onArrows={setShowArrows} ended={Boolean(status.result)} error={engineError} />
+          {active && !loading && <ComparisonPanel key={comparisonKey} fen={fen}
+            ready={legal.length > 0 || ply > 0} positionBusy={analysis.busy} style={playingStyle} perspective={perspective}
+            previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)} />}
           <section className="panel notation-panel" aria-label="Game and position tools">
             <h2>Game &amp; position</h2>
             <div className="notation-actions">

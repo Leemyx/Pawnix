@@ -25,6 +25,8 @@ type App struct {
 	verifyName string
 	activeName string
 	activeID   int
+	taskID     string
+	taskCancel context.CancelFunc
 }
 
 func (app *App) StorageStatus() (storage.Status, error) {
