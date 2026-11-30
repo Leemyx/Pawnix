@@ -119,7 +119,11 @@ func TestUCIProcess(t *testing.T) {
 			if single {
 				fmt.Println("id name Single-PV fixture")
 			} else {
-				fmt.Println("id name Stockfish test fixture")
+				name := os.Getenv("CHESS_NEXUS_UCI_FIXTURE_NAME")
+				if name == "" {
+					name = "Stockfish test fixture"
+				}
+				fmt.Println("id name " + name)
 				for _, option := range []string{"Threads", "Hash", "MultiPV"} {
 					fmt.Println("option name " + option + " type spin")
 				}
@@ -189,10 +193,11 @@ func TestAdapterWithSinglePV(t *testing.T) {
 		cmd.Env = append(os.Environ(), "CHESS_NEXUS_UCI_FIXTURE=1", "CHESS_NEXUS_SINGLE_PV_FIXTURE=1")
 		return cmd
 	}, uciAdapter{
-		label:   "Single-PV",
-		detect:  func(path string) (string, error) { return path, nil },
-		matches: func(name string) bool { return name == "Single-PV fixture" },
-	})
+		label:    "Single-PV",
+		detect:   func(path string) (string, error) { return path, nil },
+		matches:  func(name string) bool { return name == "Single-PV fixture" },
+		profiles: Profiles,
+	}, true)
 	t.Cleanup(m.Close)
 	result, err := m.Analyze(t.Context(), Search{FEN: initial, LegalMoves: 20})
 	if err != nil || len(result.Lines) != 1 || result.Lines[0].Moves[0] != "e2e4" {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Cpu } from 'lucide-react'
-import { PickStockfish, SaveEngineConfig } from '../../wailsjs/go/main/App'
+import { PickPatricia, PickStockfish, SaveEngineConfig, SavePatriciaConfig } from '../../wailsjs/go/main/App'
 import type { engine } from '../../wailsjs/go/models'
 import { errorMessage } from './study'
 
@@ -12,15 +12,20 @@ const fields = [
   { key: 'timeMS', label: 'Time limit (ms)', min: 250, max: 120000 },
 ] as const
 
-function EngineForm({ status, onSave }: { status: engine.Status; onSave: (status: engine.Status) => void }) {
+type Name = 'Stockfish' | 'Patricia'
+
+function EngineForm({ name, status, onSave }: { name: Name; status: engine.Status; onSave: (status: engine.Status) => void }) {
+  const isPatricia = name === 'Patricia'
+  const pathID = name.toLowerCase() + '-path'
   const [draft, setDraft] = useState(status.config)
+  const [enabled, setEnabled] = useState(status.kind !== 'disabled')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function browse() {
     setError('')
     try {
-      const path = await PickStockfish()
+      const path = await (isPatricia ? PickPatricia() : PickStockfish())
       if (path) setDraft((draft) => ({ ...draft, path }))
     } catch (error) {
       setError(errorMessage(error))
@@ -32,7 +37,7 @@ function EngineForm({ status, onSave }: { status: engine.Status; onSave: (status
     setBusy(true)
     setError('')
     try {
-      onSave(await SaveEngineConfig(draft))
+      onSave(await (isPatricia ? SavePatriciaConfig(draft, enabled) : SaveEngineConfig(draft)))
     } catch (error) {
       setError(errorMessage(error))
     } finally {
@@ -42,9 +47,13 @@ function EngineForm({ status, onSave }: { status: engine.Status; onSave: (status
 
   return (
     <form className="engine-form" onSubmit={(event) => void save(event)}>
-      <label htmlFor="stockfish-path">Executable path</label>
+      {isPatricia && <label className="engine-enable">
+        <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
+        Enable Patricia
+      </label>}
+      <label htmlFor={pathID}>Executable path</label>
       <div className="engine-path">
-        <input id="stockfish-path" value={draft.path} placeholder="Auto-detect Stockfish"
+        <input id={pathID} value={draft.path} placeholder={'Auto-detect ' + name}
           onChange={(event) => setDraft({ ...draft, path: event.target.value })} />
         <button type="button" className="chess-button" onClick={() => void browse()}>Browse…</button>
         {draft.path && <button type="button" className="chess-button" onClick={() => setDraft({ ...draft, path: '' })}>Auto-detect</button>}
@@ -66,25 +75,30 @@ function EngineForm({ status, onSave }: { status: engine.Status; onSave: (status
         ))}
       </div>
       <div className="engine-actions">
-        <button type="submit" className="chess-button primary" disabled={busy || status.kind === 'checking'}>Save &amp; check</button>
+        <button type="submit" className="chess-button primary" disabled={busy || (enabled && status.kind === 'checking')}>
+          {enabled ? 'Save & check' : 'Save'}
+        </button>
       </div>
       {error && <p className="chess-message error" role="alert">{error}</p>}
     </form>
   )
 }
 
-export function EngineSettings({ status, error, onSave }: {
+export function EngineSettings({ name = 'Stockfish', status, error, onSave }: {
+  name?: Name
   status?: engine.Status
   error: string
   onSave: (status: engine.Status) => void
 }) {
   const kind = status?.kind ?? 'checking'
-  const label = { checking: 'Checking Stockfish…', ready: 'Engine ready', missing: 'Engine not found', error: 'Engine unavailable' }[kind]
+  const headingID = name.toLowerCase() + '-settings-heading'
+  const label = { checking: 'Checking ' + name + '…', ready: 'Engine ready', missing: 'Engine not found',
+    error: 'Engine unavailable', disabled: 'Engine disabled' }[kind]
   return (
-    <section className="panel" aria-labelledby="engine-settings-heading">
+    <section className="panel" aria-labelledby={headingID}>
       <header className="panel-header flex items-center">
         <span className="tile-icon"><Cpu size={18} aria-hidden="true" /></span>
-        <div><h2 id="engine-settings-heading">Stockfish engine</h2><p>Local position analysis</p></div>
+        <div><h2 id={headingID}>{name} engine</h2><p>{name === 'Patricia' ? 'Attacking move candidates' : 'Local position analysis'}</p></div>
       </header>
       <div className="engine-settings-status" role="status">
         <span className={'status-label flex items-center ' + (error || kind === 'missing' || kind === 'error' ? 'error' : kind)}>
@@ -94,7 +108,7 @@ export function EngineSettings({ status, error, onSave }: {
         {status?.path && <span className="engine-resolved-path">{status.path}</span>}
         {(error || status?.message) && <p className="chess-message error">{error || status?.message}</p>}
       </div>
-      {status && <EngineForm key={status.revision} status={status} onSave={onSave} />}
+      {status && <EngineForm key={status.revision} name={name} status={status} onSave={onSave} />}
     </section>
   )
 }

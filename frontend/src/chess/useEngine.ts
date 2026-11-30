@@ -3,7 +3,7 @@ import { EngineStatus, PositionAnalysis, StartPositionAnalysis, StopPositionAnal
 import type { engine } from '../../wailsjs/go/models'
 import { errorMessage } from './study'
 
-export function useEngineStatus(watch: boolean) {
+export function useEngineStatus(watch: boolean, readStatus = EngineStatus) {
   const [status, setStatus] = useState<engine.Status>()
   const [error, setError] = useState('')
   const accept = useCallback((next: engine.Status) => {
@@ -23,7 +23,7 @@ export function useEngineStatus(watch: boolean) {
     let timer: ReturnType<typeof setTimeout>
     async function poll() {
       try {
-        const next = await EngineStatus()
+        const next = await readStatus()
         if (active) accept(next)
       } catch (error) {
         if (active) setError(errorMessage(error))
@@ -32,7 +32,7 @@ export function useEngineStatus(watch: boolean) {
     }
     void poll()
     return () => { active = false; clearTimeout(timer) }
-  }, [accept, watch])
+  }, [accept, readStatus, watch])
 
   return { status, error, accept }
 }

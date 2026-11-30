@@ -17,17 +17,21 @@ const handshakeTimeout = 8 * time.Second
 const stopTimeout = 1500 * time.Millisecond
 
 type uciAdapter struct {
-	label    string
-	detect   func(string) (string, error)
-	matches  func(string) bool
-	required []string
+	label     string
+	detect    func(string) (string, error)
+	matches   func(string) bool
+	required  []string
+	profiles  func() []Config
+	rootMoves bool
 }
 
 var stockfishUCI = uciAdapter{
-	label:    "Stockfish",
-	detect:   detect,
-	matches:  func(name string) bool { return strings.HasPrefix(strings.ToLower(name), "stockfish") },
-	required: []string{"Threads", "Hash", "MultiPV"},
+	label:     "Stockfish",
+	detect:    detect,
+	matches:   func(name string) bool { return strings.HasPrefix(strings.ToLower(name), "stockfish") },
+	required:  []string{"Threads", "Hash", "MultiPV"},
+	profiles:  Profiles,
+	rootMoves: true,
 }
 
 type process struct {

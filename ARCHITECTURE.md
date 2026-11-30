@@ -38,6 +38,11 @@
 - **Brilliance score** — Verified offers start at 60, gain one point per 30 centipawns of committed material up to 24 points, and gain 16 points for forced mate or 8 for a forcing check by the mover in the verified continuation. The label requires `70 + 4 × experience + floor(max(0, rating − 1600) / 200)` points. Experience is a setting from 0 to 2. The score measures this heuristic evidence on a 0–100 scale. A zero indicates no qualifying verified offer. Quiet offers beyond the checked horizon can be missed.
 - **Sources** — The implementation uses project-specific grading and scoring. Chess.com documentation and the GPL-3.0 Chess-Review calibration notes were consulted as references. The Go chess library uses the MIT license, with its notice included in Settings. [Chess.com classification](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc) · [Chess-Review notes](https://github.com/T-Julsgaard/Chess-Review/blob/main/tools/calibration/BRILLIANT_MOVES.md) · [Go chess library license](https://github.com/CorentinGS/chess/blob/v2.6.1/LICENSE)
 
+## Multi-engine stage 3
+
+- **Patricia** — A separate instance of the existing UCI worker validates the Patricia identity and required options. It accepts Patricia's MultiPV field order and normalizes score perspective. Patricia 5.1 ignores `searchmoves`, so its adapter rejects restricted searches. Its MultiPV lines supply attacking candidates for later ranking. Stockfish supplies objective evaluations and restricted verification.
+- **Setup and resources** — A separate SQLite settings entry stores enabled state, executable path, and resource limits. The default is disabled. The Balanced preset uses up to 2 threads, 64 MiB of hash, 3 lines, and a 1.5-second limit at depth 14. Disabling the engine cancels pending work and closes its process. The configured executable supplies the embedded networks and identifies the cached results along with its UCI name and search settings. Chess Nexus uses a separately installed CPU executable. [Patricia 5.1 release](https://github.com/Adam-Kulju/Patricia/releases/tag/5.1) · [MIT license](https://raw.githubusercontent.com/Adam-Kulju/Patricia/5.1/LICENSE)
+
 ## Boundaries for later phases
 
 - Keep chess rules, notation parsing, and game validation independent of Wails, database access, and engine processes.

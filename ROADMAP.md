@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 1 | Shared engine interface, UCI capabilities, and Stockfish verification searches | Complete |
 | 2 | Deterministic Brilliant Move Detection System | Complete |
-| 3 | Patricia integration | Planned |
+| 3 | Patricia integration | Complete |
 | 4 | Best, Aggressive, Hyper Aggressive, and Defensive recommendation profiles | Planned |
 | 5 | Lc0 integration | Planned |
 | 6 | Maia integration | Planned |

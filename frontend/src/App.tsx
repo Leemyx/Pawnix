@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Monitor, ShieldCheck } from 'lucide-react'
+import { PatriciaStatus } from '../wailsjs/go/main/App'
 import { currentRoute, navigation } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
@@ -12,6 +13,7 @@ export function App() {
   const [{ section, gameId }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
   const engine = useEngineStatus(section.id === 'analysis' || section.id === 'settings')
+  const patricia = useEngineStatus(section.id === 'settings', PatriciaStatus)
   const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -75,6 +77,7 @@ export function App() {
             {section.id === 'settings' && <div className="settings-stack">
               <EngineSettings status={engine.status} error={engine.error} onSave={engine.accept} />
               <StoragePanel storage={storage} details />
+              <EngineSettings name="Patricia" status={patricia.status} error={patricia.error} onSave={patricia.accept} />
             </div>}
             {section.id === 'games' && <MyGames />}
             <div hidden={section.id !== 'analysis'}>

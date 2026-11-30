@@ -93,13 +93,13 @@ type Manager struct {
 func New(config Config) *Manager { return newManager(config, engineCommand) }
 
 func newManager(config Config, command func(string) *exec.Cmd) *Manager {
-	return newUCIManager(config, command, stockfishUCI)
+	return newUCIManager(config, command, stockfishUCI, true)
 }
 
-func newUCIManager(config Config, command func(string) *exec.Cmd, adapter uciAdapter) *Manager {
+func newUCIManager(config Config, command func(string) *exec.Cmd, adapter uciAdapter, enabled bool) *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
 	m := &Manager{ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1), done: make(chan struct{}), command: command, adapter: adapter}
-	m.Configure(config)
+	m.ConfigureEnabled(config, enabled)
 	go m.work()
 	return m
 }
@@ -112,6 +112,10 @@ func (m *Manager) signal() {
 }
 
 func (m *Manager) Configure(config Config) Status {
+	return m.ConfigureEnabled(config, true)
+}
+
+func (m *Manager) ConfigureEnabled(config Config, enabled bool) Status {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.reset != nil {
@@ -122,7 +126,11 @@ func (m *Manager) Configure(config Config) Status {
 	}
 	m.current = nil
 	m.settings, m.reset = context.WithCancel(m.ctx)
-	m.status = Status{Kind: "checking", Revision: m.status.Revision + 1, Config: config, Profiles: Profiles()}
+	kind := "disabled"
+	if enabled {
+		kind = "checking"
+	}
+	m.status = Status{Kind: kind, Revision: m.status.Revision + 1, Config: config, Profiles: m.adapter.profiles()}
 	m.signal()
 	return m.status
 }
@@ -189,6 +197,9 @@ func (m *Manager) start(search Search, revision int) (*job, error) {
 	if err != nil {
 		return nil, err
 	}
+	if roots != "" && !m.adapter.rootMoves {
+		return nil, fmt.Errorf("%s does not support restricted root searches", m.adapter.label)
+	}
 	if search.Depth < 0 || search.Depth > 40 || search.Lines < 0 || search.Lines > 5 ||
 		(search.TimeMS != 0 && (search.TimeMS < 250 || search.TimeMS > 120000)) {
 		return nil, errors.New("search limits are outside the supported ranges")
@@ -200,6 +211,9 @@ func (m *Manager) start(search Search, revision int) (*job, error) {
 	}
 	if revision != m.status.Revision {
 		return nil, fmt.Errorf("%s settings changed. Start analysis again.", m.adapter.label)
+	}
+	if m.status.Kind == "disabled" {
+		return nil, fmt.Errorf("%s is disabled in Settings", m.adapter.label)
 	}
 	if m.current != nil {
 		m.current.supersede()
@@ -292,6 +306,7 @@ func (m *Manager) work() {
 
 		m.mu.Lock()
 		revision, config, settings := m.status.Revision, m.status.Config, m.settings
+		disabled := m.status.Kind == "disabled"
 		j := m.current
 		if j != nil && j.State == "queued" {
 			j.State = "running"
@@ -308,7 +323,7 @@ func (m *Manager) work() {
 			}
 			checked = revision
 		}
-		if !refresh && j == nil {
+		if disabled || (!refresh && j == nil) {
 			continue
 		}
 		if p == nil {
@@ -390,6 +405,7 @@ func (m *Manager) setStatus(revision int, file binary, err error) {
 		m.status.Kind, m.status.Message = "error", m.message(err)
 		if errors.Is(err, errMissing) {
 			m.status.Kind = "missing"
+			m.status.Message = fmt.Sprintf("%s was not found. Choose its executable in Settings.", m.adapter.label)
 		}
 	}
 }

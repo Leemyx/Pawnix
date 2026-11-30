@@ -22,7 +22,7 @@ type Line struct {
 var uciMove = regexp.MustCompile(`^[a-h][1-8][a-h][1-8][qrbn]?$`)
 
 func parseInfo(input string, black bool) (Line, bool) {
-	if !strings.HasPrefix(input, "info depth ") {
+	if !strings.HasPrefix(input, "info ") {
 		return Line{}, false
 	}
 	parts := strings.Fields(input)

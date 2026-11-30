@@ -37,7 +37,10 @@ func run() error {
 
 	manager := engine.New(loadEngineConfig(store))
 	defer manager.Close()
-	app := &App{store: store, storageErr: storageErr, engine: manager}
+	patriciaPrefs := loadPatriciaSettings(store)
+	patricia := engine.NewPatricia(patriciaPrefs.Config, patriciaPrefs.Enabled)
+	defer patricia.Close()
+	app := &App{store: store, storageErr: storageErr, engine: manager, patricia: patricia}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,
@@ -48,7 +51,10 @@ func run() error {
 		AssetServer:      &assetserver.Options{Assets: assets},
 		Windows:          &windows.Options{Theme: windows.Dark},
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
-		OnShutdown:       func(context.Context) { manager.Close() },
-		Bind:             []any{app},
+		OnShutdown: func(context.Context) {
+			manager.Close()
+			patricia.Close()
+		},
+		Bind: []any{app},
 	})
 }

@@ -15,6 +15,7 @@ type App struct {
 	store      *storage.Store
 	storageErr error
 	engine     *engine.Manager
+	patricia   *engine.Manager
 	engineSave sync.Mutex
 }
 

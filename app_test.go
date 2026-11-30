@@ -67,6 +67,49 @@ func TestEngineSettingsPersistAcrossRestarts(t *testing.T) {
 	}
 }
 
+func TestPatriciaSettingsAreOptionalAndPersisted(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "settings.db")
+	store, err := storage.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defaults := loadPatriciaSettings(store)
+	if defaults.Enabled || defaults.Config != engine.DefaultPatriciaConfig() {
+		t.Fatalf("default Patricia settings = %+v", defaults)
+	}
+	manager := engine.NewPatricia(defaults.Config, false)
+	defer manager.Close()
+	app := App{ctx: ctx, store: store, patricia: manager}
+	config := defaults.Config
+	config.Path = filepath.Join(t.TempDir(), "patricia.exe")
+	config.Depth++
+	if _, err := app.SavePatriciaConfig(config, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := storage.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	if got := loadPatriciaSettings(reopened); got != (patriciaSettings{Config: config, Enabled: true}) {
+		t.Fatalf("saved Patricia config = %+v", got)
+	}
+	app.store = reopened
+	if status, err := app.SavePatriciaConfig(config, false); err != nil || status.Kind != "disabled" {
+		t.Fatalf("disable Patricia = %+v, %v", status, err)
+	}
+	if got := loadPatriciaSettings(reopened); got != (patriciaSettings{Config: config}) {
+		t.Fatalf("disabled Patricia config = %+v", got)
+	}
+	if loadEngineConfig(reopened) != engine.DefaultConfig() {
+		t.Fatal("saving Patricia changed the Stockfish settings")
+	}
+}
+
 func TestStorageStatusReportsInitializationError(t *testing.T) {
 	want := errors.New("database directory is unavailable")
 	app := App{storageErr: want}

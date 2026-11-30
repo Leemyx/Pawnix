@@ -1,5 +1,15 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Multi-engine stage 3
+
+Integrated the local Patricia 5.1 UCI adapter for attacking candidates. In **Settings → Patricia engine**, enable Patricia, choose the UCI executable or leave the path blank for automatic discovery, and select **Save & check**. Patricia is disabled by default. Its configuration is saved independently of Stockfish.
+
+Tested the official Windows v3 executable (AVX2) after checking its release SHA-256. The binary ran offline with its embedded networks. Use the official v2 (SSE) executable on systems without AVX2. [Patricia 5.1 release](https://github.com/Adam-Kulju/Patricia/releases/tag/5.1) · [MIT license](https://raw.githubusercontent.com/Adam-Kulju/Patricia/5.1/LICENSE)
+
+Verified `go test ./...` with both engines, `go vet ./...`, all 11 frontend tests, and the Windows x64 production build. An isolated desktop smoke test checked the default disabled state, activation with auto-detection, deactivation, and Stockfish analysis in Analysis Lab after Patricia was turned off.
+
+Tests cover legal MultiPV lines, Black's mate score, cached searches, enable and disable, missing executables, and persistent settings. Patricia 5.1 ignores targeted root restrictions. Stockfish handles those searches and remains the objective verifier. Stage 4 adds Best, Aggressive, Hyper Aggressive, and Defensive recommendations.
+
 ## 2026-11-30 — Multi-engine stage 2
 
 Added the Go move classifier, configurable Brilliance Score, and Stockfish verification of sacrifice acceptance and rejection. Completed-game review can generate an exercise from a missed brilliant move. The detector also recognizes a single strong defense, tracks centipawn losses, and evaluates mate transitions separately.
