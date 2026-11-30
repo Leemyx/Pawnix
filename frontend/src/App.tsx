@@ -107,7 +107,7 @@ export function App() {
         </header>
         <main className="main-view" ref={main}>
           <div className="content">
-            <div className="page-heading" key={section.id}>
+            <div className="page-heading">
               <h1>{section.label}</h1>
               <p>{section.id === 'overview' ? 'Your home for games, analysis, and training.' : section.summary ?? 'View your desktop workspace and local storage details.'}</p>
             </div>

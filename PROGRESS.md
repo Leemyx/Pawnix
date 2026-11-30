@@ -1,5 +1,9 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Navigation fix
+
+Removed the duplicate React key shared by the page heading and training view. Verified repeated navigation between Daily Training, Mistake Replay and AI Coach in the Windows executable.
+
 ## 2026-11-30 — Multi-engine stage 10
 
 All Go tests and 13 frontend tests passed. Go vet and race checks for the engine, intelligence, and coach packages passed. Windows x64 production build verified. The opt-in regression exercised local Stockfish, Patricia, Lc0, and Maia together and checked cancellation, verification depth, SAN and the evaluation-loss budget.
