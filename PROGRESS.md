@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 7
+
+Mistake Replay now gives progressive hints, accepts legal alternatives verified by Stockfish, shows the continuation and available evidence, and supports offline replay from the exercise position. Daily Training prioritizes due exercises by style and adapts exercise selection to recorded mastery. Opening and endgame exercises use mistakes from completed games. SQLite schema v5 preserves attempts and adds scheduled reviews, mastery and daily and weekly progress.
+
+The Go suite with Stockfish 19, go vet, 16 frontend tests and the Windows x64 production build passed. The Stockfish integration covered exercise generation, an alternative mate, rejection of stalemate and illegal input, and a forced replay reply. Storage tests covered review intervals, mastery, early retries and assisted attempts.
+
+Exercise generation checks up to eight eligible half-moves per search. Older exercises enter the review queue without retroactive mastery. The next phase adds complete offline games against Stockfish and Opening Trainer.
+
 ## 2026-11-30 — Training side selection
 
 Mistake Replay and Daily Training select the side from the saved Player Profile name, or the Chess.com username when no profile exists. The selector labels both colors with their players, supports a manual override and asks for a choice when the match is ambiguous or missing.

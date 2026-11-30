@@ -66,6 +66,8 @@
 ## Multi-engine stage 9
 
 - Training analyzes completed local PGNs through the same verifier, stores source game and ply in SQLite, and checks legal answers before counting attempts. The most recent eight eligible moves bound one exercise search.
+- SQLite schema v5 adds append-only review events alongside existing attempts. The latest event provides the due date and mastery level. An incorrect move, hint-assisted solution or reveal resets the level and schedules a review in ten minutes. Unassisted successes advance to 1, 3, 7 and 14 days when the review is due. Attempts and scheduling updates share a transaction. Earlier exercises without a schedule are available for review.
+- Training uses targeted Stockfish searches for alternative answers and compares centipawn and forced-mate scores separately. Offline replay validates the full move history from a saved exercise before asking Stockfish for a reply. Replay uses cancelable study tasks and does not alter mastery or attempt counts.
 - The optional coach calls LM Studio over loopback. It supplies server-held evidence and accepts only validated indexes into that evidence. Refused redirects, bounded requests, cancellation, and deterministic fallback preserve offline operation. GPU workers release their processes before requesting a model.
 
 ## Phase 4

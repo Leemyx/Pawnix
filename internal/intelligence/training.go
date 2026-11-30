@@ -3,8 +3,10 @@ package intelligence
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
+	"chessnexus/internal/engine"
 	"github.com/corentings/chess/v2"
 )
 
@@ -18,11 +20,12 @@ type TrainingExercise struct {
 	Class    Class    `json:"class"`
 	Style    Style    `json:"style"`
 	Line     []string `json:"line"`
+	Evidence []string `json:"evidence"`
 }
 
-func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style Style, skip map[int]bool) (*TrainingExercise, error) {
+func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style Style, skip map[int]bool, minLossCP int) (*TrainingExercise, error) {
 	switch style {
-	case StyleBest, StyleAggressive, StyleDefensive, StyleTactical, StyleBrilliant:
+	case StyleBest, StyleAggressive, StyleDefensive, StyleTactical, StyleBrilliant, Style("Opening"), StyleEndgame:
 	default:
 		return nil, errors.New("unsupported training style")
 	}
@@ -47,6 +50,10 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 		if pos.Turn().String() != side || skip[ply] || len(pos.ValidMovesUnsafe()) < 2 {
 			continue
 		}
+		if (style == Style("Opening") && profilePhase(pos) != "opening") ||
+			(style == StyleEndgame && profilePhase(pos) != "endgame") {
+			continue
+		}
 		checked++
 		move := uci.Encode(pos, moves[ply])
 		review, err := d.review(ctx, pos, move)
@@ -58,7 +65,7 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 			solution = review.Exceptional
 		}
 		if solution == nil || review.Played == nil || solution.UCI == move ||
-			!materiallyWorse(pos.Turn(), *review.Played, *solution, 100) {
+			!materiallyWorse(pos.Turn(), *review.Played, *solution, minLossCP) {
 			continue
 		}
 		evidence := d.styleEvidence(pos, *solution)
@@ -83,7 +90,60 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 			}
 		}
 		return &TrainingExercise{Ply: ply, FEN: pos.String(), Played: review.Played.SAN, Solution: solution.UCI,
-			SAN: solution.SAN, Class: review.Class, Style: style, Line: solution.Variation}, nil
+			SAN: solution.SAN, Class: review.Class, Style: style, Line: solution.Variation,
+			Evidence: append(PlanEvidence(pos.String(), solution.UCI), review.PlayedEvidence(pos.String())...)}, nil
 	}
 	return nil, nil
+}
+
+// VerifyTrainingAlternative compares legal roots at a common Stockfish depth.
+func (d *Detector) VerifyTrainingAlternative(ctx context.Context, pos *chess.Position, move, solution string) (bool, error) {
+	best, err := d.search(ctx, pos, nil, 1, true)
+	if err != nil {
+		return false, err
+	}
+	roots := []string{move}
+	for _, root := range []string{best[0].UCI, solution} {
+		if slices.Contains(roots, root) {
+			continue
+		}
+		roots = append(roots, root)
+	}
+	lines, err := d.search(ctx, pos, roots, len(roots), true)
+	if err != nil {
+		return false, err
+	}
+	if lines[0].Depth < d.options.ProbeDepth {
+		return false, errors.New("Stockfish reached insufficient depth to grade the alternative")
+	}
+	answer := find(lines, move)
+	if answer == nil {
+		return false, errors.New("Stockfish did not verify the submitted move")
+	}
+	return acceptableTrainingScore(pos.Turn(), answer.Score, lines[0].Score), nil
+}
+
+func acceptableTrainingScore(turn chess.Color, answer, best engine.Score) bool {
+	got, want := relative(turn, answer), relative(turn, best)
+	if answer.Kind == "cp" && best.Kind == "cp" {
+		return want-got <= 45 && (want < -80 || got >= -80) && (want < 150 || got >= 150)
+	}
+	if best.Kind == "mate" && want > 0 {
+		return answer.Kind == "mate" && got > 0 && got <= want+2
+	}
+	if answer.Kind == "mate" && got < 0 {
+		return best.Kind == "mate" && want < 0 && got <= want
+	}
+	return true
+}
+
+func (d *Detector) TrainingReply(ctx context.Context, pos *chess.Position) (string, error) {
+	if len(pos.ValidMovesUnsafe()) == 0 {
+		return "", nil
+	}
+	lines, err := d.search(ctx, pos, nil, 1, false)
+	if err != nil {
+		return "", err
+	}
+	return lines[0].UCI, nil
 }

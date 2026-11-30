@@ -126,7 +126,7 @@ export function App() {
             {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessCom.settings.username}
               stockfishReady={engine.status?.kind === 'ready'} />}
             {section.id === 'coach' && <CoachSettings />}
-            {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username}
+            {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status}

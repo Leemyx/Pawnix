@@ -284,6 +284,8 @@ Flux:
 
 Permite rejucarea poziției împotriva Stockfish, explorând consecințele mutărilor alternative.
 
+Antrenamentul pornește din partide locale încheiate. Indiciile dezvăluie întâi tipul piesei și apoi pătratul de plecare. Stockfish compară alternativele la aceeași adâncime. Pentru evaluări în centipioni, o alternativă poate pierde cel mult 45 cp și trebuie să păstreze pragurile de poziție apărabilă (−80 cp) și avantaj clar (+150 cp), când mutarea de referință le atinge. Evaluările de mat sunt tratate separat. Rejucarea poziției este offline și se desfășoară separat de punctajul exercițiului.
+
 ## 11. Adaptive Training
 
 Generează un plan zilnic personalizat în funcție de istoricul utilizatorului.
@@ -302,6 +304,8 @@ Dificultatea trebuie să se adapteze în funcție de performanțele reale.
 Creează un sistem de mastery pentru fiecare abilitate, cu criterii transparente de progres.
 
 Adaugă obiective zilnice și săptămânale, fără mecanisme punitive pentru zilele ratate.
+
+Planul pune pe primul loc stilurile cu cele mai multe exerciții noi sau nereușite ajunse la termen, apoi numărul total de exerciții disponibile și nivelul mediu de stăpânire. Obiectivele sunt 3 exerciții distincte pe zi și 12 pe săptămână, în fusul local, cu săptămâna începând luni. Progresul numără exercițiile încheiate prin răspuns corect sau dezvăluire. Numai rezolvările fără ajutor cresc nivelul. Patru rezolvări succesive la termen marchează exercițiul ca stăpânit. Pragul folosit la generarea de exerciții noi este 100 cp la început. După cel puțin trei exerciții exersate într-un stil, pragul devine 150 cp pentru greșeli mai evidente sau 75 cp când cel puțin jumătate dintre exercițiile exersate sunt stăpânite. Exercițiile de deschidere și final provin din partidele proprii, iar practica împotriva motorului pornește din pozițiile lor. Jocurile complete împotriva motorului și repertoriul de deschideri rămân în faza 8.
 
 ## 12. Modul Play vs AI
 

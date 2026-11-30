@@ -1,14 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
-import { GenerateTrainingExercise, ListGames, PlayerProfile, SubmitTrainingMove, TrainingStats } from '../../wailsjs/go/main/App'
+import { CancelStudyTask, GenerateTrainingExercise, ListGames, NextTrainingReview, PlayerProfile, ReplayTrainingReply, SubmitTrainingMove, TrainingPlan, TrainingStats } from '../../wailsjs/go/main/App'
 import type { intelligence, storage } from '../../wailsjs/go/models'
 import { Chessboard } from './Chessboard'
-import { errorMessage } from './study'
+import { errorMessage, pieceNames } from './study'
 import { useStudyTask } from './useStudyTask'
 import { playerSide } from './playerSide'
 
 function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.TrainingExercise; onAttempt: () => void }) {
-  const chess = useMemo(() => new Chess(exercise.fen), [exercise.fen])
+  const [history, setHistory] = useState<string[]>()
+  const [pendingReplay, setPendingReplay] = useState<string[]>()
+  const chess = useMemo(() => {
+    const position = new Chess(exercise.fen)
+    for (const move of history ?? []) position.move(move)
+    return position
+  }, [exercise.fen, history])
+  const orientation = useMemo(() => new Chess(exercise.fen).turn(), [exercise.fen])
   const legal = useMemo(() => chess.moves({ verbose: true }), [chess])
   const pieces = useMemo(() => new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : [])), [chess])
   const [selected, setSelected] = useState<Square>()
@@ -17,39 +24,83 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
   const [message, setMessage] = useState('')
   const [revealed, setRevealed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const targets = new Set(legal.filter((move) => move.from === selected).map((move) => move.to))
+  const [hint, setHint] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const active = useRef<string | undefined>(undefined)
+  useEffect(() => () => {
+    if (active.current) void CancelStudyTask(active.current).catch(() => {})
+    active.current = undefined
+  }, [])
+  const locked = busy || Boolean(pendingReplay) || (revealed && !history) || chess.isGameOver()
+  const targets = new Set(locked ? [] : legal.filter((move) => move.from === selected).map((move) => move.to))
 
-  async function submit(uci: string) {
+  async function run(operation: (task: string) => Promise<() => void>) {
+    if (active.current) return
+    const task = crypto.randomUUID()
+    active.current = task
     setBusy(true)
-    setAnswer(uci)
     try {
-      const correct = await SubmitTrainingMove(exercise.id, uci)
-      onAttempt()
-      setMessage(correct ? 'Correct.' : 'Try another move.')
-      if (correct) setRevealed(true)
+      const apply = await operation(task)
+      if (active.current === task) apply()
     } catch (error) {
-      setMessage(errorMessage(error))
+      if (active.current === task) setMessage(errorMessage(error))
     } finally {
-      setBusy(false)
+      if (active.current === task) {
+        active.current = undefined
+        setBusy(false)
+      }
     }
   }
 
+  function reply(moves: string[]) {
+    setPendingReplay(moves)
+    void run(async (task) => {
+      const response = await ReplayTrainingReply(task, exercise.id, moves)
+      return () => {
+        setHistory(response ? [...moves, response] : moves)
+        setPendingReplay(undefined)
+        setMessage(response ? 'Stockfish replied.' : 'Replay complete.')
+      }
+    })
+  }
+
+  function submit(uci: string) {
+    setSelected(undefined)
+    if (history) {
+      reply([...history, uci])
+      return
+    }
+    setAnswer(uci)
+    void run(async (task) => {
+      const correct = await SubmitTrainingMove(task, exercise.id, uci, hint > 0 || failed)
+      return () => {
+        onAttempt()
+        setMessage(!uci ? 'Solution revealed. This exercise will return for review.' : correct
+          ? uci === exercise.solution ? 'Correct.' : 'Stockfish verified this alternative.'
+          : 'Try another move.')
+        if (correct || !uci) setRevealed(true)
+        else setFailed(true)
+      }
+    })
+  }
+
   function choose(from: Square, to: Square) {
-    if (busy || revealed) return
+    if (locked) return
     const choices = legal.filter((move) => move.from === from && move.to === to)
     if (!choices.length) return
     if (choices[0].promotion) setPromotion({ from, to })
     else void submit(choices[0].lan)
   }
 
-  const solution = legal.find((move) => move.lan === exercise.solution)
+  const solution = history ? undefined : legal.find((move) => move.lan === exercise.solution)
   return (
     <div className="training-board-wrap">
-      <p>{chess.turn() === 'w' ? 'White' : 'Black'} to move · Find the improvement at ply {exercise.ply + 1}</p>
-      <Chessboard pieces={pieces} orientation={chess.turn()} selected={selected} legalTargets={targets}
-        movable={new Set(legal.map((move) => move.from))}
+      <p>{history ? 'Offline replay against Stockfish' : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move · Find the improvement at ply ' + (exercise.ply + 1)}</p>
+      <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
+        movable={new Set(locked ? [] : legal.map((move) => move.from))}
         arrows={revealed && solution ? [{ from: solution.from, to: solution.to, rank: 1 }] : []}
         onSelect={(square) => {
+          if (locked) return
           if (selected && targets.has(square)) choose(selected, square)
           else setSelected(square)
         }}
@@ -63,10 +114,34 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
         ))}
       </div>}
       <div className="engine-actions">
-        <button type="button" className="chess-button" disabled={busy || revealed} onClick={() => setRevealed(true)}>Reveal solution</button>
+        {!revealed && <>
+          <button type="button" className="chess-button" disabled={busy || hint === 2} onClick={() => setHint(hint + 1)}>Show hint</button>
+          <button type="button" className="chess-button" disabled={busy} onClick={() => submit('')}>Reveal solution</button>
+        </>}
+        {revealed && <button type="button" className="chess-button" disabled={busy} onClick={() => {
+          setHistory(history ? undefined : [])
+          setPendingReplay(undefined)
+          setPromotion(undefined)
+          setSelected(undefined)
+          setMessage('')
+        }}>{history ? 'Back to solution' : 'Replay against Stockfish'}</button>}
+        {pendingReplay && !busy && <button type="button" className="chess-button" onClick={() => reply(pendingReplay)}>Retry Stockfish reply</button>}
+        {busy && <button type="button" className="chess-button" onClick={() => {
+          if (active.current) void CancelStudyTask(active.current).catch(() => {})
+          active.current = undefined
+          setBusy(false)
+        }}>Cancel</button>}
       </div>
-      {message && <p role="status">{answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
-      {revealed && <p><strong>{exercise.san}</strong> · Played {exercise.played} · {exercise.class}<br />{exercise.line.join(' ')}</p>}
+      {!revealed && hint > 0 && solution && <p role="status">{hint === 1
+        ? 'Look for a move with your ' + pieceNames[solution.piece].toLowerCase() + '.'
+        : 'Start from ' + solution.from + '.'}</p>}
+      {busy && <p role="status">Checking with Stockfish or saving your review…</p>}
+      {message && <p role="status">{!history && answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
+      {revealed && !history && <>
+        <p><strong>{exercise.san}</strong> · Played {exercise.played} · {exercise.class}<br />{exercise.line.join(' ')}</p>
+        {exercise.evidence?.map((note) => <p key={note}>{note}</p>)}
+      </>}
+      {history && <p>{chess.history().join(' ')}</p>}
     </div>
   )
 }
@@ -86,7 +161,7 @@ function TrainingSearch({ game, side, style, onAttempt }: { game: number; side: 
   </>
 }
 
-export function Training({ defaultStyle = 'Best', chessComPlayer }: { defaultStyle?: string; chessComPlayer: string }) {
+export function Training({ defaultStyle = 'Best', chessComPlayer, daily }: { defaultStyle?: string; chessComPlayer: string; daily: boolean }) {
   const [games, setGames] = useState<storage.GamePage>()
   const [offset, setOffset] = useState(0)
   const [game, setGame] = useState(0)
@@ -96,6 +171,9 @@ export function Training({ defaultStyle = 'Best', chessComPlayer }: { defaultSty
   const [error, setError] = useState('')
   const [stats, setStats] = useState<storage.TrainingStats>()
   const [attempt, setAttempt] = useState(0)
+  const [plan, setPlan] = useState<storage.TrainingPlan>()
+  const review = useStudyTask<intelligence.TrainingExercise | null>()
+  const reviewed = () => setAttempt((count) => count + 1)
   const selectedGame = games?.games.find((item) => item.id === game)
   const player = profilePlayer === undefined ? '' : profilePlayer || chessComPlayer.trim()
   const detected = playerSide(selectedGame, player)
@@ -125,13 +203,35 @@ export function Training({ defaultStyle = 'Best', chessComPlayer }: { defaultSty
 
   useEffect(() => {
     let current = true
-    TrainingStats().then((value) => { if (current) setStats(value) }).catch((cause: unknown) => {
-      if (current) setError(errorMessage(cause))
-    })
-    return () => { current = false }
+    function refresh() {
+      void Promise.all([TrainingStats(), TrainingPlan()]).then(([value, trainingPlan]) => {
+        if (current) { setStats(value); setPlan(trainingPlan) }
+      }).catch((cause: unknown) => {
+        if (current) setError(errorMessage(cause))
+      })
+    }
+    refresh()
+    const timer = window.setInterval(refresh, 30_000)
+    return () => { current = false; window.clearInterval(timer) }
   }, [attempt])
 
-  return (
+  const focus = plan?.skills.find((skill) => skill.due > 0)
+  return <>
+    <section className="panel engine-panel" aria-label="Scheduled practice">
+      <h2>{daily ? 'Daily plan' : 'Scheduled reviews'}</h2>
+      {plan && <>
+        {daily && <p>{plan.today} / 3 reviews today · {plan.week} / 12 this week</p>}
+        {daily && plan.skills.map((skill) => <p key={skill.style}>{skill.style} · {skill.due} ready · {skill.mastered} of {skill.total} mastered</p>)}
+        {daily && plan.skills.length > 0 && <p>Mastery requires four unassisted scheduled solutions in a row.</p>}
+        <button type="button" className="chess-button primary" disabled={!focus || review.busy}
+          onClick={() => void review.run(() => NextTrainingReview(focus?.style ?? ''))}>
+          {focus ? 'Review ' + focus.style : 'No reviews ready'}
+        </button>
+      </>}
+      {review.error && <p role="alert">{review.error}</p>}
+      {review.result === null && <p>No reviews ready.</p>}
+      {review.result && <ExerciseBoard key={review.result.id} exercise={review.result} onAttempt={reviewed} />}
+    </section>
     <section className="panel engine-panel" aria-label="Completed game training">
       <h2>Train from your games</h2>
       <div className="engine-form">
@@ -151,7 +251,7 @@ export function Training({ defaultStyle = 'Best', chessComPlayer }: { defaultSty
             <option value="b">Black{selectedGame ? ' · ' + selectedGame.black : ''}</option>
           </select></label>
           <label>Training style<select value={style} onChange={(event) => setStyle(event.target.value)}>
-            {['Best', 'Aggressive', 'Defensive', 'Tactical', 'Brilliant'].map((name) => <option key={name}>{name}</option>)}
+            {['Best', 'Aggressive', 'Defensive', 'Tactical', 'Brilliant', 'Opening', 'Endgame'].map((name) => <option key={name}>{name}</option>)}
           </select></label>
         </div>
         {selectedGame && <p className="engine-summary">{detected
@@ -161,7 +261,7 @@ export function Training({ defaultStyle = 'Best', chessComPlayer }: { defaultSty
       {error && <p className="engine-summary" role="alert">{error}</p>}
       {games && !games.games.length && <p className="engine-summary">Import a completed PGN in My Games to begin.</p>}
       {stats && <p className="engine-summary">{stats.correct} correct · {stats.attempts} attempts</p>}
-      <TrainingSearch key={game + '|' + side + '|' + style} game={game} side={side} style={style} onAttempt={() => setAttempt((count) => count + 1)} />
+      <TrainingSearch key={game + '|' + side + '|' + style} game={game} side={side} style={style} onAttempt={reviewed} />
     </section>
-  )
+  </>
 }

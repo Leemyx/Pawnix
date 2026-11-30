@@ -1,8 +1,11 @@
 package storage
 
 import (
+	"database/sql"
+	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestTrainingPersistsAttempts(t *testing.T) {
@@ -41,5 +44,78 @@ func TestTrainingPersistsAttempts(t *testing.T) {
 	plies, err := db.TrainingPlies(ctx, game.FirstID, "w", "Tactical")
 	if err != nil || !plies[0] {
 		t.Fatalf("saved plies %v %v", plies, err)
+	}
+}
+
+func TestTrainingScheduleMasteryAndReset(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "schedule.db")
+	db, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	game, err := db.SaveGames(ctx, []GameInput{sampleGame()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := db.SaveExercise(ctx, game.FirstID, 0, "Tactical", "w", "e2e4", "evidence")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.Local)
+	assertDue := func(at time.Time, want bool) {
+		t.Helper()
+		got, _, err := db.DueTrainingExercise(ctx, "Tactical", at)
+		if (want && (err != nil || got != id)) || (!want && !errors.Is(err, sql.ErrNoRows)) {
+			t.Fatalf("due = %v, id = %d, err = %v at %s", want, got, err, at)
+		}
+	}
+	record := func(move string, correct, assisted bool) {
+		t.Helper()
+		if err := db.SaveTrainingResult(ctx, id, move, correct, assisted, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertDue(now, true)
+	for _, interval := range []time.Duration{24 * time.Hour, 72 * time.Hour, 7 * 24 * time.Hour, 14 * 24 * time.Hour} {
+		record("d2d4", true, false)
+		record("d2d4", true, false) // early retries cannot advance mastery
+		assertDue(now.Add(interval-time.Second), false)
+		now = now.Add(interval)
+		assertDue(now, true)
+	}
+	plan, err := db.GetTrainingPlan(ctx, now)
+	if err != nil || len(plan.Skills) != 1 || plan.Skills[0].Mastered != 1 {
+		t.Fatalf("plan: %+v, %v", plan, err)
+	}
+	record("d2d4", false, false)
+	plan, err = db.GetTrainingPlan(ctx, now)
+	if err != nil || plan.Today != 0 || plan.Skills[0].Mastered != 0 {
+		t.Fatalf("plan after error: %+v, %v", plan, err)
+	}
+	assertDue(now, false)
+	now = now.Add(10 * time.Minute)
+	assertDue(now, true)
+	record("", false, true)
+	record("e2e4", true, true)
+	plan, err = db.GetTrainingPlan(ctx, now)
+	if err != nil || plan.Today != 1 || plan.Week != 1 || plan.Skills[0].Mastered != 0 {
+		t.Fatalf("plan after assisted review: %+v, %v", plan, err)
+	}
+}
+
+func TestTrainingDifficultyUsesPracticeAndMastery(t *testing.T) {
+	for _, test := range []struct {
+		skill TrainingSkill
+		want  int
+	}{
+		{TrainingSkill{Practiced: 2}, 100},
+		{TrainingSkill{Practiced: 4, Mastered: 1}, 150},
+		{TrainingSkill{Practiced: 4, Mastered: 2}, 75},
+	} {
+		if got := test.skill.ExerciseLossThreshold(); got != test.want {
+			t.Errorf("threshold for %+v = %d, want %d", test.skill, got, test.want)
+		}
 	}
 }

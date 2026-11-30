@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"time"
@@ -32,7 +33,18 @@ func (app *App) GenerateTrainingExercise(id string, gameID int64, side, style st
 	if err != nil {
 		return nil, err
 	}
-	exercise, err := detector.ExerciseFromGame(ctx, pgn, side, intelligence.Style(style), skip)
+	plan, err := app.store.GetTrainingPlan(ctx, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	minLossCP := 100
+	for _, skill := range plan.Skills {
+		if skill.Style == style {
+			minLossCP = skill.ExerciseLossThreshold()
+			break
+		}
+	}
+	exercise, err := detector.ExerciseFromGame(ctx, pgn, side, intelligence.Style(style), skip, minLossCP)
 	if err != nil || exercise == nil {
 		return exercise, err
 	}
@@ -44,19 +56,63 @@ func (app *App) GenerateTrainingExercise(id string, gameID int64, side, style st
 	return exercise, err
 }
 
-func (app *App) SubmitTrainingMove(id int64, move string) (bool, error) {
+func (app *App) loadTrainingExercise(ctx context.Context, id int64) (*intelligence.TrainingExercise, error) {
 	if app.storageErr != nil {
-		return false, app.storageErr
+		return nil, app.storageErr
+	}
+	evidence, err := app.store.ExerciseEvidence(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return decodeTrainingExercise(id, evidence)
+}
+
+func decodeTrainingExercise(id int64, evidence string) (*intelligence.TrainingExercise, error) {
+	exercise := new(intelligence.TrainingExercise)
+	if err := json.Unmarshal([]byte(evidence), exercise); err != nil {
+		return nil, err
+	}
+	exercise.ID = id
+	return exercise, nil
+}
+
+func (app *App) NextTrainingReview(style string) (*intelligence.TrainingExercise, error) {
+	if app.storageErr != nil {
+		return nil, app.storageErr
 	}
 	ctx, cancel := context.WithTimeout(app.ctx, 3*time.Second)
 	defer cancel()
-	evidence, err := app.store.ExerciseEvidence(ctx, id)
+	id, evidence, err := app.store.DueTrainingExercise(ctx, style, time.Now())
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return decodeTrainingExercise(id, evidence)
+}
+
+func (app *App) TrainingPlan() (storage.TrainingPlan, error) {
+	if app.storageErr != nil {
+		return storage.TrainingPlan{}, app.storageErr
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 3*time.Second)
+	defer cancel()
+	return app.store.GetTrainingPlan(ctx, time.Now())
+}
+
+func (app *App) SubmitTrainingMove(task string, id int64, move string, assisted bool) (bool, error) {
+	ctx, done, err := app.beginStudyTask(task)
 	if err != nil {
 		return false, err
 	}
-	var exercise intelligence.TrainingExercise
-	if err := json.Unmarshal([]byte(evidence), &exercise); err != nil {
+	defer done()
+	exercise, err := app.loadTrainingExercise(ctx, id)
+	if err != nil {
 		return false, err
+	}
+	if move == "" {
+		return false, app.store.SaveTrainingResult(ctx, id, "", false, true, time.Now())
 	}
 	setup, err := chess.FEN(exercise.FEN)
 	if err != nil {
@@ -66,10 +122,57 @@ func (app *App) SubmitTrainingMove(id int64, move string) (bool, error) {
 	notation := chess.UCINotation{}
 	for candidate := range pos.ValidMovesIter {
 		if notation.Encode(pos, &candidate) == move {
-			return app.store.RecordTrainingAttempt(ctx, id, move)
+			correct := move == exercise.Solution
+			if !correct {
+				detector, err := app.studyDetector()
+				if err != nil {
+					return false, err
+				}
+				correct, err = detector.VerifyTrainingAlternative(ctx, pos, move, exercise.Solution)
+				if err != nil {
+					return false, err
+				}
+			}
+			return correct, app.store.SaveTrainingResult(ctx, id, move, correct, assisted, time.Now())
 		}
 	}
 	return false, errors.New("the submitted move is illegal")
+}
+
+func (app *App) ReplayTrainingReply(task string, id int64, moves []string) (string, error) {
+	ctx, done, err := app.beginStudyTask(task)
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	exercise, err := app.loadTrainingExercise(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	if len(moves) == 0 || len(moves)%2 == 0 || len(moves) > 499 {
+		return "", errors.New("provide a legal replay ending with your move")
+	}
+	setup, err := chess.FEN(exercise.FEN)
+	if err != nil {
+		return "", err
+	}
+	game := chess.NewGame(setup)
+	for _, move := range moves {
+		if game.Outcome() != chess.NoOutcome {
+			return "", errors.New("the replay has already ended")
+		}
+		if err := game.PushNotationMove(move, chess.UCINotation{}, &chess.PushMoveOptions{ForceMainline: true}); err != nil {
+			return "", err
+		}
+	}
+	if game.Outcome() != chess.NoOutcome {
+		return "", nil
+	}
+	detector, err := app.studyDetector()
+	if err != nil {
+		return "", err
+	}
+	return detector.TrainingReply(ctx, game.Position())
 }
 
 func (app *App) TrainingStats() (storage.TrainingStats, error) {
