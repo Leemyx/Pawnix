@@ -1,4 +1,7 @@
-import { ArrowRight, ArrowUpRight, Database, LibraryBig } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
+import { LibraryCounts, ListGames, PlayerProfile, TrainingPlan } from '../wailsjs/go/main/App'
+import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
 import type { StorageState } from './storage'
@@ -7,34 +10,72 @@ import pieceLicense from './assets/pieces/LICENSE.txt?raw'
 import chessLicense from '../node_modules/chess.js/LICENSE?raw'
 import chessGoLicense from './assets/licenses/chess-go.txt?raw'
 
-export function Overview({ storage }: { storage: StorageState }) {
+export function Overview({ storage, revision }: { storage: StorageState; revision: number }) {
+  const [counts, setCounts] = useState<records.LibraryCounts>()
+  const [recent, setRecent] = useState<records.GameSummary[]>()
+  const [plan, setPlan] = useState<records.TrainingPlan>()
+  const [priority, setPriority] = useState<intelligence.Weakness>()
+  const [unavailable, setUnavailable] = useState(false)
+  useEffect(() => {
+    if (storage.kind !== 'ready') return
+    let active = true
+    const failed = () => { if (active) setUnavailable(true) }
+    setUnavailable(false)
+    void LibraryCounts().then((value) => { if (active) setCounts(value) }).catch(failed)
+    void ListGames('', 'completed', 0).then((page) => { if (active) setRecent(page.games.slice(0, 4)) }).catch(failed)
+    void TrainingPlan().then((value) => { if (active) setPlan(value) }).catch(failed)
+    void PlayerProfile().then((value) => { if (active) setPriority(value?.weaknesses.find((item) => item.priority === 1)) }).catch(failed)
+    return () => { active = false }
+  }, [storage.kind, revision])
+  const focus = plan?.skills.find((skill) => skill.due > 0)
   return (
-    <>
+    <div className="dashboard-stack">
       <section className="hero relative overflow-hidden" aria-labelledby="hero-heading">
         <img className="hero-art" src={knight} alt="" />
         <div className="hero-copy relative">
-          <h2 id="hero-heading">Your local chess<br />workspace.</h2>
-          <p>Keep your chess study and training in one place on your computer.</p>
-          <a className="primary-link inline-flex items-center" href="#games">
-            Open My Games <ArrowRight size={17} aria-hidden="true" />
-          </a>
+          <h1 id="hero-heading">Your chess workspace</h1>
+          <p>Analyze positions, revisit your games, and practice with local engines.</p>
+          <div className="hero-actions">
+            <a className="primary-link inline-flex items-center" href={recent?.[0] ? '#analysis/' + recent[0].id : '#analysis'}>
+              {recent?.[0] ? 'Open latest game' : 'Open Analysis Lab'} <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <a className="chess-button" href="#games">My Games</a>
+          </div>
         </div>
       </section>
-
-      <div className="overview-grid grid">
-        <section className="panel" aria-labelledby="games-heading">
-          <header className="panel-header flex items-center">
-            <span className="tile-icon"><LibraryBig size={18} aria-hidden="true" /></span>
-            <div><h2 id="games-heading">Game library</h2><p>Your games on this device</p></div>
-          </header>
-          <div className="empty-state">
-            <h3>Review your saved games</h3>
-            <p>Import PGN files and reopen games from My Games.</p>
-          </div>
+      <dl className="metric-grid">
+        <div className="panel metric"><dt><LibraryBig size={16} aria-hidden="true" /> Completed games</dt><dd>{counts?.completed ?? '—'}</dd></div>
+        <div className="panel metric"><dt><FlaskConical size={16} aria-hidden="true" /> Fully analyzed</dt><dd>{counts?.reviewed ?? '—'}</dd><a className="text-link" href="#statistics">View statistics <ArrowUpRight size={14} aria-hidden="true" /></a></div>
+        <div className="panel metric"><dt><CalendarCheck size={16} aria-hidden="true" /> Reviews today</dt><dd>{plan ? <>{plan.today}<small> / 3</small></> : '—'}</dd></div>
+      </dl>
+      {unavailable && <p className="chess-message error" role="status">Some local data could not be loaded.</p>}
+      <div className="dashboard-columns overview-columns">
+        <section className="panel insight-card" aria-labelledby="games-heading">
+          <div className="card-line"><h2 id="games-heading">Recent games</h2><a className="text-link" href="#games">Open library <ArrowUpRight size={14} aria-hidden="true" /></a></div>
+          {recent?.length ? <ul className="recent-games">
+            {recent.map((game) => <li key={game.id}>
+              <a href={'#analysis/' + game.id}>
+                <span><strong>{game.white === '?' ? 'White' : game.white} vs {game.black === '?' ? 'Black' : game.black}</strong>
+                  <small>{game.playedOn.includes('?') ? 'Date unavailable' : game.playedOn.replaceAll('.', '-')}</small></span>
+                <span className="recent-result">{game.result}<ArrowUpRight size={15} aria-hidden="true" /></span>
+              </a>
+            </li>)}
+          </ul> : <p className="empty-inline">{recent ? 'Import a PGN or finish an offline match to add your first game.' : 'No recent games to show.'}</p>}
         </section>
-        <StoragePanel storage={storage} />
+        <div className="dashboard-stack">
+          <section className="panel insight-card next-practice">
+            <h2>Today’s practice</h2>
+            {focus ? <p>{focus.due} {focus.style.toLowerCase()} {focus.due === 1 ? 'exercise is ready' : 'exercises are ready'} for review.</p>
+              : priority ? <p>{priority.label}. {priority.practice}</p>
+                : <p>Build practice positions from your completed games.</p>}
+            <a className="text-link" href={focus || !priority ? '#training' : '#profile'}>
+              {focus ? 'Review exercises' : priority ? 'See your profile' : 'Open Daily Training'} <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </section>
+          <StoragePanel storage={storage} />
+        </div>
       </div>
-    </>
+    </div>
   )
 }
 

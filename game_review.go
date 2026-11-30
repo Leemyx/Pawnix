@@ -29,7 +29,11 @@ func (app *App) ReviewSavedGame(id string, gameID int64) (intelligence.GameRevie
 	if err != nil {
 		return intelligence.GameReview{}, err
 	}
-	return detector.ReviewGame(ctx, pgn, func(done, total int) {
+	result, err := detector.ReviewGame(ctx, pgn, func(done, total int) {
 		runtime.EventsEmit(app.ctx, "chess:game-review:"+id, GameReviewProgress{Done: done, Total: total})
 	})
+	if err != nil {
+		return result, err
+	}
+	return result, app.store.SaveReviewMetrics(ctx, gameID, result.Metrics)
 }

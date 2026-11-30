@@ -38,7 +38,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
     label: 'Manage',
     sections: [
       { id: 'profile', label: 'Player Profile', icon: UserRound, summary: 'Find recurring weaknesses in your completed games.' },
-      { id: 'statistics', label: 'Statistics', icon: ChartNoAxesCombined, summary: 'Review patterns in your games and training.', planned: 'Statistics from your local data are planned for Phase 9.' },
+      { id: 'statistics', label: 'Statistics', icon: ChartNoAxesCombined, summary: 'Track results, ratings and Stockfish-reviewed moves.' },
       settings,
     ],
   },

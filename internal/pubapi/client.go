@@ -52,18 +52,73 @@ type archiveGame struct {
 	EndTime   int64  `json:"end_time"`
 }
 
+type Rating struct {
+	Category string `json:"category"`
+	Value    int    `json:"value"`
+}
+
+type RatingSnapshot struct {
+	Username  string   `json:"username"`
+	FetchedAt string   `json:"fetchedAt"`
+	Ratings   []Rating `json:"ratings"`
+}
+
+func (c *Client) Ratings(ctx context.Context, username, contact string) (RatingSnapshot, error) {
+	username = strings.ToLower(strings.TrimSpace(username))
+	if !usernamePattern.MatchString(username) {
+		return RatingSnapshot{}, errors.New("enter a valid Chess.com username")
+	}
+	agent, err := userAgent(contact)
+	if err != nil {
+		return RatingSnapshot{}, err
+	}
+	select {
+	case <-ctx.Done():
+		return RatingSnapshot{}, ctx.Err()
+	case c.gate <- struct{}{}:
+	}
+	defer func() { <-c.gate }()
+	type ratingStats struct {
+		Last struct{ Rating int }
+	}
+	var data struct {
+		Bullet ratingStats `json:"chess_bullet"`
+		Blitz  ratingStats `json:"chess_blitz"`
+		Rapid  ratingStats `json:"chess_rapid"`
+		Daily  ratingStats `json:"chess_daily"`
+	}
+	if err := c.get(ctx, c.base+username+"/stats", agent, &data); err != nil {
+		return RatingSnapshot{}, err
+	}
+	result := RatingSnapshot{Username: username, FetchedAt: time.Now().UTC().Format(time.RFC3339), Ratings: []Rating{}}
+	for _, entry := range []Rating{{"bullet", data.Bullet.Last.Rating}, {"blitz", data.Blitz.Last.Rating},
+		{"rapid", data.Rapid.Last.Rating}, {"daily", data.Daily.Last.Rating}} {
+		if entry.Value > 0 && entry.Value <= 5000 {
+			result.Ratings = append(result.Ratings, entry)
+		}
+	}
+	return result, nil
+}
+
+func userAgent(contact string) (string, error) {
+	contact = strings.TrimSpace(contact)
+	if len(contact) > 200 || strings.ContainsAny(contact, "\r\n") {
+		return "", errors.New("invalid PubAPI contact")
+	}
+	if contact == "" {
+		return "ChessNexus/1.0", nil
+	}
+	return "ChessNexus/1.0 (contact: " + contact + ")", nil
+}
+
 func (c *Client) CompletedGames(ctx context.Context, username, contact string, limit int) ([]storage.GameInput, error) {
 	username = strings.ToLower(strings.TrimSpace(username))
-	contact = strings.TrimSpace(contact)
 	if !usernamePattern.MatchString(username) || limit < 1 || limit > 500 {
 		return nil, errors.New("enter a Chess.com username and a game count from 1 to 500")
 	}
-	if len(contact) > 200 || strings.ContainsAny(contact, "\r\n") {
-		return nil, errors.New("invalid PubAPI contact")
-	}
-	agent := "ChessNexus/1.0"
-	if contact != "" {
-		agent += " (contact: " + contact + ")"
+	agent, err := userAgent(contact)
+	if err != nil {
+		return nil, err
 	}
 	select {
 	case <-ctx.Done():

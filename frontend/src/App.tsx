@@ -16,6 +16,7 @@ import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
 import { PlayOffline } from './chess/PlayOffline'
 import { OpeningTrainer } from './chess/OpeningTrainer'
+import { StatisticsView } from './chess/StatisticsView'
 
 type EngineChoice = 'Automatic' | AnalysisEngine
 const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0', 'Maia']
@@ -68,6 +69,7 @@ export function App() {
 
   return (
     <div className="shell grid">
+      <button className="skip-content" type="button" onClick={() => main.current?.focus()}>Skip to content</button>
       <aside className="sidebar flex flex-col" aria-label="Sidebar">
         <a className="brand flex items-center" href="#overview" aria-label="Chess Nexus overview">
           <span className="brand-mark" aria-hidden="true">♞</span>
@@ -105,19 +107,21 @@ export function App() {
             <span>Workspace</span><ChevronRight size={13} aria-hidden="true" />
             <span className="current-crumb">{section.label}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="workspace-tools flex items-center">
             <PlayingStyleSelect value={playingStyle} onChange={changePlayingStyle} />
-            <span className="offline-label flex items-center"><ShieldCheck size={15} aria-hidden="true" /> Offline workspace</span>
+            <span className="offline-label flex items-center" title="Local workspace"><ShieldCheck size={15} aria-hidden="true" /><span>Offline workspace</span></span>
           </div>
         </header>
-        <main className="main-view" ref={main}>
-          <div className="content">
-            <div className="page-heading">
+        <main className="main-view" ref={main} tabIndex={-1}>
+          <div className={'content section-' + section.id}>
+            {section.id !== 'overview' && <div className="page-heading">
               <h1>{section.label}</h1>
-              <p>{section.id === 'overview' ? 'Your home for games, analysis, and training.' : section.summary ?? 'View your desktop workspace and local storage details.'}</p>
-            </div>
-            {section.id === 'overview' && <Overview storage={storage} />}
-            {section.id === 'settings' && <div className="settings-stack">
+              <p>{section.summary ?? 'Configure local engines and storage.'}</p>
+            </div>}
+            {section.id === 'overview' && <Overview storage={storage} revision={chessCom.revision} />}
+            {section.id === 'statistics' && <StatisticsView username={chessCom.settings.username}
+              contact={chessCom.settings.contact} importRevision={chessCom.revision} />}
+            {section.id === 'settings' && <div className="settings-stack settings-grid">
               <EngineSettings status={engine.status} error={engine.error} onSave={engine.accept} />
               <StoragePanel storage={storage} details />
               <EngineSettings name="Patricia" status={patricia.status} error={patricia.error} onSave={patricia.accept} />

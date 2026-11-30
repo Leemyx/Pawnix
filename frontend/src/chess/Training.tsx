@@ -216,17 +216,23 @@ export function Training({ defaultStyle = 'Best', chessComPlayer, daily }: { def
   }, [attempt])
 
   const focus = plan?.skills.find((skill) => skill.due > 0)
-  return <>
+  return <div className="training-layout">
     <section className="panel engine-panel" aria-label="Scheduled practice">
       <h2>{daily ? 'Daily plan' : 'Scheduled reviews'}</h2>
       {plan && <>
-        {daily && <p>{plan.today} / 3 reviews today · {plan.week} / 12 this week</p>}
-        {daily && plan.skills.map((skill) => <p key={skill.style}>{skill.style} · {skill.due} ready · {skill.mastered} of {skill.total} mastered</p>)}
+        {daily && <div className="training-goals">
+          <label><span>Today <strong>{plan.today} / 3</strong></span><progress value={Math.min(plan.today, 3)} max={3} /></label>
+          <label><span>This week <strong>{plan.week} / 12</strong></span><progress value={Math.min(plan.week, 12)} max={12} /></label>
+        </div>}
+        {daily && Boolean(plan.skills.length) && <ul className="skill-list">
+          {plan.skills.map((skill) => <li key={skill.style}><strong>{skill.style}</strong>
+            <span>{skill.due} ready · {skill.mastered} of {skill.total} mastered</span></li>)}
+        </ul>}
         {daily && plan.skills.length > 0 && <p>Mastery requires four unassisted scheduled solutions in a row.</p>}
-        <button type="button" className="chess-button primary" disabled={!focus || review.busy}
+        <div className="engine-actions"><button type="button" className="chess-button primary" disabled={!focus || review.busy}
           onClick={() => void review.run(() => NextTrainingReview(focus?.style ?? ''))}>
           {focus ? 'Review ' + focus.style : 'No reviews ready'}
-        </button>
+        </button></div>
       </>}
       {review.error && <p role="alert">{review.error}</p>}
       {review.result === null && <p>No reviews ready.</p>}
@@ -263,5 +269,5 @@ export function Training({ defaultStyle = 'Best', chessComPlayer, daily }: { def
       {stats && <p className="engine-summary">{stats.correct} correct · {stats.attempts} attempts</p>}
       <TrainingSearch key={game + '|' + side + '|' + style} game={game} side={side} style={style} onAttempt={reviewed} />
     </section>
-  </>
+  </div>
 }

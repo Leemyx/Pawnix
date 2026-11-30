@@ -12,9 +12,10 @@ import (
 )
 
 type GameReview struct {
-	Moves       []Review `json:"moves"`
-	Precision   *float64 `json:"precision"`
-	ScoredPlies int      `json:"scoredPlies"`
+	Moves       []Review                `json:"moves"`
+	Precision   *float64                `json:"precision"`
+	ScoredPlies int                     `json:"scoredPlies"`
+	Metrics     []storage.ReviewMetrics `json:"-"`
 }
 
 func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int, int)) (GameReview, error) {
@@ -40,6 +41,7 @@ func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int
 		progress(0, len(moves))
 	}
 	var quality float64
+	metrics := make(map[[2]string]*storage.ReviewMetrics)
 	for i, move := range moves {
 		if err := ctx.Err(); err != nil {
 			return GameReview{}, err
@@ -52,14 +54,30 @@ func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int
 		if review.Played == nil || review.Best == nil {
 			return GameReview{}, fmt.Errorf("half-move %d: missing Stockfish evidence", i+1)
 		}
+		key := [2]string{pos.Turn().String(), profilePhase(pos)}
+		row := metrics[key]
+		if row == nil {
+			row = &storage.ReviewMetrics{Side: key[0], Phase: key[1]}
+			metrics[key] = row
+		}
+		row.Moves++
+		if review.Class == Blunder {
+			row.Blunders++
+		}
 		if review.LossCP != nil {
-			quality += 100 * math.Exp(-float64(*review.LossCP)/150)
+			points := 100 * math.Exp(-float64(*review.LossCP)/150)
+			quality += points
+			row.Quality += points
+			row.Scored++
 			result.ScoredPlies++
 		}
 		result.Moves = append(result.Moves, review)
 		if progress != nil {
 			progress(i+1, len(moves))
 		}
+	}
+	for _, row := range metrics {
+		result.Metrics = append(result.Metrics, *row)
 	}
 	if result.ScoredPlies > 0 {
 		precision := quality / float64(result.ScoredPlies)

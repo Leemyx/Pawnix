@@ -369,6 +369,8 @@ Adaugă filtre și grafice interactive.
 
 Nu afișa statistici inventate atunci când baza de date este goală.
 
+Faza 9 afișează rezultatele locale pentru jucătorul selectat, cu filtre pentru culoare, perioadă și ritm. Precizia agregată folosește doar mutările cu evaluări comparabile în centipioni și ponderare egală per mutare. Rata gafelor folosește toate mutările analizate ale jucătorului. Fazele folosesc aceleași reguli ca profilul jucătorului. Graficele de rating folosesc până la 60 de valori Elo înregistrate în PGN pentru fiecare categorie Chess.com. Ratingurile publice curente se descarcă la cerere și ultima captură se poate consulta offline. Statisticile de deschidere folosesc eșantionul recent de până la 40 de partide, iar comparația cere minimum două partide în aceeași deschidere.
+
 ## 15. Design și experiența utilizatorului
 
 Creează o interfață originală, premium și modernă.

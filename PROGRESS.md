@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-11-30 — Phase 9
+
+Overview now shows completed and reviewed game counts, recent games, daily progress and the next practice action. Statistics shows filtered results by color, Stockfish precision and blunder rates by phase, interactive imported Elo history, public rating snapshots, opening results, profile weaknesses and training activity. SQLite schema v6 saves side-and-phase summaries from full reviews.
+
+Refined the graphite-purple workspace with responsive navigation, better focus outlines, consistent controls, clearer board and clock layouts, and visible training progress. Go tests with Stockfish 19, Go vet, 24 frontend tests and the Windows x64 build passed. Chrome headless checks with fixture data covered eight routes at widths of 390, 680 and 1440 pixels and exercised the rating chart keyboard controls and report filters.
+
+Previously reviewed games need a new full review to populate the statistics. Opening results use the separate 40-game sample. PubAPI rating refresh was verified with HTTP fixtures, and a live public response confirmed the rating fields. The next phase covers audit, performance, cross-platform checks and distribution.
+
 ## 2026-11-30 — Phase 8
 
 Play vs AI supports complete offline games against local Stockfish, five difficulty tiers, an adaptive opponent, both colors, untimed or increment clocks, and optional training hints. Completed games with moves are saved in My Games and analyzed automatically. A position can be replayed with a fresh clock without editing the saved game.

@@ -169,8 +169,8 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
     } catch (cause) { setLineError(errorMessage(cause)) }
   }
 
-  return <div className="settings-stack">
-    <section className="panel engine-panel">
+  return <div className="settings-stack openings-layout">
+    <section className="panel engine-panel opening-study">
       <h2>Opening study</h2>
       <div className="engine-form">
         <div className="engine-fields">

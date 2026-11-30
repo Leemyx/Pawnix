@@ -3,6 +3,7 @@ package intelligence
 import (
 	"context"
 	"errors"
+	"math"
 	"os"
 	"slices"
 	"testing"
@@ -63,5 +64,18 @@ func TestStockfishCompleteGameReview(t *testing.T) {
 	}
 	if result.ScoredPlies < 1 || result.ScoredPlies >= 4 || result.Precision == nil || *result.Precision < 0 || *result.Precision > 100 {
 		t.Fatalf("invalid precision = %+v", result)
+	}
+	seen := make(map[string]bool)
+	scored, quality := 0, 0.0
+	for _, row := range result.Metrics {
+		if row.Phase != "opening" || row.Moves != 2 || seen[row.Side] {
+			t.Fatalf("unexpected review metrics: %+v", result.Metrics)
+		}
+		seen[row.Side] = true
+		scored += row.Scored
+		quality += row.Quality
+	}
+	if !seen["w"] || !seen["b"] || scored != result.ScoredPlies || math.Abs(quality/float64(scored)-*result.Precision) > 0.0001 {
+		t.Fatalf("phase metrics diverge from the complete game: %+v", result.Metrics)
 	}
 }

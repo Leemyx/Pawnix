@@ -29,8 +29,11 @@ var gameImportMigration string
 //go:embed migrations/005_training_schedule.sql
 var trainingScheduleMigration string
 
+//go:embed migrations/006_review_metrics.sql
+var reviewMetricsMigration string
+
 // The index of each migration is its previous schema version.
-var migrations = []string{settingsMigration, gamesMigration, trainingMigration, gameImportMigration, trainingScheduleMigration}
+var migrations = []string{settingsMigration, gamesMigration, trainingMigration, gameImportMigration, trainingScheduleMigration, reviewMetricsMigration}
 
 type Store struct {
 	db   *sql.DB

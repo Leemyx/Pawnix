@@ -90,3 +90,22 @@ func TestRateLimitAndUntrustedArchive(t *testing.T) {
 		t.Fatalf("unexpected requests: %d", calls)
 	}
 }
+
+func TestRatingsUsePublicCategoriesOnly(t *testing.T) {
+	c := New()
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.String() != endpoint+"demo/stats" || r.UserAgent() != "ChessNexus/1.0" {
+			t.Fatal("unexpected ratings request", r.URL)
+		}
+		return fixtureResponse(http.StatusOK, map[string]any{
+			"fide": 0, "chess960_daily": map[string]any{"last": map[string]int{"rating": 1920}},
+			"chess_blitz": map[string]any{"last": map[string]int{"rating": 1500}},
+			"chess_rapid": map[string]any{"last": map[string]int{"rating": 1608}},
+			"chess_daily": map[string]any{"last": map[string]int{"rating": 0}},
+		}), nil
+	})
+	got, err := c.Ratings(t.Context(), " Demo ", "")
+	if err != nil || got.Username != "demo" || got.FetchedAt == "" || !slices.Equal(got.Ratings, []Rating{{"blitz", 1500}, {"rapid", 1608}}) {
+		t.Fatalf("ratings = %+v, error = %v", got, err)
+	}
+}
