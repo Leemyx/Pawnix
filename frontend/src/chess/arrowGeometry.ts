@@ -20,14 +20,14 @@ export function arrowGeometry(order: readonly Square[], { from, to, knight }: Bo
   const firstY = bent && Math.abs(dy) < 2 ? 0 : dy / firstLength
   const lastX = bent ? dx - firstX * 2 : firstX
   const lastY = bent ? dy - firstY * 2 : firstY
-  const tipX = endX + lastX * .24
-  const tipY = endY + lastY * .24
-  const baseX = endX - lastX * .27
-  const baseY = endY - lastY * .27
+  const tipX = endX + lastX * .12
+  const tipY = endY + lastY * .12
+  const baseX = endX - lastX * .17
+  const baseY = endY - lastY * .17
   return {
     start: [x + firstX * .19, y + firstY * .19],
     corner: bent ? [x + firstX * 2, y + firstY * 2] : undefined,
     base: [baseX, baseY],
-    head: [[tipX, tipY], [baseX - lastY * .24, baseY + lastX * .24], [baseX + lastY * .24, baseY - lastX * .24]],
+    head: [[tipX, tipY], [baseX - lastY * .13, baseY + lastX * .13], [baseX + lastY * .13, baseY - lastX * .13]],
   }
 }

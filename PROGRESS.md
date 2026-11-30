@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Visual Teaching refinement
+
+Analysis Lab now keeps all returned MultiPV alternatives visible with Visual teaching enabled, even if style ranking produces a shorter shortlist. The green arrow and Best label identify the raw Stockfish leader. The instruction still focuses on one move, and teaching and regular engine arrows are thin, translucent and drawn beneath the pieces.
+
+Stockfish 19 returned three starting-position candidates and one in a forced-move fixture. All 34 frontend tests and the Windows x64 build passed. Browser checks at 390, 680 and 1440 pixels confirmed three visible arrows, the preserved shortlist alternatives and the best move color.
+
 ## 2026-11-30 — Increment 6.1
 
 Analysis Lab highlights the starting square in yellow and the destination in green for a Stockfish-verified recommendation. It shows a directional arrow and a piece-name instruction before the SAN. The instruction handles captures, en passant, castling, promotions, checks and mate. Knight arrows follow an L shape. The persistent teaching toggle is on by default, and guidance runs without LM Studio.

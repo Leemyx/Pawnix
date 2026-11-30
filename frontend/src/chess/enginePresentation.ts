@@ -3,6 +3,19 @@ import { Chess, type Color } from 'chess.js'
 export type EngineScore = { kind: string; value: number }
 type EngineLine = { rank: number; depth: number; score: EngineScore; moves: string[] }
 
+// Style ranking can return a shortlist. Keep the other engine lines available.
+export function keepEngineAlternatives<T extends EngineLine>(engineLines: T[], ranked?: T[]): T[] {
+  if (!ranked?.length) return engineLines
+  const preferred = new Set(ranked.map((line) => line.moves[0]))
+  return [...ranked, ...engineLines.filter((line) => !preferred.has(line.moves[0]))]
+    .map((line, index) => ({ ...line, rank: index + 1 }))
+}
+
+export function candidateColorRank(rank: number, bestRank?: number) {
+  if (bestRank === undefined) return rank
+  return rank === bestRank ? 1 : rank < bestRank ? rank + 1 : rank
+}
+
 export function presentArrows<T extends { rank: number }>(
   lines: T[], show: boolean, verified: boolean, selectedRank?: number,
 ) {

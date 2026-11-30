@@ -6,7 +6,7 @@ import { type usePositionAnalysis } from './useEngine'
 import { PlayingStyleSelect } from './PlayingStyleSelect'
 import type { PlayingStyle } from './playingStyle'
 
-type Variation = NonNullable<ReturnType<typeof describeVariation>>
+type Variation = NonNullable<ReturnType<typeof describeVariation>> & { colorRank: number }
 
 export function EvaluationBar({ score, orientation, perspective, toggle }: {
   score?: EngineScore
@@ -29,7 +29,7 @@ export function EvaluationBar({ score, orientation, perspective, toggle }: {
 
 export function EnginePanel({ status, analysis, lines, perspective, playingStyle, onPlayingStyleChange, appliedStyle,
   engineName, engineChoice, engineChoices, onEngineChoice, scoreSource, verificationMessage, prediction,
-  selected, onSelect, arrows, onArrows, ended, error }: {
+  bestRank, legalMoves, selected, onSelect, arrows, onArrows, ended, error }: {
   status?: engine.Status
   analysis: ReturnType<typeof usePositionAnalysis>
   lines: Variation[]
@@ -44,6 +44,8 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
   scoreSource: string
   verificationMessage?: string
   prediction?: string
+  bestRank?: number
+  legalMoves: number
   selected?: number
   onSelect: (rank: number) => void
   arrows: boolean
@@ -99,13 +101,17 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
         <a className="engine-profile" href="#settings/engines">Configure {engineName}</a>}
       {lines.length > 0 && <>
         <p className="engine-summary">{scoreSource === 'Maia' ? 'Maia prediction' : scoreSource + ' scores · Depth ' + lines[0].depth + ' · ' + (perspective === 'w' ? 'White' : 'Black') + ' perspective'}{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached && scoreSource === engineName ? ' · Cached' : ''}</p>
+        {engineName === 'Stockfish' && status && <p className="engine-summary">
+          {lines.length} of {status.config.multiPV} configured lines
+          {legalMoves < status.config.multiPV ? ' · ' + legalMoves + (legalMoves === 1 ? ' legal move' : ' legal moves') : ''}
+        </p>}
         <ol className="engine-lines" aria-label="Candidate moves">
           {lines.map((line) => (
             <li key={line.rank}>
-              <button type="button" className="engine-line" aria-pressed={selected === line.rank}
+              <button type="button" className="engine-line" aria-pressed={selected === line.rank} data-best={line.rank === bestRank || undefined}
                 onClick={() => onSelect(line.rank)} title={scoreSource === 'Maia' ? undefined : explainScore(line.score, perspective)}>
-                <span className={'engine-rank rank-' + line.rank}>{line.rank}</span>
-                <strong>{line.san}</strong>
+                <span className={'engine-rank rank-' + line.colorRank}>{line.colorRank}</span>
+                <strong>{line.san}{line.rank === bestRank && <span className="best-move-label rank-1">Best</span>}</strong>
                 {scoreSource !== 'Maia' && <span className="engine-score">{formatScore(line.score, perspective)}</span>}
                 <span className="engine-variation">{line.variation}</span>
               </button>

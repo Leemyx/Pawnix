@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_POSITION } from 'chess.js'
-import { describeVariation, explainScore, formatScore, presentArrows, whiteShare } from '../src/chess/enginePresentation.ts'
+import { candidateColorRank, describeVariation, explainScore, formatScore, keepEngineAlternatives, presentArrows, whiteShare } from '../src/chess/enginePresentation.ts'
 
 test('engine candidates have immediate provisional arrows while verification is pending', () => {
   const native = [{ rank: 1, from: 'e2', to: 'e4' }, { rank: 2, from: 'd2', to: 'd4' }]
@@ -11,6 +11,16 @@ test('engine candidates have immediate provisional arrows while verification is 
   const verified = [{ rank: 1, from: 'd2', to: 'd4' }]
   assert.deepEqual(presentArrows(verified, true, true), { arrows: verified, provisional: false })
   assert.deepEqual(presentArrows([], true, false).arrows, [])
+})
+
+test('style shortlists preserve all Stockfish lines and the objective best keeps the green color', () => {
+  const raw = ['e2e4', 'd2d4', 'g1f3'].map((move, i) =>
+    ({ rank: i + 1, depth: 14, score: { kind: 'cp', value: 24 - i * 8 }, moves: [move] }))
+  const display = keepEngineAlternatives(raw, [{ ...raw[2], rank: 1 }, { ...raw[0], rank: 2 }])
+  assert.deepEqual(display.map((line) => [line.moves[0], line.rank]), [['g1f3', 1], ['e2e4', 2], ['d2d4', 3]])
+  assert.deepEqual(display.map((line) => candidateColorRank(line.rank, 2)), [2, 1, 3])
+  assert.equal(presentArrows(display, true, true).arrows.length, 3)
+  assert.deepEqual(keepEngineAlternatives(raw.slice(0, 1)), raw.slice(0, 1))
 })
 
 test('centipawn and mate scores display either perspective and scale the bar', () => {

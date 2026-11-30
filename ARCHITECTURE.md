@@ -94,7 +94,7 @@
 ### Increment 6.1 — Visual Teaching
 
 - Analysis Lab selects a completed Stockfish line or a verified comparison candidate for the current position, then resolves its UCI move against the board's legal moves. The instruction formats chess.js move facts. It does not call the coach or a model.
-- Chessboard accepts an optional teaching cue alongside its existing arrow props. The shared arrow layer uses board order to project the endpoints for either orientation and adds an L bend for teaching knight moves. The WebView preferences retain the teaching toggle. Teaching presents one recommendation at a time, and the existing Show arrows switch still controls arrow visibility.
+- Chessboard accepts an optional teaching cue alongside its existing arrow props. The shared arrow layer draws translucent arrows beneath the pieces, projects the endpoints using board order, and adds an L bend to the focused knight move. Analysis Lab retains the remaining MultiPV alternatives when a style produces a shortlist. It assigns the green arrow from the raw Stockfish leader before applying style order. The WebView retains the teaching toggle. The instruction explains one move at a time, and Show arrows controls the visibility of every arrow.
 
 ## Boundaries for later phases
 

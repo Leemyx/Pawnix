@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import type { Color, Piece, Square } from 'chess.js'
 import { colorName, pieceNames } from './study'
 import { usePreferences } from '../preferencesContext'
-import { BoardArrows, type BoardArrow } from './BoardArrows'
-import type { BoardCue, BoardMove } from './arrowGeometry'
+import { BoardArrows, type BoardArrow, type TeachingArrow } from './BoardArrows'
+import type { BoardMove } from './arrowGeometry'
 
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
@@ -28,7 +28,7 @@ type Props = {
   coordinates?: boolean
   arrows?: BoardArrow[]
   provisionalArrows?: boolean
-  teaching?: BoardCue
+  teaching?: TeachingArrow
   showTeachingArrow?: boolean
   onSelect?: (square: Square) => void
   onMove?: (from: Square, to: Square) => void

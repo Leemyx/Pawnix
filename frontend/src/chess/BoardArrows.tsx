@@ -1,7 +1,8 @@
 import type { Square } from 'chess.js'
 import { arrowGeometry, type BoardCue, type BoardMove } from './arrowGeometry'
 
-export type BoardArrow = BoardMove & { rank: number }
+export type BoardArrow = BoardMove & { rank: number; colorRank?: number }
+export type TeachingArrow = BoardCue & { colorRank?: number }
 
 function Arrow({ order, move, className }: { order: readonly Square[]; move: BoardCue; className: string }) {
   const geometry = arrowGeometry(order, move)
@@ -19,12 +20,18 @@ export function BoardArrows({ order, arrows, provisional, teaching }: {
   order: readonly Square[]
   arrows: BoardArrow[]
   provisional: boolean
-  teaching?: BoardCue
+  teaching?: TeachingArrow
 }) {
   if (!arrows.length && !teaching) return null
+  const samePath = (move: BoardMove) => teaching !== undefined && move.from === teaching.from && move.to === teaching.to
+  const teachingColor = arrows.find((move) => samePath(move) && (move.colorRank ?? move.rank) === 1)
+    ? 1 : teaching?.colorRank
   return <svg className={provisional ? 'board-arrows provisional' : 'board-arrows'} viewBox="0 0 8 8" aria-hidden="true">
-    {[...arrows].reverse().map((move) =>
-      <Arrow key={move.rank} order={order} move={move} className={'engine-rank rank-' + move.rank} />)}
-    {teaching && <Arrow order={order} move={teaching} className="teaching-arrow" />}
+    {[...arrows].sort((a, b) => (b.colorRank ?? b.rank) - (a.colorRank ?? a.rank))
+      .filter((move) => !samePath(move))
+      .map((move) => <Arrow key={move.rank} order={order} move={move} className={'engine-rank rank-' + (move.colorRank ?? move.rank)} />)}
+    {teaching && <Arrow order={order} move={teaching} className={
+      'teaching-arrow' + (teachingColor === undefined ? '' : ' rank-' + teachingColor)
+    } />}
   </svg>
 }

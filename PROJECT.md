@@ -217,7 +217,7 @@ Aplicația trebuie să funcționeze și atunci când LLM-ul nu este disponibil, 
 
 ### Increment 6.1 — Visual Teaching System
 
-În Analysis Lab, opțiunea Visual teaching este activă implicit și rămâne salvată. O recomandare Stockfish finalizată sau o mutare aleasă din comparația verificată marchează pătratul de plecare cu galben și destinația cu verde. Săgeata urmează orientarea tablei și arată traseul în L pentru cal. Instrucțiunea folosește numele pieselor și culorile pătratelor, cu notația SAN afișată secundar. Explicațiile despre capturi, rocadă, promovare, șah și mat se bazează pe mutarea legală și funcționează fără LM Studio. Dezactivarea opțiunii revine la săgețile obișnuite de analiză.
+În Analysis Lab, opțiunea Visual teaching este activă implicit și rămâne salvată. O recomandare Stockfish finalizată sau o mutare aleasă din comparația verificată marchează pătratul de plecare cu galben și destinația cu verde. Săgețile subțiri și semitransparente trec pe sub piese. Tabla afișează variantele returnate de Stockfish, până la numărul MultiPV configurat. Săgeata verde și eticheta Best identifică mutarea cu prima evaluare Stockfish, inclusiv când un stil reordonează lista. Săgeata mutării explicate urmează orientarea tablei și arată traseul în L pentru cal. Instrucțiunea folosește numele pieselor și culorile pătratelor, cu notația SAN afișată secundar. Explicațiile despre capturi, rocadă, promovare, șah și mat se bazează pe mutarea legală și funcționează fără LM Studio.
 
 ## 9. Personal Intelligence System
 

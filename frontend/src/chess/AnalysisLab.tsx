@@ -12,7 +12,7 @@ import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
 import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
-import { describeVariation, presentArrows } from './enginePresentation'
+import { candidateColorRank, describeVariation, keepEngineAlternatives, presentArrows } from './enginePresentation'
 import { TeachingInstruction } from './TeachingInstruction'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
@@ -145,7 +145,9 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
     return () => { current = false }
   }, [completed, fen, effectiveStyle, rawLines])
   const currentRanking = ranking?.fen === fen && ranking.style === effectiveStyle && ranking.source === rawLines ? ranking : undefined
-  const displayedLines = currentRanking?.lines ?? rawLines ?? nativeLines
+  const displayedLines = useMemo(() =>
+    keepEngineAlternatives(rawLines ?? nativeLines ?? [], currentRanking?.lines),
+  [rawLines, nativeLines, currentRanking])
   const lines = useMemo(() => {
     const converted = displayedLines?.map((line) => describeVariation(fen, line)) ?? []
     const valid = converted.filter((line) => line !== undefined)
@@ -153,17 +155,23 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   }, [fen, displayedLines])
   const selectedRank = arrowChoice?.fen === fen && arrowChoice.engine === engineName
     ? lines.find((line) => line.san === arrowChoice.san)?.rank : undefined
-  const { arrows, provisional } = presentArrows(lines, showArrows, engineName === 'Stockfish' || Boolean(rawLines), selectedRank)
+  const bestUci = completed ? rawLines?.[0]?.moves[0] : undefined
+  const bestRank = lines.find((line) => line.uci === bestUci)?.rank
+  const coloredLines = lines.map((line) => ({ ...line, colorRank: candidateColorRank(line.rank, bestRank) }))
+  const { arrows, provisional } = presentArrows(coloredLines, showArrows, engineName === 'Stockfish' || Boolean(rawLines),
+    preferences.visualTeaching ? undefined : selectedRank)
   const comparisonKey = [gameId, ply, fen, engineName].join('|')
   const comparisonMove = comparisonArrow?.key === comparisonKey && active
     ? legal.find((move) => move.lan === comparisonArrow.uci) : undefined
   const boardArrows = comparisonMove && showArrows ? [{ ...comparisonMove, rank: 1 }] : arrows
-  const recommendedLine = lines.find((line) => line.rank === selectedRank) ?? lines[0]
+  const recommendedLine = lines.find((line) => line.rank === selectedRank) ?? lines.find((line) => line.rank === bestRank)
   const teachingMove = preferences.visualTeaching && active && !loading && !status.result
     ? comparisonMove ?? (completed && rawLines?.length
       ? legal.find((move) => move.lan === recommendedLine?.uci)
       : undefined)
     : undefined
+  const teachingColorRank = coloredLines.find((line) => line.uci === teachingMove?.lan)?.colorRank
+  const showBestArrow = bestRank !== undefined && arrows.some((line) => line.rank === bestRank)
   const waitingForTeachingMove = loading || analysis.busy || Boolean(
     completed && engineName !== 'Stockfish' && nativeLines?.length && !checked,
   )
@@ -292,14 +300,16 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
               Visual teaching
             </label>
           </div>
-          {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove} />}
+          {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove}
+            showBestArrow={showBestArrow} best={teachingMove?.lan === bestUci} />}
           <div className={preferences.visualTeaching ? 'board-with-evaluation teaching-board' : 'board-with-evaluation'}>
             <EvaluationBar score={reviewScore ?? rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-              arrows={preferences.visualTeaching ? [] : boardArrows} provisionalArrows={!preferences.visualTeaching && !comparisonMove && provisional}
-              teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, knight: teachingMove.piece === 'n' }}
+              arrows={preferences.visualTeaching ? (completed && rawLines?.length ? arrows : []) : boardArrows}
+              provisionalArrows={!preferences.visualTeaching && !comparisonMove && provisional}
+              teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, knight: teachingMove.piece === 'n', colorRank: teachingColorRank }}
               showTeachingArrow={showArrows} onSelect={selectSquare} onMove={attemptMove} />
           </div>
           <div className="board-controls">
@@ -321,7 +331,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
         </section>
         <div className="analysis-side">
           <MoveList moves={study.moves} ply={ply} onJump={jump} />
-          <EnginePanel status={engineStatus} analysis={analysis} lines={lines} perspective={perspective}
+          <EnginePanel status={engineStatus} analysis={analysis} lines={coloredLines} perspective={perspective}
+            bestRank={bestRank} legalMoves={legal.length}
             prediction={engineName === 'Maia' && nativeLines?.[0] ? describeVariation(fen, nativeLines[0])?.san : undefined}
             engineName={engineName} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={onEngineChoice}
             scoreSource={engineName === 'Stockfish' || rawLines ? 'Stockfish' : engineName}
