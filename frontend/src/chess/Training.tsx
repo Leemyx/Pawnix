@@ -6,6 +6,7 @@ import { Chessboard } from './Chessboard'
 import { errorMessage, pieceNames } from './study'
 import { useStudyTask } from './useStudyTask'
 import { playerSide } from './playerSide'
+import { firstTrainingHint } from './trainingHint'
 
 function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.TrainingExercise; onAttempt: () => void }) {
   const [history, setHistory] = useState<string[]>()
@@ -93,6 +94,11 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
   }
 
   const solution = history ? undefined : legal.find((move) => move.lan === exercise.solution)
+  const hintText = !revealed && hint && solution
+    ? hint === 1 ? firstTrainingHint(exercise.fen, exercise.played, solution)
+      : hint === 2 ? 'Look for a move with your ' + pieceNames[solution.piece] + '.'
+        : 'Start from the highlighted square, ' + solution.from + '.'
+    : undefined
   return (
     <div className="training-board-wrap">
       <p>{history ? 'Offline replay against Stockfish' : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move · Find the improvement at ply ' + (exercise.ply + 1)}</p>
@@ -115,7 +121,11 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
       </div>}
       <div className="engine-actions">
         {!revealed && <>
-          <button type="button" className="chess-button" disabled={busy || hint === 2} onClick={() => setHint(hint + 1)}>Show hint</button>
+          <button type="button" className="chess-button" disabled={busy || hint === 3 || !solution} onClick={() => {
+            setHint(hint + 1)
+            setSelected(hint === 2 ? solution?.from : undefined)
+            setPromotion(undefined)
+          }}>{hint ? 'Next hint' : 'Show hint'}</button>
           <button type="button" className="chess-button" disabled={busy} onClick={() => submit('')}>Reveal solution</button>
         </>}
         {revealed && <button type="button" className="chess-button" disabled={busy} onClick={() => {
@@ -132,9 +142,7 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
           setBusy(false)
         }}>Cancel</button>}
       </div>
-      {!revealed && hint > 0 && solution && <p role="status">{hint === 1
-        ? 'Look for a move with your ' + pieceNames[solution.piece].toLowerCase() + '.'
-        : 'Start from ' + solution.from + '.'}</p>}
+      {hintText && <p role="status">{hintText}</p>}
       {busy && <p role="status">Checking with Stockfish or saving your review…</p>}
       {message && <p role="status">{!history && answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
       {revealed && !history && <>

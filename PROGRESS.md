@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.8
+
+Training hints start with a legal board fact or a guidance prompt. Later hints name the piece and select it on the board. The original move may be replayed locally to check whether the opponent could legally capture the moved piece. Any hint still marks the attempt as assisted.
+
+The Go suite with Stockfish 19, Go vet, 47 frontend tests and the Windows x64 build passed. Chrome headless verified all three hints and assisted submission at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment A.7
 
 Analysis Lab opens the selected verified Stockfish continuation, or the top verified line by default, on a separate board. Learners step forward and back with the next move highlighted and explained. Playback keeps the original position and move history intact.
