@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment B.1
+
+Completed game analysis lists up to five important moments selected from the existing Stockfish classifications. The list is shown in game order. Each entry opens the played position and its review evidence.
+
+The Go suite with Stockfish 19, Go vet, 48 frontend tests and Windows x64 build passed. Chrome headless verified filtering and board navigation at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment A.10
 
 Engine comparison and played-move reviews default to Offline Coach. This path uses the existing verified evidence and skips LM Studio and GPU-resource release. Advanced AI Coach is an explicit selection and retains the evidence fallback.

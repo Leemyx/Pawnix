@@ -255,7 +255,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
       {(saveError || ongoing && (task.error || engineError)) && <p role="alert">{saveError || task.error || engineError}</p>}
       {awaitingSave && <p role="status">Saving completed game…</p>}
     </section>}
-    {active && currentGame && ply > 0 && <GameReviewPanel key={currentGame} gameId={currentGame} ply={shown}
+    {active && currentGame && match && ply > 0 && <GameReviewPanel key={currentGame} gameId={currentGame} gameMoves={match.study.moves} ply={shown}
       onJump={setCursor} perspective={match?.color ?? 'w'} task={review} stockfishReady={ready} autoStart />}
   </div>
 }

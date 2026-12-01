@@ -162,6 +162,10 @@ button.evaluation-bar { cursor: pointer; }
 .continuation-body { display: grid; gap: 10px; }
 .continuation-body .chessboard { width: min(100%, 45vh); justify-self: center; }
 .continuation-body .coordinate-actions { align-items: center; }
+.review-moments { display: grid; gap: 8px; }
+.review-moments h3 { font-weight: 650; }
+.review-moments ul { display: flex; flex-wrap: wrap; gap: 6px; }
+.review-moments [aria-current] { border-color: #b9a5ff; }
 .teaching-instruction {
   display: grid; gap: 4px; margin-bottom: 10px; padding: 9px 11px;
   border: 1px solid var(--border); border-radius: 8px; background: var(--panel);

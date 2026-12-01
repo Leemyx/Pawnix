@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Color } from 'chess.js'
+import type { Color, Move } from 'chess.js'
 import { ReviewSavedGame } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { explainScore, formatScore, whiteShare } from './enginePresentation'
+import { reviewMoments } from './reviewMoments'
 import { useStudyTask } from './useStudyTask'
 
 export function useGameReview() {
   return useStudyTask<{ gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }>()
 }
 
-export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockfishReady, autoStart = false }: {
+export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, task, stockfishReady, autoStart = false }: {
   gameId: number
+  gameMoves: readonly Move[]
   ply: number
   onJump: (ply: number) => void
   perspective: Color
@@ -49,6 +51,7 @@ export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockf
 
   const graph = result?.moves.flatMap((review, index) => review.Played
     ? [{ x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
+  const moments = result ? reviewMoments(result.moves) : []
 
   return (
     <section className="panel notation-panel" aria-label="Completed game analysis">
@@ -64,6 +67,19 @@ export function GameReviewPanel({ gameId, ply, onJump, perspective, task, stockf
       {task.error && <p className="chess-message error" role="alert">{task.error}</p>}
       {result && graph && <>
         {result.precision != null && <p>Precision {result.precision.toFixed(1)}% over {result.scoredPlies} half-moves with centipawn scores.</p>}
+        <section className="review-moments" aria-label="Important moments">
+          <h3>Important moments</h3>
+          {moments.length ? <ul>{moments.map((moment) => {
+            const move = gameMoves[moment.ply - 1]
+            const number = move ? move.before.split(' ')[5] + (move.color === 'w' ? '. ' : '… ') : ''
+            return <li key={moment.ply}>
+            <button className="chess-button" type="button" aria-current={ply === moment.ply ? 'step' : undefined}
+              onClick={() => onJump(moment.ply)}>
+              {number}{moment.played} · {moment.label}
+            </button>
+            </li>
+          })}</ul> : <p>No major mistakes or standout moves were identified in this review.</p>}
+        </section>
         <div className="review-graph" onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect()
           onJump(Math.min(graph.length, Math.max(1, Math.round((event.clientX - bounds.left) / bounds.width * graph.length))))
