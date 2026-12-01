@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PieceLesson } from './PieceLesson'
 import { knightExercises, queenExercises, kingExercises, pawnExercises } from './basicPieceExercises'
 import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
+import { forkExercises, backRankExercises } from './tacticalExercises'
 
 const lessons = [
   { piece: 'n', name: 'Knight', exercises: knightExercises,
@@ -23,9 +24,18 @@ const specialLessons = [
     rule: 'If an enemy pawn advances two squares and lands beside yours, you can capture it as if it had advanced one square.' },
 ] as const
 
-export function PieceLessons({ special = false }: { special?: boolean }) {
+const tacticalLessons = [
+  { piece: 'n', name: 'Knight fork', exercises: forkExercises,
+    rule: 'A fork happens when one piece attacks two targets at once.' },
+  { piece: 'r', name: 'Back-rank mate', exercises: backRankExercises,
+    rule: 'A rook can checkmate along the last row when the king has no way out.' },
+] as const
+
+const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons }
+
+export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lessonGroups }) {
   const [index, setIndex] = useState(0)
-  const choices = special ? specialLessons : lessons
+  const choices = lessonGroups[group]
   const { piece, name, rule, exercises } = choices[index]
 
   return <div className="analysis-side">

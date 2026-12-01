@@ -35,6 +35,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
       { id: 'pieces', label: 'More Piece Lessons', icon: BookOpen, summary: 'Learn the moves of the knight, queen, king, and pawn.' },
       { id: 'special-moves', label: 'Special Moves', icon: BookOpen, summary: 'Practice castling, pawn promotion, and en passant.' },
       { id: 'check-lesson', label: 'Check, Mate & Stalemate', icon: BookOpen, summary: 'Look for a king in danger and find out when a game ends.' },
+      { id: 'tactics-lessons', label: 'Basic Tactics', icon: BookOpen, summary: 'Practice a knight fork and a back-rank mate.' },
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },

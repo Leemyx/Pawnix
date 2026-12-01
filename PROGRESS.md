@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment C.3
+
+Basic Tactics offers a knight fork and back-rank mate on the shared lesson board. It shows the result and explains which pieces or squares make each tactic work.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests and Windows x64 build passed. The rules tests verify the queen capture is available after every legal reply to the fork and confirm checkmate in the second exercise. Chrome headless completed both lessons at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment C.2
 
 Verified move explanations identify newly opened lines from an unmoved rook, bishop or queen to an opposing rook or queen. Evidence describes the geometry and the squares involved. Existing attacks and attacks by the piece that moved are excluded.

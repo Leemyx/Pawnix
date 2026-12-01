@@ -36,6 +36,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | B.4 | Interactive practice for saved multi-move continuations | Complete |
 | C.1 | Back-rank checkmate evidence in comparisons and move reviews | Complete |
 | C.2 | Discovered rook and queen attack evidence | Complete |
+| C.3 | Offline knight fork and back-rank mate exercises | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

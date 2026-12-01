@@ -168,7 +168,8 @@ export function App() {
             {section.id === 'bishop' && <PieceLesson key="bishop" piece="b" exercises={bishopExercises}
               rule="A bishop moves diagonally and stays on the same square color. Pieces in its path stop it." />}
             {section.id === 'pieces' && <PieceLessons />}
-            {section.id === 'special-moves' && <PieceLessons special />}
+            {section.id === 'special-moves' && <PieceLessons group="special" />}
+            {section.id === 'tactics-lessons' && <PieceLessons group="tactics" />}
             {section.id === 'check-lesson' && <CheckLesson />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
