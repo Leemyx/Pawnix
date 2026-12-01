@@ -7,6 +7,8 @@ import { errorMessage, pieceNames } from './study'
 import { useStudyTask } from './useStudyTask'
 import { playerSide } from './playerSide'
 import { firstTrainingHint } from './trainingHint'
+import { trainingContinuation } from './parseTrainingLine'
+import { TrainingContinuation } from './TrainingContinuation'
 
 function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.TrainingExercise; onAttempt: () => void }) {
   const [history, setHistory] = useState<string[]>()
@@ -27,6 +29,8 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
   const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState(0)
   const [failed, setFailed] = useState(false)
+  const [practicingLine, setPracticingLine] = useState(false)
+  const continuation = useMemo(() => trainingContinuation(exercise.fen, exercise.solution, exercise.line ?? []), [exercise])
   const active = useRef<string | undefined>(undefined)
   useEffect(() => () => {
     if (active.current) void CancelStudyTask(active.current).catch(() => {})
@@ -99,6 +103,9 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
       : hint === 2 ? 'Look for a move with your ' + pieceNames[solution.piece] + '.'
         : 'Start from the highlighted square, ' + solution.from + '.'
     : undefined
+  if (practicingLine && continuation) {
+    return <TrainingContinuation moves={continuation} onBack={() => setPracticingLine(false)} />
+  }
   return (
     <div className="training-board-wrap">
       <p>{history ? 'Offline replay against Stockfish' : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move · Find the improvement at ply ' + (exercise.ply + 1)}</p>
@@ -135,6 +142,8 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
           setSelected(undefined)
           setMessage('')
         }}>{history ? 'Back to solution' : 'Replay against Stockfish'}</button>}
+        {revealed && !history && continuation && <button type="button" className="chess-button"
+          onClick={() => setPracticingLine(true)}>Practice the continuation</button>}
         {pendingReplay && !busy && <button type="button" className="chess-button" onClick={() => reply(pendingReplay)}>Retry Stockfish reply</button>}
         {busy && <button type="button" className="chess-button" onClick={() => {
           if (active.current) void CancelStudyTask(active.current).catch(() => {})
@@ -146,7 +155,8 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
       {busy && <p role="status">Checking with Stockfish or saving your review…</p>}
       {message && <p role="status">{!history && answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
       {revealed && !history && <>
-        <p><strong>{exercise.san}</strong> · Played {exercise.played} · {exercise.class}<br />{exercise.line.join(' ')}</p>
+        <p><strong>{exercise.san}</strong> · Played {exercise.played} · {exercise.class}</p>
+        {exercise.line?.length > 0 && <details><summary>Show saved line</summary><p>{exercise.line.join(' ')}</p></details>}
         {exercise.evidence?.map((note) => <p key={note}>{note}</p>)}
       </>}
       {history && <p>{chess.history().join(' ')}</p>}

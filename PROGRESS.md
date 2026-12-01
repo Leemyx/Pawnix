@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment B.4
+
+Mistake Replay and Daily Training can continue a solved or revealed exercise along its saved Stockfish line. Each opponent reply appears on the board and the learner plays the next move. This optional practice is available for complete legal lines with at least one later learner move. Scheduled scoring still uses the initial exercise.
+
+The Go suite with Stockfish 19, Go vet, 49 frontend tests and Windows x64 build passed. Chrome headless verified two learner moves, a legal alternative, restart and unchanged attempt recording at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment B.3
 
 Daily Training shows a weekly objective from the top priority in the saved Player Profile when it has evidence from at least two games. The objective includes a practice instruction and a link to an example when available. It follows the saved profile and may change after a profile refresh.
