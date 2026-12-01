@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.2
+
+Rook Lesson adds three offline exercises under Training. Learners move a rook along a column and a row, then capture a knight in a position with a blocked path. The shared MoveBoard highlights legal destinations. Lessons advance when the requested move is played and can be restarted after completion. Progress is local to the open lesson.
+
+The Go suite with Stockfish 19, Go vet, all 36 frontend tests, and the Wails Windows x64 build passed. Chrome headless checks covered legal alternatives, target highlights, captures, blocked squares, progression, and restart at widths of 390, 680, and 1440 pixels.
+
 ## 2026-12-01 — Increment A.1
 
 Board Coordinates adds an offline beginner exercise under Training. Learners find a named square on the shared board, get feedback, and advance after a correct answer. They can flip the board or hide its edge labels. The current round lives in the open lesson and requires no imported game or engine.

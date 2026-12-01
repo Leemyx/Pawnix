@@ -30,6 +30,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
     label: 'Training',
     sections: [
       { id: 'coordinates', label: 'Board Coordinates', icon: Grid3X3, summary: 'Learn to find squares by their letter and number.' },
+      { id: 'rook', label: 'Rook Lesson', icon: BookOpen, summary: 'Practice moving and capturing with a rook.' },
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },
