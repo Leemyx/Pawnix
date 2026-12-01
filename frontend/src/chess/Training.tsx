@@ -174,7 +174,7 @@ export function Training({ defaultStyle = 'Best', chessComPlayer, daily }: { def
   const [offset, setOffset] = useState(0)
   const [game, setGame] = useState(0)
   const [override, setOverride] = useState('')
-  const [profilePlayer, setProfilePlayer] = useState<string>()
+  const [profile, setProfile] = useState<intelligence.PlayerProfile | null>()
   const [style, setStyle] = useState(defaultStyle)
   const [error, setError] = useState('')
   const [stats, setStats] = useState<storage.TrainingStats>()
@@ -183,16 +183,18 @@ export function Training({ defaultStyle = 'Best', chessComPlayer, daily }: { def
   const review = useStudyTask<intelligence.TrainingExercise | null>()
   const reviewed = () => setAttempt((count) => count + 1)
   const selectedGame = games?.games.find((item) => item.id === game)
-  const player = profilePlayer === undefined ? '' : profilePlayer || chessComPlayer.trim()
+  const player = profile === undefined ? '' : profile?.player.trim() || chessComPlayer.trim()
+  const objective = profile?.weaknesses.find((item) => item.priority === 1 && item.games >= 2)
+  const objectiveExample = objective?.examples.at(0)
   const detected = playerSide(selectedGame, player)
   const side = override || detected
 
   useEffect(() => {
     let current = true
     void PlayerProfile().then((profile) => {
-      if (current) setProfilePlayer(profile?.player.trim() || '')
+      if (current) setProfile(profile ?? null)
     }).catch(() => {
-      if (current) setProfilePlayer('')
+      if (current) setProfile(null)
     })
     return () => { current = false }
   }, [])
@@ -227,6 +229,13 @@ export function Training({ defaultStyle = 'Best', chessComPlayer, daily }: { def
   return <div className="training-layout">
     <section className="panel engine-panel" aria-label="Scheduled practice">
       <h2>{daily ? 'Daily plan' : 'Scheduled reviews'}</h2>
+      {daily && objective && <section className="review-moments" aria-label="Weekly learning objective">
+        <h3>Weekly learning objective · {objective.label}</h3>
+        <p>{objective.practice}</p>
+        <p className="engine-summary">Seen in {objective.games} games in your saved Player Profile.</p>
+        {objectiveExample && <div><a className="chess-button"
+          href={'#analysis/' + objectiveExample.gameId + '/' + objectiveExample.ply}>Practice an example from your games</a></div>}
+      </section>}
       {plan && <>
         {daily && <div className="training-goals">
           <label><span>Today <strong>{plan.today} / 3</strong></span><progress value={Math.min(plan.today, 3)} max={3} /></label>
