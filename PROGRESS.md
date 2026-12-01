@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.5
+
+Special Moves practices castling on both sides, choosing a promotion piece, and capturing en passant. The shared MoveBoard applies each legal move and shows the resulting position.
+
+The Go suite with Stockfish 19, Go vet, 44 frontend tests and the Windows x64 build passed. Chrome headless verified both castles, promotion to a knight and the en passant capture at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment A.4
 
 More Piece Lessons adds two exercises each for knight, queen, king and pawn. The lessons show knight jumps, straight and diagonal queen moves, safe king moves, and pawn advances and captures. Switching lessons resets the exercise.

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PieceLesson } from './PieceLesson'
 import { knightExercises, queenExercises, kingExercises, pawnExercises } from './basicPieceExercises'
+import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
 
 const lessons = [
   { piece: 'n', name: 'Knight', exercises: knightExercises,
@@ -13,18 +14,28 @@ const lessons = [
     rule: 'A pawn moves straight toward the other side of the board and captures one square diagonally forward.' },
 ] as const
 
-export function PieceLessons() {
+const specialLessons = [
+  { piece: 'k', name: 'Castling', exercises: castlingExercises,
+    rule: 'Castling requires an unmoved king and rook, a clear path between them, and a king that starts, crosses, and lands on safe squares.' },
+  { piece: 'p', name: 'Promotion', exercises: promotionExercises,
+    rule: 'When a pawn reaches the last row, it becomes a queen, rook, bishop, or knight of your choice.' },
+  { piece: 'p', name: 'En passant', exercises: enPassantExercises,
+    rule: 'If an enemy pawn advances two squares and lands beside yours, you can capture it as if it had advanced one square.' },
+] as const
+
+export function PieceLessons({ special = false }: { special?: boolean }) {
   const [index, setIndex] = useState(0)
-  const { piece, rule, exercises } = lessons[index]
+  const choices = special ? specialLessons : lessons
+  const { piece, name, rule, exercises } = choices[index]
 
   return <div className="analysis-side">
-    <div className="coordinate-actions" role="group" aria-label="Choose a piece lesson">
-      {lessons.map((lesson, position) =>
-        <button key={lesson.piece} className="chess-button" type="button"
+    <div className="coordinate-actions" role="group" aria-label="Choose a lesson">
+      {choices.map((lesson, position) =>
+        <button key={lesson.name} className="chess-button" type="button"
           aria-pressed={position === index} onClick={() => setIndex(position)}>
           {lesson.name}
         </button>)}
     </div>
-    <PieceLesson key={piece} piece={piece} rule={rule} exercises={exercises} />
+    <PieceLesson key={name} piece={piece} rule={rule} exercises={exercises} />
   </div>
 }
