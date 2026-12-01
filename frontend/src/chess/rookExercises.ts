@@ -1,11 +1,6 @@
-import type { Square } from 'chess.js'
+import type { PieceExercise } from './PieceLesson'
 
-export const rookExercises: readonly {
-  fen: string
-  target: Square
-  instruction: string
-  explanation: string
-}[] = [
+export const rookExercises: readonly PieceExercise[] = [
   {
     fen: '7k/8/8/8/3R4/8/8/K7 w - - 0 1',
     target: 'd7',

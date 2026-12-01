@@ -22,6 +22,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | 6.1 | Visual Teaching in Analysis Lab | Complete |
 | A.1 | Offline board coordinate practice | Complete |
 | A.2 | Offline rook movement and capture lesson | Complete |
+| A.3 | Offline bishop movement and capture lesson | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

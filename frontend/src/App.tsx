@@ -13,7 +13,9 @@ import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/p
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
 import { Training } from './chess/Training'
 import { CoordinateTrainer } from './chess/CoordinateTrainer'
-import { RookLesson } from './chess/RookLesson'
+import { PieceLesson } from './chess/PieceLesson'
+import { rookExercises } from './chess/rookExercises'
+import { bishopExercises } from './chess/bishopExercises'
 import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
 import { PlayOffline } from './chess/PlayOffline'
@@ -158,7 +160,10 @@ export function App() {
             </div>
             {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessCom.settings.username} ready={engine.status?.kind === 'ready'} />}
             {section.id === 'coordinates' && <CoordinateTrainer />}
-            {section.id === 'rook' && <RookLesson />}
+            {section.id === 'rook' && <PieceLesson key="rook" piece="r" exercises={rookExercises}
+              rule="A rook moves in a straight line along a row or column. Pieces in its path stop it." />}
+            {section.id === 'bishop' && <PieceLesson key="bishop" piece="b" exercises={bishopExercises}
+              rule="A bishop moves diagonally and stays on the same square color. Pieces in its path stop it." />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>

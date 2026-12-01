@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.3
+
+Bishop Lesson teaches diagonal movement, square color, captures, and blocked paths. The rook and bishop lessons share the PieceLesson component and MoveBoard.
+
+The Go suite with Stockfish 19, Go vet, 37 frontend tests, and the Windows x64 build passed. Chrome headless verified both bishop exercises and restart at 390, 680, and 1440 pixels.
+
 ## 2026-12-01 — Increment A.2
 
 Rook Lesson adds three offline exercises under Training. Learners move a rook along a column and a row, then capture a knight in a position with a blocked path. The shared MoveBoard highlights legal destinations. Lessons advance when the requested move is played and can be restarted after completion. Progress is local to the open lesson.

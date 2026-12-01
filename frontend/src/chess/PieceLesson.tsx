@@ -1,17 +1,29 @@
 import { useState } from 'react'
-import type { Move } from 'chess.js'
+import type { Move, PieceSymbol, Square } from 'chess.js'
 import { MoveBoard } from './MoveBoard'
-import { rookExercises } from './rookExercises'
+import { pieceNames } from './study'
 
-export function RookLesson() {
+export type PieceExercise = {
+  fen: string
+  target: Square
+  instruction: string
+  explanation: string
+}
+
+export function PieceLesson({ piece, rule, exercises }: {
+  piece: PieceSymbol
+  rule: string
+  exercises: readonly PieceExercise[]
+}) {
   const [step, setStep] = useState(0)
   const [retry, setRetry] = useState(false)
   const [completedMove, setCompletedMove] = useState<Move>()
-  const exercise = rookExercises[step]
-  const finished = Boolean(completedMove) && step === rookExercises.length - 1
+  const exercise = exercises[step]
+  const finished = Boolean(completedMove) && step === exercises.length - 1
+  const name = pieceNames[piece]
 
   function tryMove(move: Move) {
-    if (move.piece === 'r' && move.to === exercise.target) setCompletedMove(move)
+    if (move.piece === piece && move.to === exercise.target) setCompletedMove(move)
     else setRetry(true)
   }
 
@@ -22,18 +34,18 @@ export function RookLesson() {
   }
 
   return <div className="analysis-grid">
-    <section className="board-panel" aria-label="Rook practice board">
+    <section className="board-panel" aria-label={name + ' practice board'}>
       <MoveBoard key={step} fen={completedMove?.after ?? exercise.fen} orientation="w"
         enabled={!completedMove} lastMove={completedMove} onMove={tryMove} />
     </section>
     <section className="analysis-side board-panel" aria-label="Exercise instructions">
-      <h2>Exercise {step + 1} of {rookExercises.length}</h2>
-      <p>A rook moves in a straight line along a row or column. Pieces in its path stop it.</p>
+      <h2>Exercise {step + 1} of {exercises.length}</h2>
+      <p>{rule}</p>
       <p>{exercise.instruction}</p>
       <p role="status">
         {completedMove
           ? (finished ? 'Lesson complete. ' : 'Correct. ') + exercise.explanation
-          : retry ? 'That move is legal. Try again to meet the exercise goal.' : 'Select the rook to see its legal moves.'}
+          : retry ? 'That move is legal. Try again to meet the exercise goal.' : `Select the ${name} to see its legal moves.`}
       </p>
       <div>
         <button className="chess-button" type="button" disabled={!completedMove} onClick={advance}>
