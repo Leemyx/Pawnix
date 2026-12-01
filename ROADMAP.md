@@ -25,6 +25,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | A.3 | Offline bishop movement and capture lesson | Complete |
 | A.4 | Offline knight, queen, king, and pawn movement lessons | Complete |
 | A.5 | Offline castling, promotion, and en passant lessons | Complete |
+| A.6 | Offline check, checkmate, and stalemate lesson | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

@@ -15,6 +15,7 @@ import { Training } from './chess/Training'
 import { CoordinateTrainer } from './chess/CoordinateTrainer'
 import { PieceLesson } from './chess/PieceLesson'
 import { PieceLessons } from './chess/PieceLessons'
+import { CheckLesson } from './chess/CheckLesson'
 import { rookExercises } from './chess/rookExercises'
 import { bishopExercises } from './chess/bishopExercises'
 import { PlayerProfileView } from './chess/PlayerProfile'
@@ -167,6 +168,7 @@ export function App() {
               rule="A bishop moves diagonally and stays on the same square color. Pieces in its path stop it." />}
             {section.id === 'pieces' && <PieceLessons />}
             {section.id === 'special-moves' && <PieceLessons special />}
+            {section.id === 'check-lesson' && <CheckLesson />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
