@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment C.2
+
+Verified move explanations identify newly opened lines from an unmoved rook, bishop or queen to an opposing rook or queen. Evidence describes the geometry and the squares involved. Existing attacks and attacks by the piece that moved are excluded.
+
+The Go suite with Stockfish 19, Go vet, 49 frontend tests and Windows x64 build passed. Geometry tests covered the new line, an existing attack and a direct attack by the moved piece.
+
 ## 2026-12-01 — Increment C.1
 
 Verified move explanations identify back-rank checkmate when a rook or queen checks along the king’s home rank, the king’s own pieces block the inward squares, and no legal reply exists.

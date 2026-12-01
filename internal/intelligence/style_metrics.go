@@ -140,10 +140,20 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				}
 				break
 			}
-			if from != move.S2() && front.Type() == chess.King && e.Check &&
-				!slices.Contains(pos.Board().AttacksFrom(from), target) && !slices.Contains(notes, "Discovered check") {
+			if from == move.S2() || pos.Board().Piece(from) != piece ||
+				slices.Contains(pos.Board().AttacksFrom(from), target) {
+				continue
+			}
+			if front.Type() == chess.King && e.Check && !slices.Contains(notes, "Discovered check") {
 				notes = append(notes, "Discovered check")
 				score += 20
+			}
+			if front.Type() == chess.Queen || front.Type() == chess.Rook {
+				name := "rook"
+				if front.Type() == chess.Queen {
+					name = "queen"
+				}
+				notes = append(notes, fmt.Sprintf("Discovered attack geometry: a line from %s opened toward the opposing %s on %s.", from, name, target))
 			}
 		}
 	}
