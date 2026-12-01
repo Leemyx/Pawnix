@@ -51,6 +51,14 @@ func (app *App) CoachModels(config coach.Config) ([]string, error) {
 }
 
 func (app *App) ExplainVerifiedMove(id, fen, uci, focus string) (coach.Explanation, error) {
+	return app.explainVerifiedMove(id, fen, uci, focus, true)
+}
+
+func (app *App) ExplainVerifiedMoveOffline(id, fen, uci, focus string) (coach.Explanation, error) {
+	return app.explainVerifiedMove(id, fen, uci, focus, false)
+}
+
+func (app *App) explainVerifiedMove(id, fen, uci, focus string, allowModel bool) (coach.Explanation, error) {
 	app.verifyMu.Lock()
 	saved := app.lastCompare
 	app.verifyMu.Unlock()
@@ -86,10 +94,18 @@ func (app *App) ExplainVerifiedMove(id, fen, uci, focus string) (coach.Explanati
 		evidence = append(intelligence.PlanEvidence(fen, move.UCI), evidence...)
 	}
 	input.Facts = focusedFacts(focus, objective, line, move.PV, evidence)
-	return app.explainCoach(id, input)
+	return app.explainCoach(id, input, allowModel)
 }
 
 func (app *App) ExplainReviewedMove(id, fen, played, focus string) (coach.Explanation, error) {
+	return app.explainReviewedMove(id, fen, played, focus, true)
+}
+
+func (app *App) ExplainReviewedMoveOffline(id, fen, played, focus string) (coach.Explanation, error) {
+	return app.explainReviewedMove(id, fen, played, focus, false)
+}
+
+func (app *App) explainReviewedMove(id, fen, played, focus string, allowModel bool) (coach.Explanation, error) {
 	app.verifyMu.Lock()
 	saved := app.lastReview
 	app.verifyMu.Unlock()
@@ -130,7 +146,7 @@ func (app *App) ExplainReviewedMove(id, fen, played, focus string) (coach.Explan
 		evidence = append(evidence, fmt.Sprintf("Verified sacrifice: %s, with acceptance %s and %s.", exceptional.SAN, sacrifice.Acceptance.SAN, sacrifice.Compensation))
 	}
 	input.Facts = focusedFacts(focus, objective, "Played continuation: "+strings.Join(actual.Variation, " "), actual.Variation, evidence)
-	return app.explainCoach(id, input)
+	return app.explainCoach(id, input, allowModel)
 }
 
 func scoreFact(san string, depth int, score engine.Score) string {
@@ -195,7 +211,7 @@ func focusedFacts(focus string, objective []string, line string, pv, evidence []
 	return facts
 }
 
-func (app *App) explainCoach(id string, input coach.Context) (coach.Explanation, error) {
+func (app *App) explainCoach(id string, input coach.Context, allowModel bool) (coach.Explanation, error) {
 	switch input.Focus {
 	case "Strength", "Threats", "Reply", "Plan", "Sacrifice", "Practicality":
 	default:
@@ -209,6 +225,9 @@ func (app *App) explainCoach(id string, input coach.Context) (coach.Explanation,
 	config, err := app.CoachConfig()
 	if err != nil {
 		config = coach.Config{}
+	}
+	if !allowModel {
+		config.Model = ""
 	}
 	if config.UseProfile {
 		if saved, err := app.loadPlayerProfile(ctx); err == nil && saved != nil {
@@ -233,6 +252,11 @@ func (app *App) explainCoach(id string, input coach.Context) (coach.Explanation,
 		}
 	}
 	result := coach.Explain(ctx, config, input)
+	if !allowModel {
+		result.Mode = "Offline Coach"
+	} else if config.Model == "" && note == "" {
+		note = "Choose an LM Studio model in AI Coach settings to use Advanced AI Coach."
+	}
 	if note != "" {
 		result.Note = note
 	}

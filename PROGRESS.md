@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.10
+
+Engine comparison and played-move reviews default to Offline Coach. This path uses the existing verified evidence and skips LM Studio and GPU-resource release. Advanced AI Coach is an explicit selection and retains the evidence fallback.
+
+The Go suite with Stockfish 19, Go vet, 47 frontend tests and Windows x64 build passed. A local HTTP test verified that the offline mode made zero model requests and the advanced mode fell back when its configured model returned an error. Chrome headless verified both selectors and result modes with fixtures.
+
 ## 2026-12-01 — Increment A.9
 
 Stockfish settings offer Battery Saver, Balanced and Maximum Performance. Selecting Battery Saver sets one thread, a one-second search budget and one line. Automatic engine selection uses Stockfish while the Battery Saver profile is active, and the analysis panel warns that short searches can miss deeper continuations. Legacy Quick and Deep configurations retain their saved numeric limits under the new profile names.

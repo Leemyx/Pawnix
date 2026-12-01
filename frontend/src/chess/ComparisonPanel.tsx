@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Color } from 'chess.js'
-import { CompareStudyPosition, ExplainReviewedMove, ExplainVerifiedMove, ReviewStudyMove, SaveStyleProfile, StyleProfiles } from '../../wailsjs/go/main/App'
+import { CompareStudyPosition, ExplainReviewedMove, ExplainReviewedMoveOffline, ExplainVerifiedMove, ExplainVerifiedMoveOffline,
+  ReviewStudyMove, SaveStyleProfile, StyleProfiles } from '../../wailsjs/go/main/App'
 import { type coach, intelligence } from '../../wailsjs/go/models'
 import { formatScore } from './enginePresentation'
 import { errorMessage } from './study'
@@ -27,6 +28,7 @@ const questions = {
 }
 
 type StudyResult = { comparison: intelligence.Comparison } | { review: intelligence.Review }
+type CoachMode = 'offline' | 'advanced'
 
 export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, previous, onArrow }: {
   fen: string
@@ -44,8 +46,11 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   const [saveMessage, setSaveMessage] = useState('')
   const [focusedMove, setFocusedMove] = useState('')
   const [focus, setFocus] = useState('Strength')
+  const [mode, setMode] = useState<CoachMode>('offline')
   const task = useStudyTask<StudyResult>()
-  const explanation = useStudyTask<{ move: string; focus: string; result: coach.Explanation }>()
+  const explanation = useStudyTask<{ move: string; focus: string; mode: CoachMode; result: coach.Explanation }>()
+  const explainMove = mode === 'offline' ? ExplainVerifiedMoveOffline : ExplainVerifiedMove
+  const explainReview = mode === 'offline' ? ExplainReviewedMoveOffline : ExplainReviewedMove
 
   useEffect(() => {
     let current = true
@@ -73,7 +78,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   const comparison = task.result && 'comparison' in task.result ? task.result.comparison : undefined
   const review = task.result && 'review' in task.result ? task.result.review : undefined
   function showExplanation(move: string) {
-    if (explanation.result?.move !== move || explanation.result.focus !== focus) return null
+    if (explanation.result?.move !== move || explanation.result.focus !== focus || explanation.result.mode !== mode) return null
     const result = explanation.result.result
     return <>
       <p>{result.mode}</p>
@@ -130,6 +135,11 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
       {task.busy && <p className="engine-summary" role="status">Gathering and verifying candidates…</p>}
       {task.error && <p className="engine-summary" role="alert">{task.error}</p>}
       {(Boolean(comparison?.moves?.length) || review?.Played) && <div className="engine-form">
+        <label>Coach mode<select value={mode} disabled={explanation.busy}
+          onChange={(event) => setMode(event.target.value === 'advanced' ? 'advanced' : 'offline')}>
+          <option value="offline">Offline Coach</option>
+          <option value="advanced">Advanced AI Coach · LM Studio</option>
+        </select></label>
         <label>Coach question<select value={focus} disabled={explanation.busy} onChange={(event) => setFocus(event.target.value)}>
           {Object.entries(questions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>
@@ -154,7 +164,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
             onArrow(next || undefined)
           }}>Show on board</button>
           <button type="button" className="chess-button" disabled={explanation.busy}
-            onClick={() => void explanation.run(async (id) => ({ move: move.uci, focus, result: await ExplainVerifiedMove(id, fen, move.uci, focus) }))}>Explain</button>
+            onClick={() => void explanation.run(async (id) => ({ move: move.uci, focus, mode, result: await explainMove(id, fen, move.uci, focus) }))}>Explain</button>
           {showExplanation(move.uci)}
         </details>)}
       </>}
@@ -168,7 +178,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
         </p>
         {previous && review.Played && review.Best && <button type="button" className="chess-button" disabled={explanation.busy}
           onClick={() => void explanation.run(async (id) => ({
-            move: 'review', focus, result: await ExplainReviewedMove(id, previous.before, previous.lan, focus),
+            move: 'review', focus, mode, result: await explainReview(id, previous.before, previous.lan, focus),
           }))}>Explain {previous.san}</button>}
         {showExplanation('review')}
       </>}

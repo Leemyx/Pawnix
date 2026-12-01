@@ -1,8 +1,11 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"chessnexus/internal/coach"
@@ -45,6 +48,36 @@ func TestCoachUsesStoredReviewAndOptionalProfileOffline(t *testing.T) {
 	got, err = app.ExplainReviewedMove("disabled", "position", "e2e4", "Practicality")
 	if err != nil || len(got.Facts) != 2 || strings.Contains(strings.Join(got.Facts, " "), "player profile") {
 		t.Fatalf("disabled profile = %+v, %v", got, err)
+	}
+}
+
+func TestExplicitOfflineCoachSkipsConfiguredModel(t *testing.T) {
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		http.Error(w, "model unavailable", http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	store, err := storage.Open(t.Context(), filepath.Join(t.TempDir(), "coach-mode.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	app := App{ctx: t.Context(), store: store}
+	if _, err = app.SaveCoachConfig(coach.Config{Endpoint: server.URL + "/v1", Model: "local-model"}); err != nil {
+		t.Fatal(err)
+	}
+	actual := &intelligence.Candidate{UCI: "e2e4", SAN: "e4", Depth: 12, Variation: []string{"e4", "e5"}}
+	app.lastReview = &verifiedReview{fen: "position", played: actual.UCI,
+		review: intelligence.Review{Played: actual, Best: actual, Class: intelligence.Best}}
+
+	offline, err := app.ExplainReviewedMoveOffline("offline", "position", actual.UCI, "Reply")
+	if err != nil || offline.Mode != "Offline Coach" || len(offline.Facts) == 0 || requests.Load() != 0 {
+		t.Fatalf("offline explanation = %+v, %v, requests = %d", offline, err, requests.Load())
+	}
+	advanced, err := app.ExplainReviewedMove("advanced", "position", actual.UCI, "Reply")
+	if err != nil || advanced.Mode != "Verified evidence" || len(advanced.Facts) == 0 || requests.Load() == 0 {
+		t.Fatalf("advanced fallback = %+v, %v, requests = %d", advanced, err, requests.Load())
 	}
 }
 
