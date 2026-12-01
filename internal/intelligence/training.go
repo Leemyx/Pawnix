@@ -89,11 +89,50 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 				continue
 			}
 		}
-		return &TrainingExercise{Ply: ply, FEN: pos.String(), Played: review.Played.SAN, Solution: solution.UCI,
-			SAN: solution.SAN, Class: review.Class, Style: style, Line: solution.Variation,
-			Evidence: append(PlanEvidence(pos.String(), solution.UCI), review.PlayedEvidence(pos.String())...)}, nil
+		return newTrainingExercise(pos, ply, style, review, solution), nil
 	}
 	return nil, nil
+}
+
+// ExerciseAtPly verifies one decision from a completed game.
+func (d *Detector) ExerciseAtPly(ctx context.Context, pgn string, ply int) (*TrainingExercise, string, error) {
+	load, err := chess.PGN(strings.NewReader(pgn))
+	if err != nil {
+		return nil, "", err
+	}
+	game := chess.NewGame(load)
+	if game.Outcome() == chess.NoOutcome {
+		return nil, "", errors.New("training requires a completed game")
+	}
+	moves := game.Moves()
+	if ply < 0 || ply >= len(moves) {
+		return nil, "", errors.New("select a move from the game")
+	}
+	pos := game.Positions()[ply]
+	move := uci.Encode(pos, moves[ply])
+	review, err := d.review(ctx, pos, move)
+	if err != nil {
+		return nil, "", err
+	}
+	solution := review.Best
+	switch review.Class {
+	case MissedBrilliance:
+		solution = review.Exceptional
+	case Blunder, Mistake, MissedOpportunity:
+	default:
+		return nil, "", errors.New("Stockfish did not confirm a mistake or missed opportunity on this move")
+	}
+	if solution == nil || review.Played == nil || solution.UCI == move || len(solution.Variation) == 0 {
+		return nil, "", errors.New("Stockfish did not verify an alternative move for practice")
+	}
+	return newTrainingExercise(pos, ply, StyleBest, review, solution), pos.Turn().String(), nil
+}
+
+func newTrainingExercise(pos *chess.Position, ply int, style Style, review Review, solution *Candidate) *TrainingExercise {
+	fen := pos.String()
+	return &TrainingExercise{Ply: ply, FEN: fen, Played: review.Played.SAN, Solution: solution.UCI,
+		SAN: solution.SAN, Class: review.Class, Style: style, Line: solution.Variation,
+		Evidence: append(PlanEvidence(fen, solution.UCI), review.PlayedEvidence(fen)...)}
 }
 
 // VerifyTrainingAlternative compares legal roots at a common Stockfish depth.

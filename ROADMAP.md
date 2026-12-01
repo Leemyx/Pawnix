@@ -31,6 +31,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | A.9 | Configurable Stockfish performance presets and Battery Saver analysis | Complete |
 | A.10 | Offline Coach as the default explanation mode | Complete |
 | B.1 | Important moments recap after completed-game analysis | Complete |
+| B.2 | Save a selected mistake as a scheduled exercise | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

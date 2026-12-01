@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment B.2
+
+Completed game analysis can save a selected mistake or missed opportunity as a Best exercise in Daily Training. Stockfish verifies that decision again from the stored PGN. The SQLite exercise queue deduplicates repeated saves and keeps prior review history.
+
+The Go suite with Stockfish 19, Go vet, 48 frontend tests and Windows x64 build passed. The Stockfish integration covered targeted verification, duplicate saves, due review and invalid move indexes. Chrome headless verified saving the selected move and opening Daily Training.
+
 ## 2026-12-01 — Increment B.1
 
 Completed game analysis lists up to five important moments selected from the existing Stockfish classifications. The list is shown in game order. Each entry opens the played position and its review evidence.

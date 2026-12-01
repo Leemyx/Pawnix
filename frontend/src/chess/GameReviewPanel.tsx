@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Color, Move } from 'chess.js'
-import { ReviewSavedGame } from '../../wailsjs/go/main/App'
+import { ReviewSavedGame, SaveGameMistakeExercise } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { explainScore, formatScore, whiteShare } from './enginePresentation'
 import { reviewMoments } from './reviewMoments'
@@ -8,6 +8,22 @@ import { useStudyTask } from './useStudyTask'
 
 export function useGameReview() {
   return useStudyTask<{ gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }>()
+}
+
+const practiceClasses = new Set(['Blunder', 'Mistake', 'Missed Opportunity', 'Missed Brilliance'])
+
+function SaveMistakeControl({ gameId, ply, stockfishReady }: { gameId: number; ply: number; stockfishReady: boolean }) {
+  const task = useStudyTask<Awaited<ReturnType<typeof SaveGameMistakeExercise>>>()
+  return <div className="review-moments">
+    <div className="coordinate-actions">
+      <button className="chess-button" type="button" disabled={!stockfishReady || task.busy || Boolean(task.result)}
+        onClick={() => void task.run((id) => SaveGameMistakeExercise(id, gameId, ply - 1))}>Save as exercise</button>
+      {task.busy && <button className="chess-button" type="button" onClick={task.cancel}>Cancel</button>}
+    </div>
+    {task.busy && <p role="status">Verifying this move for practice…</p>}
+    {task.error && <p role="alert">{task.error}</p>}
+    {task.result && <p role="status">Saved to <a href="#training">Daily Training</a> under Best.</p>}
+  </div>
 }
 
 export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, task, stockfishReady, autoStart = false }: {
@@ -73,10 +89,10 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
             const move = gameMoves[moment.ply - 1]
             const number = move ? move.before.split(' ')[5] + (move.color === 'w' ? '. ' : '… ') : ''
             return <li key={moment.ply}>
-            <button className="chess-button" type="button" aria-current={ply === moment.ply ? 'step' : undefined}
-              onClick={() => onJump(moment.ply)}>
-              {number}{moment.played} · {moment.label}
-            </button>
+              <button className="chess-button" type="button" aria-current={ply === moment.ply ? 'step' : undefined}
+                onClick={() => onJump(moment.ply)}>
+                {number}{moment.played} · {moment.label}
+              </button>
             </li>
           })}</ul> : <p>No major mistakes or standout moves were identified in this review.</p>}
         </section>
@@ -108,6 +124,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
           {played.UCI !== best.UCI && <span>Played continuation {played.Variation.join(' ')}</span>}
           {selected.Exceptional && <span>{selected.Exceptional.SAN} · Brilliance {selected.Exceptional.Brilliance}/100</span>}
           {selected.DefensiveResource && <span>Stockfish found an exceptional defensive resource.</span>}
+          {practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
         </div>}
       </>}
     </section>

@@ -39,6 +39,19 @@ func TestTrainingAlternativesAndReplayWithStockfish(t *testing.T) {
 		t.Fatal(err)
 	}
 	app := App{ctx: ctx, store: store, engine: manager}
+	saved, err := app.SaveGameMistakeExercise("save-mistake", game.FirstID, 0)
+	if err != nil || saved == nil || saved.Ply != 0 || saved.Played != "Qe6" || saved.Style != "Best" {
+		t.Fatalf("save mistake: %+v %v", saved, err)
+	}
+	if again, err := app.SaveGameMistakeExercise("save-again", game.FirstID, 0); err != nil || again.ID != saved.ID {
+		t.Fatalf("duplicate save: %+v %v", again, err)
+	}
+	if due, err := app.NextTrainingReview("Best"); err != nil || due == nil || due.ID != saved.ID {
+		t.Fatalf("scheduled mistake: %+v %v", due, err)
+	}
+	if _, err := app.SaveGameMistakeExercise("save-invalid", game.FirstID, 1); err == nil {
+		t.Fatal("accepted an out-of-range decision")
+	}
 	exercise, err := app.GenerateTrainingExercise("generate", game.FirstID, "w", "Endgame")
 	if err != nil || exercise == nil {
 		t.Fatalf("generate: %+v %v", exercise, err)

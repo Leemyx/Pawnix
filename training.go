@@ -48,12 +48,43 @@ func (app *App) GenerateTrainingExercise(id string, gameID int64, side, style st
 	if err != nil || exercise == nil {
 		return exercise, err
 	}
+	return app.saveTrainingExercise(ctx, gameID, side, exercise)
+}
+
+func (app *App) SaveGameMistakeExercise(id string, gameID int64, ply int) (*intelligence.TrainingExercise, error) {
+	if app.storageErr != nil {
+		return nil, app.storageErr
+	}
+	ctx, done, err := app.beginStudyTask(id)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	pgn, err := app.store.GamePGN(ctx, gameID)
+	if err != nil {
+		return nil, err
+	}
+	detector, err := app.studyDetector()
+	if err != nil {
+		return nil, err
+	}
+	exercise, side, err := detector.ExerciseAtPly(ctx, pgn, ply)
+	if err != nil {
+		return nil, err
+	}
+	return app.saveTrainingExercise(ctx, gameID, side, exercise)
+}
+
+func (app *App) saveTrainingExercise(ctx context.Context, gameID int64, side string, exercise *intelligence.TrainingExercise) (*intelligence.TrainingExercise, error) {
 	data, err := json.Marshal(exercise)
 	if err != nil {
 		return nil, err
 	}
-	exercise.ID, err = app.store.SaveExercise(ctx, gameID, exercise.Ply, style, side, exercise.Solution, string(data))
-	return exercise, err
+	exercise.ID, err = app.store.SaveExercise(ctx, gameID, exercise.Ply, string(exercise.Style), side, exercise.Solution, string(data))
+	if err != nil {
+		return nil, err
+	}
+	return app.loadTrainingExercise(ctx, exercise.ID)
 }
 
 func (app *App) loadTrainingExercise(ctx context.Context, id int64) (*intelligence.TrainingExercise, error) {
