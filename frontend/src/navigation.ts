@@ -32,6 +32,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
       { id: 'coordinates', label: 'Board Coordinates', icon: Grid3X3, summary: 'Learn to find squares by their letter and number.' },
       { id: 'rook', label: 'Rook Lesson', icon: BookOpen, summary: 'Practice moving and capturing with a rook.' },
       { id: 'bishop', label: 'Bishop Lesson', icon: BookOpen, summary: 'Practice moving and capturing along diagonals.' },
+      { id: 'pieces', label: 'More Piece Lessons', icon: BookOpen, summary: 'Learn the moves of the knight, queen, king, and pawn.' },
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },

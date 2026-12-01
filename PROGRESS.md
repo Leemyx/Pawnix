@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.4
+
+More Piece Lessons adds two exercises each for knight, queen, king and pawn. The lessons show knight jumps, straight and diagonal queen moves, safe king moves, and pawn advances and captures. Switching lessons resets the exercise.
+
+The Go suite with Stockfish 19, Go vet, 41 frontend tests and the Windows x64 build passed. Chrome headless completed all eight exercises at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment A.3
 
 Bishop Lesson teaches diagonal movement, square color, captures, and blocked paths. The rook and bishop lessons share the PieceLesson component and MoveBoard.
