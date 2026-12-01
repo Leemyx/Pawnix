@@ -101,6 +101,8 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
         <a className="engine-profile" href="#settings/engines">Configure {engineName}</a>}
       {lines.length > 0 && <>
         <p className="engine-summary">{scoreSource === 'Maia' ? 'Maia prediction' : scoreSource + ' scores · Depth ' + lines[0].depth + ' · ' + (perspective === 'w' ? 'White' : 'Black') + ' perspective'}{appliedStyle ? ' · ' + appliedStyle : ''}{result?.cached && scoreSource === engineName ? ' · Cached' : ''}</p>
+        {engineName === 'Stockfish' && status?.config.profile === 'Battery Saver' &&
+          <p className="engine-summary">Battery Saver analysis may miss deeper continuations.</p>}
         {engineName === 'Stockfish' && status && <p className="engine-summary">
           {lines.length} of {status.config.multiPV} configured lines
           {legalMoves < status.config.multiPV ? ' · ' + legalMoves + (legalMoves === 1 ? ' legal move' : ' legal moves') : ''}

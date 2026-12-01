@@ -16,6 +16,26 @@ import (
 
 const initial = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
+func TestStockfishPerformancePresetsAndLegacySettings(t *testing.T) {
+	battery, balanced, maximum := Profiles()[0], DefaultConfig(), Profiles()[2]
+	if battery.Profile != "Battery Saver" || battery.Threads != 1 || battery.Depth >= balanced.Depth ||
+		battery.TimeMS >= balanced.TimeMS || battery.MultiPV != 1 {
+		t.Fatalf("unexpected Battery Saver defaults: %+v", battery)
+	}
+	if balanced.Profile != "Balanced" || maximum.Profile != "Maximum Performance" ||
+		maximum.Depth <= balanced.Depth || maximum.TimeMS <= balanced.TimeMS {
+		t.Fatalf("unexpected Balanced or Maximum Performance defaults: %+v, %+v", balanced, maximum)
+	}
+	for legacy, profile := range map[string]string{"Quick": battery.Profile, "Deep": maximum.Profile} {
+		saved := Config{Profile: legacy, Threads: 2, Hash: 64, Depth: 14, MultiPV: 2, TimeMS: 2500}
+		got, err := ValidateConfig(saved)
+		saved.Profile = profile
+		if err != nil || got != saved {
+			t.Fatalf("validate legacy %s = %+v, %v, want %+v", legacy, got, err, saved)
+		}
+	}
+}
+
 func TestDetectionAndValidation(t *testing.T) {
 	dir := t.TempDir()
 	name := "stockfish"
@@ -242,7 +262,7 @@ func fixture(t *testing.T) *Manager {
 		t.Fatal(err)
 	}
 	config := Profiles()[0]
-	config.Path, config.TimeMS = path, 250
+	config.Path, config.TimeMS, config.MultiPV = path, 250, 3
 	m := newManager(config, func(path string) *exec.Cmd {
 		cmd := exec.Command(path, "-test.run=^TestUCIProcess$")
 		cmd.Env = append(os.Environ(), "CHESS_NEXUS_UCI_FIXTURE=1")
@@ -362,7 +382,7 @@ func TestRealStockfish(t *testing.T) {
 		t.Skip("set CHESS_NEXUS_TEST_STOCKFISH to run the real-engine test")
 	}
 	config := Profiles()[0]
-	config.Path, config.Depth = path, 6
+	config.Path, config.Depth, config.MultiPV = path, 6, 3
 	m := New(config)
 	t.Cleanup(m.Close)
 	await(t, func() bool { return m.Status().Kind != "checking" })

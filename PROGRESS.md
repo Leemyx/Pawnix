@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.9
+
+Stockfish settings offer Battery Saver, Balanced and Maximum Performance. Selecting Battery Saver sets one thread, a one-second search budget and one line. Automatic engine selection uses Stockfish while the Battery Saver profile is active, and the analysis panel warns that short searches can miss deeper continuations. Legacy Quick and Deep configurations retain their saved numeric limits under the new profile names.
+
+The Go suite with Stockfish 19, Go vet, 47 frontend tests and Windows x64 build passed. Chrome headless verified profile selection, saving and the analysis notice. Battery consumption was not measured.
+
 ## 2026-12-01 — Increment A.8
 
 Training hints start with a legal board fact or a guidance prompt. Later hints name the piece and select it on the board. The original move may be replayed locally to check whether the opponent could legally capture the moved piece. Any hint still marks the attempt as assisted.

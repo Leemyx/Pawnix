@@ -27,15 +27,24 @@ type Config struct {
 func Profiles() []Config {
 	cores := runtime.NumCPU()
 	return []Config{
-		{Profile: "Quick", Threads: min(cores, 2), Hash: 64, Depth: 13, MultiPV: 3, TimeMS: 1500},
+		{Profile: "Battery Saver", Threads: 1, Hash: 32, Depth: 12, MultiPV: 1, TimeMS: 1000},
 		{Profile: "Balanced", Threads: min(cores, 4), Hash: 128, Depth: 18, MultiPV: 3, TimeMS: 5000},
-		{Profile: "Deep", Threads: min(cores, 6), Hash: 256, Depth: 24, MultiPV: 3, TimeMS: 20000},
+		{Profile: "Maximum Performance", Threads: min(cores, 6), Hash: 256, Depth: 24, MultiPV: 3, TimeMS: 20000},
 	}
 }
 
 func DefaultConfig() Config { return Profiles()[1] }
 
 func ValidateConfig(config Config) (Config, error) {
+	switch config.Profile {
+	case "Quick":
+		config.Profile = "Battery Saver"
+	case "Deep":
+		config.Profile = "Maximum Performance"
+	case "Battery Saver", "Balanced", "Maximum Performance":
+	default:
+		return Config{}, errors.New("select a Stockfish analysis profile")
+	}
 	config, err := validateConfig(config, "Stockfish")
 	if err != nil {
 		return Config{}, err
@@ -55,9 +64,7 @@ func validateConfig(config Config, label string) (Config, error) {
 	if config.Path != "" && (!filepath.IsAbs(config.Path) || strings.ContainsAny(config.Path, "\x00\r\n")) {
 		return Config{}, fmt.Errorf("enter an absolute path to the %s executable", label)
 	}
-	switch config.Profile {
-	case "Quick", "Balanced", "Deep":
-	default:
+	if label != "Stockfish" && config.Profile != "Quick" && config.Profile != "Balanced" && config.Profile != "Deep" {
 		return Config{}, fmt.Errorf("select a %s analysis profile", label)
 	}
 	if config.Threads < 1 || config.Threads > 12 || config.Hash < 16 || config.Hash > 2048 ||

@@ -17,6 +17,11 @@ const pickers = { Stockfish: PickStockfish, Patricia: PickPatricia, Lc0: PickLc0
 const saves = { Stockfish: SaveEngineConfig, Patricia: SavePatriciaConfig, Lc0: SaveLc0Config, Maia: SaveMaiaConfig }
 const descriptions = { Stockfish: 'Local position analysis', Patricia: 'Attacking move candidates',
   Lc0: 'Positional move candidates', Maia: 'Human move prediction' }
+const stockfishProfiles: Record<string, string> = {
+  'Battery Saver': 'Starts with one thread and shorter searches. Short searches may miss deeper moves.',
+  Balanced: 'Uses moderate search limits for everyday analysis.',
+  'Maximum Performance': 'Starts with deeper searches and higher resource limits. Designed for plugged-in use.',
+}
 
 function EngineForm({ name, status, onSave }: { name: Name; status: engine.Status; onSave: (status: engine.Status) => void }) {
   const isMaia = name === 'Maia'
@@ -108,6 +113,7 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
           </label>
         ))}
       </div>
+      {name === 'Stockfish' && <p className="engine-summary">{stockfishProfiles[draft.profile]}</p>}
       <div className="engine-actions">
         <button type="submit" className="chess-button primary" disabled={busy || (enabled && status.kind === 'checking')}>
           {enabled ? 'Save & check' : 'Save'}

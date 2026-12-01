@@ -28,6 +28,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | A.6 | Offline check, checkmate, and stalemate lesson | Complete |
 | A.7 | Step-by-step Stockfish continuation playback in Analysis Lab | Complete |
 | A.8 | Threat-first hints in Mistake Replay and Daily Training | Complete |
+| A.9 | Configurable Stockfish performance presets and Battery Saver analysis | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

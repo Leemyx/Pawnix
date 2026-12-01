@@ -66,6 +66,7 @@ export function App() {
 
   const attacking = playingStyle === 'Aggressive' || playingStyle === 'Hyper Aggressive'
   const activeEngine = engineChoice !== 'Automatic' ? engineChoice
+    : engine.status?.config.profile === 'Battery Saver' ? 'Stockfish'
     : attacking && patricia.status?.kind === 'ready' ? 'Patricia'
     : playingStyle === 'Automatic' && lc0.status?.kind === 'ready' ? 'Lc0' : 'Stockfish'
   const selectedEngine = { Stockfish: engine, Patricia: patricia, Lc0: lc0, Maia: maia }[activeEngine]
