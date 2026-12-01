@@ -20,6 +20,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | Increment | Scope | Status |
 | --- | --- | --- |
 | 6.1 | Visual Teaching in Analysis Lab | Complete |
+| A.1 | Offline board coordinate practice | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

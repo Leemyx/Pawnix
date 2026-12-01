@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.1
+
+Board Coordinates adds an offline beginner exercise under Training. Learners find a named square on the shared board, get feedback, and advance after a correct answer. They can flip the board or hide its edge labels. The current round lives in the open lesson and requires no imported game or engine.
+
+The Go suite with Stockfish 19, Go vet, all 35 frontend tests, and the Wails Windows x64 build passed. Chrome headless checks covered wrong and correct guesses, board flipping, coordinate labels, and advancing at widths of 390, 680, and 1440 pixels.
+
 ## 2026-12-01 — Shared board arrow redesign
 
 The board has separate layers for squares and highlights, the SVG arrows, and the pieces. Arrows use square-relative dimensions, an amber primary path and muted alternatives. Knight moves have rounded L-shaped routes. Coach previews, game reviews, exercise reveals and opening hints use the shared board renderer.

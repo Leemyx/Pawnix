@@ -12,6 +12,7 @@ import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
 import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
 import { Training } from './chess/Training'
+import { CoordinateTrainer } from './chess/CoordinateTrainer'
 import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
 import { PlayOffline } from './chess/PlayOffline'
@@ -155,6 +156,7 @@ export function App() {
               <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessCom.settings.username} />
             </div>
             {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessCom.settings.username} ready={engine.status?.kind === 'ready'} />}
+            {section.id === 'coordinates' && <CoordinateTrainer />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>

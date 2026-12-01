@@ -5,6 +5,7 @@
   align-items: start;
 }
 .analysis-side { min-width: 0; display: grid; gap: 16px; }
+.coordinate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .board-panel {
   min-width: 0;
   padding: 12px;
