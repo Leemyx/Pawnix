@@ -2,6 +2,7 @@ package intelligence
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -111,5 +112,10 @@ func TestStockfishBrilliance(t *testing.T) {
 	if err != nil || evidence.Rejection == nil || evidence.RejectionsAvailable != 18 || evidence.RejectionsChecked != 16 ||
 		evidence.Rejection.UCI == acceptances[0] || evidence.Rejection.UCI == acceptances[1] {
 		t.Fatalf("bounded rejection search = %+v, %v", evidence, err)
+	}
+	const backRank = "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1"
+	review, err = detector.ReviewPosition(t.Context(), backRank, "e1e8")
+	if err != nil || !slices.Contains(review.PlayedEvidence(backRank), backRankMateNote) {
+		t.Fatalf("back-rank review = %+v, %v", review, err)
 	}
 }

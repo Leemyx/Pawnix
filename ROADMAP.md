@@ -34,6 +34,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | B.2 | Save a selected mistake as a scheduled exercise | Complete |
 | B.3 | Weekly learning objective from repeated profile evidence | Complete |
 | B.4 | Interactive practice for saved multi-move continuations | Complete |
+| C.1 | Back-rank checkmate evidence in comparisons and move reviews | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

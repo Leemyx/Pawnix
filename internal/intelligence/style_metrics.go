@@ -8,6 +8,8 @@ import (
 	"github.com/corentings/chess/v2"
 )
 
+const backRankMateNote = "Back-rank checkmate: the king’s own pieces block its escape squares."
+
 func magnitude(n int) int {
 	if n < 0 {
 		return -n
@@ -109,6 +111,10 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 			if front.Color() != pos.Turn().Other() {
 				continue
 			}
+			if e.Check && front.Type() == chess.King && piece.Type() != chess.Bishop &&
+				from.Rank() == target.Rank() && backRankMate(after, target) && !slices.Contains(notes, backRankMateNote) {
+				notes = append(notes, backRankMateNote)
+			}
 			df, dr := int(target.File()-from.File()), int(target.Rank()-from.Rank())
 			if df != 0 {
 				df /= magnitude(df)
@@ -146,6 +152,24 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 	}
 	slices.Sort(notes)
 	return min(100, score), notes
+}
+
+func backRankMate(pos *chess.Position, king chess.Square) bool {
+	home, inward := chess.Rank1, chess.Rank2
+	if pos.Turn() == chess.Black {
+		home, inward = chess.Rank8, chess.Rank7
+	}
+	if king.Rank() != home {
+		return false
+	}
+	file := int(king.File())
+	for neighbor := max(0, file-1); neighbor <= min(7, file+1); neighbor++ {
+		square := chess.NewSquare(chess.File(neighbor), inward)
+		if pos.Board().Piece(square).Color() != pos.Turn() {
+			return false
+		}
+	}
+	return len(pos.ValidMovesUnsafe()) == 0
 }
 
 func boolInt(b bool) int {

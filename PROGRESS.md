@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment C.1
+
+Verified move explanations identify back-rank checkmate when a rook or queen checks along the king’s home rank, the king’s own pieces block the inward squares, and no legal reply exists.
+
+The Go suite with Stockfish 19, Go vet, 49 frontend tests and Windows x64 build passed. Geometry fixtures covered both colors and rejected positions with a legal escape or capture, and a Stockfish review confirmed the evidence reaches the coach.
+
 ## 2026-12-01 — Increment B.4
 
 Mistake Replay and Daily Training can continue a solved or revealed exercise along its saved Stockfish line. Each opponent reply appears on the board and the learner plays the next move. This optional practice is available for complete legal lines with at least one later learner move. Scheduled scoring still uses the initial exercise.
