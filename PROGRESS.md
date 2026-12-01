@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment D.1
+
+Statistics shows independent solutions, correct answers after help or a retry, and revealed solutions separately. SQLite schema v7 preserves earlier attempts with unknown assistance. Older reveals cannot be recovered from the previous data.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests and Windows x64 build passed. A schema v6 upgrade preserved earlier history and stored the new outcomes correctly. Chrome headless verified the breakdown at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment C.3
 
 Basic Tactics offers a knight fork and back-rank mate on the shared lesson board. It shows the result and explains which pieces or squares make each tactic work.

@@ -3,8 +3,12 @@ package storage
 import "context"
 
 type TrainingStats struct {
-	Attempts int `json:"attempts"`
-	Correct  int `json:"correct"`
+	Attempts     int `json:"attempts"`
+	Correct      int `json:"correct"`
+	Independent  int `json:"independent"`
+	Assisted     int `json:"assisted"`
+	Revealed     int `json:"revealed"`
+	Unclassified int `json:"unclassified"`
 }
 
 func (s *Store) TrainingPlies(ctx context.Context, gameID int64, side, style string) (map[int]bool, error) {
@@ -51,6 +55,13 @@ func (s *Store) RecordTrainingAttempt(ctx context.Context, id int64, move string
 
 func (s *Store) TrainingStats(ctx context.Context) (TrainingStats, error) {
 	var result TrainingStats
-	err := s.db.QueryRowContext(ctx, "SELECT count(*),coalesce(sum(correct),0) FROM training_attempts").Scan(&result.Attempts, &result.Correct)
+	err := s.db.QueryRowContext(ctx, `
+ SELECT count(*),coalesce(sum(correct),0),
+  count(*) FILTER (WHERE correct = 1 AND assisted = 0),
+  count(*) FILTER (WHERE correct = 1 AND assisted = 1),
+  (SELECT count(*) FROM training_reviews WHERE revealed = 1),
+  count(*) FILTER (WHERE correct = 1 AND assisted IS NULL)
+ FROM training_attempts`).
+		Scan(&result.Attempts, &result.Correct, &result.Independent, &result.Assisted, &result.Revealed, &result.Unclassified)
 	return result, err
 }

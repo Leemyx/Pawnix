@@ -47,6 +47,66 @@ func TestTrainingPersistsAttempts(t *testing.T) {
 	}
 }
 
+func TestTrainingOutcomesUpgradePreservesUnknownHistory(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "legacy-training.db")
+	raw, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	for _, migration := range migrations[:6] {
+		if _, err := raw.ExecContext(ctx, migration); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := raw.ExecContext(ctx, "PRAGMA user_version = 6"); err != nil {
+		t.Fatal(err)
+	}
+	legacy := &Store{db: raw, path: path}
+	game, err := legacy.SaveGames(ctx, []GameInput{sampleGame()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := legacy.SaveExercise(ctx, game.FirstID, 0, "Best", "w", "e2e4", "evidence")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = legacy.RecordTrainingAttempt(ctx, id, "e2e4"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = raw.ExecContext(ctx, "INSERT INTO training_reviews(exercise_id,level,completed,reviewed_at,due_at) VALUES (?,0,1,1,2)", id); err != nil {
+		t.Fatal(err)
+	}
+	if err = raw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	upgraded, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upgraded.Close()
+	now := time.Now()
+	for _, result := range []struct {
+		move              string
+		correct, assisted bool
+	}{
+		{"e2e4", true, false},
+		{"e2e4", true, true},
+		{"d2d4", false, true},
+		{"", false, true},
+	} {
+		if err := upgraded.SaveTrainingResult(ctx, id, result.move, result.correct, result.assisted, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := TrainingStats{Attempts: 4, Correct: 3, Independent: 1, Assisted: 1, Revealed: 1, Unclassified: 1}
+	if got, err := upgraded.TrainingStats(ctx); err != nil || got != want {
+		t.Fatalf("training outcomes = %+v, %v; want %+v", got, err, want)
+	}
+}
+
 func TestTrainingScheduleMasteryAndReset(t *testing.T) {
 	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "schedule.db")

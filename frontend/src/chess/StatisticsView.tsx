@@ -150,8 +150,14 @@ function PracticeInsights({ player }: { player: string }) {
     </section>
     <section className="panel insight-card">
       <h2>Training progress</h2>
-      {training?.stats.attempts ? <p className="empty-inline">{training.stats.correct} correct of {training.stats.attempts} attempts · {training.plan.today} reviews today · {training.plan.skills.reduce((count, skill) => count + skill.mastered, 0)} mastered</p>
+      {training && (training.stats.attempts > 0 || training.stats.revealed > 0)
+        ? <p className="empty-inline">{training.stats.attempts > 0 && `${training.stats.correct} correct of ${training.stats.attempts} attempts · `}
+          {training.plan.today} reviews today · {training.plan.skills.reduce((count, skill) => count + skill.mastered, 0)} mastered</p>
         : <p className="empty-inline">Complete exercises in Daily Training to track practice.</p>}
+      {training && (training.stats.independent > 0 || training.stats.assisted > 0 || training.stats.revealed > 0) &&
+        <p>{training.stats.independent} solved independently · {training.stats.assisted} solved with help or retries · {training.stats.revealed} answers revealed</p>}
+      {training && training.stats.unclassified > 0 &&
+        <p className="card-note">{training.stats.unclassified} older correct {training.stats.unclassified === 1 ? 'answer has' : 'answers have'} no assistance record.</p>}
       <p className="card-note">Training totals for this device.</p>
       <a className="text-link" href="#training">Open Daily Training <ArrowUpRight size={14} aria-hidden="true" /></a>
     </section>

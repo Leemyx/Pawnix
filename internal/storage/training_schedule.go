@@ -53,7 +53,7 @@ func (s *Store) SaveTrainingResult(ctx context.Context, id int64, move string, c
 	}
 	defer tx.Rollback()
 	if move != "" {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO training_attempts(exercise_id,move,correct) VALUES (?,?,?)", id, move, correct); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO training_attempts(exercise_id,move,correct,assisted) VALUES (?,?,?,?)", id, move, correct, assisted); err != nil {
 			return err
 		}
 	}
@@ -73,8 +73,8 @@ func (s *Store) SaveTrainingResult(ctx context.Context, id int64, move string, c
 	}
 	intervals := [...]time.Duration{10 * time.Minute, 24 * time.Hour, 72 * time.Hour, 7 * 24 * time.Hour, 14 * 24 * time.Hour}
 	if _, err := tx.ExecContext(ctx, `
- INSERT INTO training_reviews(exercise_id,level,completed,reviewed_at,due_at) VALUES (?,?,?,?,?)`,
-		id, level, correct || move == "", now.Unix(), now.Add(intervals[level]).Unix()); err != nil {
+ INSERT INTO training_reviews(exercise_id,level,completed,reviewed_at,due_at,revealed) VALUES (?,?,?,?,?,?)`,
+		id, level, correct || move == "", now.Unix(), now.Add(intervals[level]).Unix(), move == ""); err != nil {
 		return err
 	}
 	return tx.Commit()
