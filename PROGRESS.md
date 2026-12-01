@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-01 — Increment A.7
+
+Analysis Lab opens the selected verified Stockfish continuation, or the top verified line by default, on a separate board. Learners step forward and back with the next move highlighted and explained. Playback keeps the original position and move history intact.
+
+The Go suite with Stockfish 19, Go vet, 45 frontend tests and the Windows x64 build passed. Chrome headless verified forward and backward steps and the unchanged analysis position with a three-move fixture at 390, 680 and 1440 pixels.
+
 ## 2026-12-01 — Increment A.6
 
 Check, Mate & Stalemate asks learners to classify three positions. Chess.js verifies each answer. After a correct answer the board marks the checked king and any legal escape, and the lesson explains the result.

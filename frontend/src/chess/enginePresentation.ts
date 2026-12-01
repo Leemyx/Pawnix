@@ -1,4 +1,4 @@
-import { Chess, type Color } from 'chess.js'
+import { Chess, type Color, type Move } from 'chess.js'
 
 export type EngineScore = { kind: string; value: number }
 type EngineLine = { rank: number; depth: number; score: EngineScore; moves: string[] }
@@ -49,7 +49,7 @@ export function explainScore(score: EngineScore, perspective: Color) {
 
 export function describeVariation(fen: string, line: EngineLine) {
   const chess = new Chess(fen)
-  let first
+  const replay: Move[] = []
   const notation: string[] = []
   try {
     for (const uci of line.moves) {
@@ -57,14 +57,15 @@ export function describeVariation(fen: string, line: EngineLine) {
       const number = chess.moveNumber()
       const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
       if (move.color === 'w') notation.push(number + '.')
-      else if (!first) notation.push(number + '...')
+      else if (!replay.length) notation.push(number + '...')
       notation.push(move.san)
-      first ??= move
+      replay.push(move)
     }
   } catch {
     return
   }
+  const [first] = replay
   if (!first) return
   return { rank: line.rank, depth: line.depth, score: line.score, san: first.san, uci: first.lan,
-    variation: notation.join(' '), from: first.from, to: first.to }
+    variation: notation.join(' '), from: first.from, to: first.to, replay }
 }

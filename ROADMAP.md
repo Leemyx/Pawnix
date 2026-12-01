@@ -26,6 +26,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | A.4 | Offline knight, queen, king, and pawn movement lessons | Complete |
 | A.5 | Offline castling, promotion, and en passant lessons | Complete |
 | A.6 | Offline check, checkmate, and stalemate lesson | Complete |
+| A.7 | Step-by-step Stockfish continuation playback in Analysis Lab | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

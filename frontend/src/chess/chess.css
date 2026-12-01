@@ -158,6 +158,10 @@ button.evaluation-bar { cursor: pointer; }
 .teaching-start { --teaching-border: #ffe04b; }
 .teaching-end { --teaching-border: #74f0a2; }
 .teaching-controls { margin: 0 2px 8px; font-size: 13px; color: var(--muted); }
+.teaching-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.continuation-body { display: grid; gap: 10px; }
+.continuation-body .chessboard { width: min(100%, 45vh); justify-self: center; }
+.continuation-body .coordinate-actions { align-items: center; }
 .teaching-instruction {
   display: grid; gap: 4px; margin-bottom: 10px; padding: 9px 11px;
   border: 1px solid var(--border); border-radius: 8px; background: var(--panel);

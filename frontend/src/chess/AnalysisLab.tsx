@@ -15,6 +15,7 @@ import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
 import { candidateColorRank, describeVariation, keepEngineAlternatives, presentArrows } from './enginePresentation'
 import { TeachingInstruction } from './TeachingInstruction'
+import { ContinuationDialog } from './ContinuationDialog'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
 import { Dialog, NotationDialog } from './NotationDialog'
@@ -96,6 +97,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const [orientation, setOrientation] = useState<Color>('w')
   const [selected, setSelected] = useState<Square>()
   const [animation, setAnimation] = useState<BoardMove>()
+  const [continuation, setContinuation] = useState<Move[]>()
+  useEffect(() => { if (!active) setContinuation(undefined) }, [active])
   const [promotion, setPromotion] = useState<BoardMove>()
   const [dialog, setDialog] = useState<'PGN' | 'FEN' | 'reset'>()
   const [notice, setNotice] = useState('')
@@ -306,6 +309,10 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                 onChange={(event) => update({ visualTeaching: event.target.checked })} />
               Visual teaching
             </label>
+            {!loading && !status.result && !reviewTask.busy && liveTeachingMove && recommendedLine &&
+              <button type="button" className="chess-button" onClick={() => setContinuation(recommendedLine.replay)}>
+                Watch continuation
+              </button>}
           </div>
           {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove}
             showBestArrow={showBestArrow} best={isTeachingBest} />}
@@ -416,6 +423,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
           ))}
         </div>
       </Dialog>}
+      {active && continuation && <ContinuationDialog moves={continuation} orientation={orientation}
+        onClose={() => setContinuation(undefined)} />}
     </>
   )
 }
