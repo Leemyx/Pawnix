@@ -6,8 +6,16 @@ import { MoveBoard } from './chess/MoveBoard'
 import { TeachingInstruction } from './chess/TeachingInstruction'
 import { colorName, pieceNames } from './chess/study'
 import { useStudyTask } from './chess/useStudyTask'
+import { usePreferences } from './preferencesContext'
+import { classificationLabel } from './chess/MoveClassification'
 
-export type CoachPosition = { fen: string; orientation: Color; line: Move[]; comparisonMove?: string }
+export type CoachPosition = {
+  fen: string
+  orientation: Color
+  line: Move[]
+  comparisonMove?: string
+  reviewed?: { move: Move; classification: string }
+}
 
 const questions = {
   look: 'What should I look for?',
@@ -18,11 +26,13 @@ type Question = keyof typeof questions
 
 export function CoachWorkspace({ position }: { position?: CoachPosition }) {
   const initial: CoachPosition = position ?? { fen: DEFAULT_POSITION, orientation: 'w', line: [] }
+  const { preferences } = usePreferences()
   const [moves, setMoves] = useState<Move[]>([])
   const [question, setQuestion] = useState<Question>('look')
   const explanation = useStudyTask<coach.Explanation>()
   const lastMove = moves.at(-1)
   const fen = lastMove?.after ?? initial.fen
+  const reviewed = moves.length === 0 ? initial.reviewed : undefined
   const chess = new Chess(fen)
   const [recommendation, reply] = initial.line
   const demonstration = question === 'move' && moves.length === 0 ? recommendation
@@ -48,7 +58,9 @@ export function CoachWorkspace({ position }: { position?: CoachPosition }) {
       <section className="board-panel" aria-label="Coach practice board">
         <div className="board-status"><strong>{colorName(chess.turn())} to move</strong></div>
         <MoveBoard key={fen} fen={fen} orientation={initial.orientation} enabled={!chess.isCheckmate() && !chess.isStalemate()}
-          lastMove={lastMove} teaching={hint} onMove={(move) => setMoves([...moves, move])} />
+          lastMove={lastMove ?? reviewed?.move}
+          classification={preferences.moveClassifications && preferences.boardClassifications ? reviewed?.classification : undefined}
+          teaching={hint} onMove={(move) => setMoves([...moves, move])} />
         <div className="board-controls">
           <button type="button" className="chess-button" disabled={!moves.length} onClick={() => setMoves([])}>Reset position</button>
           <a className="chess-button" href="#analysis">Analysis Lab</a>
@@ -56,6 +68,7 @@ export function CoachWorkspace({ position }: { position?: CoachPosition }) {
       </section>
       <section className="panel engine-panel" aria-label="Offline Coach">
         <h2>Offline Coach</h2>
+        {reviewed && <p className="engine-summary">{classificationLabel(reviewed.classification)}</p>}
         <div className="engine-actions" aria-label="Suggested questions">
           {Object.entries(questions).map(([id, label]) =>
             <button key={id} type="button" className="chess-button" aria-pressed={question === id}

@@ -25,7 +25,7 @@ import { Dialog, NotationDialog } from './NotationDialog'
 import { importMessage, storePGN } from './library'
 import {
   errorMessage, exportPGN, gameRecord, importPGN, newStudy, pieceNames, playMove, positionAt,
-  positionStatus, promotions, validatePosition, type Promotion, type Study,
+  positionStatus, promotions, replaySAN, validatePosition, type Promotion, type Study,
 } from './study'
 
 function MoveList({ moves, ply, reviews, onJump }: { moves: Move[]; ply: number; reviews?: intelligence.Review[]; onJump: (ply: number) => void }) {
@@ -181,7 +181,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const comparisonKey = [gameId, ply, fen, engineName].join('|')
   const comparisonMove = comparisonArrow?.key === comparisonKey && active
     ? legal.find((move) => move.lan === comparisonArrow.uci) : undefined
-  const reviewedMove = savedReview && !loading ? legal.find((move) => move.lan === savedReview.moves[ply]?.Best?.UCI) : undefined
+  const reviewedBest = savedReview?.moves[ply]?.Best
+  const reviewedMove = !loading ? legal.find((move) => move.lan === reviewedBest?.UCI) : undefined
   const reviewArrows: BoardArrow[] = reviewedMove && showArrows ? [{ ...reviewedMove, rank: 1 }] : []
   const boardArrows = comparisonMove && showArrows ? [{ ...comparisonMove, rank: 1 }] : arrows.length ? arrows : reviewArrows
   const recommendedLine = lines.find((line) => line.rank === selectedRank) ?? lines.find((line) => line.rank === bestRank)
@@ -325,7 +326,9 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             </label>
             <button type="button" className="chess-button" disabled={loading} onClick={() => onCoach({
               fen, orientation,
-              line: lines.find((line) => line.uci === bestUci)?.replay ?? (reviewedMove ? [reviewedMove] : []),
+              line: lines.find((line) => line.uci === bestUci)?.replay ??
+                (reviewedMove && reviewedBest ? replaySAN(fen, reviewedMove.lan, reviewedBest.Variation) ?? [reviewedMove] : []),
+              reviewed: moveClass ? { move: study.moves[ply - 1], classification: moveClass } : undefined,
             })}>Open in Coach</button>
             {!loading && !status.result && !reviewTask.busy && liveTeachingMove && recommendedLine &&
               <button type="button" className="chess-button" onClick={() => setContinuation(recommendedLine.replay)}>

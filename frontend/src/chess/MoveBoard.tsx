@@ -4,11 +4,12 @@ import { Chessboard, type BoardMove } from './Chessboard'
 import { premovePromotions, premoveTargets, type Premove } from './premove'
 import { pieceNames } from './study'
 
-export function MoveBoard({ fen, orientation, enabled, lastMove, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
+export function MoveBoard({ fen, orientation, enabled, lastMove, classification, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
   fen: string
   orientation: Color
   enabled: boolean
   lastMove?: BoardMove
+  classification?: string
   hint?: BoardMove
   teaching?: BoardMove
   premoveColor?: Color
@@ -53,7 +54,8 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, hint, teaching,
 
   return <>
     <Chessboard pieces={pieces} orientation={orientation} selected={enabled || premove ? selected : undefined}
-      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} queuedMove={queuedMove} checkedKing={checkedKing}
+      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} classification={classification}
+      queuedMove={queuedMove} checkedKing={checkedKing}
       arrows={hint ? [{ ...hint, rank: 1 }] : []}
       teaching={teaching}
       onMove={enabled || premove ? choose : undefined} onSelect={enabled || premove ? (square) => {

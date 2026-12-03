@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Reviewed moves in Coach
+
+When opened from a saved review, Coach shows the original position's move classification and can demonstrate the saved reply. Playing a new move clears the original badge. Reset restores it. No new search is needed.
+
+Go tests with Stockfish, Go vet, 60 frontend tests and the Windows x64 Wails build passed. Chrome headless checked the badge handoff, exploration and reset at 390, 680 and 1440 pixels.
+
 ## 2026-12-03 — Move classification indicators in game review
 
 Analysis Lab puts a classification badge on the destination of the selected reviewed move and matching badges in history. The comparison panel reuses the same icon. Appearance settings persist visibility and animation preferences. The badge is an overlay and the destination square exposes the classification and explanation to keyboard and pointer users.
