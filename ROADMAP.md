@@ -54,6 +54,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | E.2 | Resume interrupted game analyses from saved moves | Complete |
 | E.3 | Show saved progress before resuming analysis | Complete |
 | E.4 | Describe keyboard controls and board state for assistive technology | Complete |
+| E.5 | Export a local SQLite database backup | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

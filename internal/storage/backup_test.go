@@ -1,0 +1,69 @@
+package storage
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestBackupPreservesCurrentDataAndExistingFiles(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	source := filepath.Join(dir, "live.db")
+	destination := filepath.Join(dir, "copy ' with spaces.db")
+	store, err := Open(ctx, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if err := store.SaveSetting(ctx, "training", "original"); err != nil {
+		t.Fatal(err)
+	}
+	game, err := store.SaveGames(ctx, []GameInput{sampleGame()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveReviewCheckpoint(ctx, game.FirstID, "test", 0, "saved move"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ExportBackup(ctx, destination); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveSetting(ctx, "training", "updated"); err != nil {
+		t.Fatal(err)
+	}
+	for _, existing := range []string{source, destination} {
+		if err := store.ExportBackup(ctx, existing); err == nil {
+			t.Fatalf("backup overwrote %s", existing)
+		}
+	}
+	canceled := filepath.Join(dir, "canceled.db")
+	canceledCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := store.ExportBackup(canceledCtx, canceled); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled backup returned %v", err)
+	}
+	if _, err := os.Stat(canceled); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("canceled backup left a destination file: %v", err)
+	}
+	backup, err := Open(ctx, destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backup.Close()
+	if value, err := backup.Setting(ctx, "training"); err != nil || value != "original" {
+		t.Fatalf("backup setting = %q, %v", value, err)
+	}
+	if value, err := store.Setting(ctx, "training"); err != nil || value != "updated" {
+		t.Fatalf("source setting = %q, %v", value, err)
+	}
+	if count, err := backup.ReviewCheckpointCount(ctx, game.FirstID, "test"); err != nil || count != 1 {
+		t.Fatalf("backup checkpoints = %d, %v", count, err)
+	}
+	var integrity string
+	if err := backup.db.QueryRowContext(ctx, "PRAGMA quick_check").Scan(&integrity); err != nil || integrity != "ok" {
+		t.Fatalf("backup integrity = %q, %v", integrity, err)
+	}
+}

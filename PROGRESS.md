@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.5
+
+Settings → Storage exports a dated SQLite backup of the local library, reviews, training and database settings. The output is staged before publication and the export requires an unused filename.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. The storage test reopened the backup and checked its integrity, existing file protection, and cancellation. Chrome headless verified the export action and success status with a simulated native dialog at three viewport widths.
+
 ## 2026-12-03 — Increment D.5
 
 Statistics compares device-wide practice in the last 14 calendar days with the previous 14. It shows attempts with known assistance, independent and assisted solutions, and revealed answers. The comparison uses local day boundaries and leaves older unknown assistance in the lifetime totals.

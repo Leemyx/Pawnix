@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
-import { LibraryCounts, ListGames, PlayerProfile, TrainingPlan } from '../wailsjs/go/main/App'
+import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, TrainingPlan } from '../wailsjs/go/main/App'
 import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
 import type { StorageState } from './storage'
+import { errorMessage } from './chess/study'
 import pieceCopyright from './assets/pieces/COPYRIGHT.txt?raw'
 import pieceLicense from './assets/pieces/LICENSE.txt?raw'
 import chessLicense from '../node_modules/chess.js/LICENSE?raw'
@@ -81,6 +82,18 @@ export function Overview({ storage, revision }: { storage: StorageState; revisio
 
 export function StoragePanel({ storage, details = false }: { storage: StorageState; details?: boolean }) {
   const label = { loading: 'Checking database', ready: 'Database ready', error: 'Database unavailable' }[storage.kind]
+  const [saving, setSaving] = useState(false)
+  const [backupPath, setBackupPath] = useState('')
+  const [backupError, setBackupError] = useState('')
+
+  async function exportBackup() {
+    setSaving(true)
+    setBackupError('')
+    setBackupPath('')
+    try { setBackupPath(await ExportDatabaseBackup()) }
+    catch (cause: unknown) { setBackupError(errorMessage(cause)) }
+    finally { setSaving(false) }
+  }
 
   return (
     <section className="panel storage-panel" aria-labelledby="storage-heading">
@@ -101,6 +114,14 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
           </dl>
         )}
       </div>
+      {details && storage.kind === 'ready' && <div className="storage-body">
+        <button className="chess-button" type="button" disabled={saving} onClick={() => void exportBackup()}>
+          {saving ? 'Saving backup…' : 'Export database backup'}
+        </button>
+        <p className="card-note">Copy saved games, analyses, and training history to a SQLite file.</p>
+        {backupPath && <dl className="database-location" role="status"><dt>Backup saved</dt><dd>{backupPath}</dd></dl>}
+        {backupError && <p className="chess-message error" role="alert">{backupError}</p>}
+      </div>}
       {details && <details className="third-party-notices">
         <summary>Third-party notices</summary>
         <h3>Chessnut pieces</h3>

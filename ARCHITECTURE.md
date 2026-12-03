@@ -113,6 +113,6 @@
 
 - Build on Windows 11 with Go 1.26+, Node.js 22.12+ or 24 LTS, npm, and the matching Wails v2 CLI. An initial dependency download requires registry access.
 - WebView2 is a runtime dependency. Verify it on each Windows machine used for distribution. Linux has a different WebKit toolchain and is a later verification target.
-- Every new schema change needs a migration and upgrade coverage. Backups and restoration belong to the persistence work accompanying future user data.
+- Every new schema change needs a migration and upgrade coverage. Database export uses a staged SQLite snapshot and publishes it under an unused filename. [SQLite VACUUM INTO](https://www.sqlite.org/lang_vacuum.html#vacuum_with_an_into_clause)
 
 [Wails release](https://github.com/wailsapp/wails/releases/tag/v2.17.1) · [Wails Windows requirements](https://v2.wails.io/docs/gettingstarted/installation/) · [SQLite driver](https://pkg.go.dev/modernc.org/sqlite) · [Vite requirements](https://vite.dev/guide/)
