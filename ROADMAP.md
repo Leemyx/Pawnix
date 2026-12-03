@@ -56,6 +56,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | E.4 | Describe keyboard controls and board state for assistive technology | Complete |
 | E.5 | Export a local SQLite database backup | Complete |
 | E.6 | Inspect the contents and integrity of a local backup | Complete |
+| E.7 | Recover games from a backup into the current library | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

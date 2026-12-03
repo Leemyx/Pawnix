@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
-import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, TrainingPlan } from '../wailsjs/go/main/App'
+import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, RecoverBackupGames, TrainingPlan } from '../wailsjs/go/main/App'
 import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
@@ -82,9 +82,10 @@ export function Overview({ storage, revision }: { storage: StorageState; revisio
 
 export function StoragePanel({ storage, details = false }: { storage: StorageState; details?: boolean }) {
   const label = { loading: 'Checking database', ready: 'Database ready', error: 'Database unavailable' }[storage.kind]
-  const [backupAction, setBackupAction] = useState<'export' | 'inspect'>()
+  const [backupAction, setBackupAction] = useState<'export' | 'inspect' | 'recover'>()
   const [backupPath, setBackupPath] = useState('')
   const [backupPreview, setBackupPreview] = useState<records.BackupPreview>()
+  const [recoveredGames, setRecoveredGames] = useState<records.ImportResult>()
   const [backupError, setBackupError] = useState('')
 
   async function exportBackup() {
@@ -100,7 +101,17 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
     setBackupAction('inspect')
     setBackupError('')
     setBackupPreview(undefined)
+    setRecoveredGames(undefined)
     try { setBackupPreview(await PreviewDatabaseBackup() || undefined) }
+    catch (cause: unknown) { setBackupError(errorMessage(cause)) }
+    finally { setBackupAction(undefined) }
+  }
+
+  async function recoverGames(path: string) {
+    setBackupAction('recover')
+    setBackupError('')
+    setRecoveredGames(undefined)
+    try { setRecoveredGames(await RecoverBackupGames(path)) }
     catch (cause: unknown) { setBackupError(errorMessage(cause)) }
     finally { setBackupAction(undefined) }
   }
@@ -135,10 +146,19 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
         </div>
         <p className="card-note">Copy saved games, analyses, and training history to a SQLite file.</p>
         {backupPath && <dl className="database-location" role="status"><dt>Backup saved</dt><dd>{backupPath}</dd></dl>}
-        {backupPreview && <dl className="database-location" role="status">
-          <dt>Backup passed SQLite integrity check</dt><dd>{backupPreview.path}</dd>
-          <dt>Contents</dt><dd>{backupPreview.games} games · {backupPreview.reviews} saved reviews · {backupPreview.exercises} exercises · Schema v{backupPreview.schemaVersion}</dd>
-        </dl>}
+        {backupPreview && <>
+          <dl className="database-location" role="status">
+            <dt>Backup passed SQLite integrity check</dt><dd>{backupPreview.path}</dd>
+            <dt>Contents</dt><dd>{backupPreview.games} games · {backupPreview.reviews} saved reviews · {backupPreview.exercises} exercises · Schema v{backupPreview.schemaVersion}</dd>
+          </dl>
+          {backupPreview.games > 0 && storage.kind === 'ready' && <div className="storage-body">
+            <button className="chess-button" type="button" disabled={Boolean(backupAction)} onClick={() => void recoverGames(backupPreview.path)}>
+              {backupAction === 'recover' ? 'Recovering games…' : 'Recover games'}
+            </button>
+            <p className="card-note">Copy game records into My Games and skip duplicates.</p>
+          </div>}
+        </>}
+        {recoveredGames && <p role="status">{recoveredGames.added} games recovered · {recoveredGames.duplicates} duplicates skipped. <a href="#games">Open My Games</a></p>}
         {backupError && <p className="chess-message error" role="alert">{backupError}</p>}
       </div>}
       {details && <details className="third-party-notices">

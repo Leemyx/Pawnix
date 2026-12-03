@@ -19,19 +19,7 @@ type BackupPreview struct {
 }
 
 func InspectBackup(ctx context.Context, path string) (BackupPreview, error) {
-	if !filepath.IsAbs(path) {
-		return BackupPreview{}, errors.New("choose an absolute path to the backup")
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return BackupPreview{}, err
-	}
-	if !info.Mode().IsRegular() || info.Size() == 0 {
-		return BackupPreview{}, errors.New("choose a SQLite backup file with data")
-	}
-	uri := databaseURI(path)
-	uri.RawQuery = url.Values{"mode": {"ro"}, "_pragma": {"trusted_schema(0)"}}.Encode()
-	db, err := sql.Open("sqlite", uri.String())
+	db, err := openBackup(path)
 	if err != nil {
 		return BackupPreview{}, err
 	}
@@ -41,6 +29,30 @@ func InspectBackup(ctx context.Context, path string) (BackupPreview, error) {
 		return BackupPreview{}, fmt.Errorf("open backup for inspection: %w", err)
 	}
 	defer tx.Rollback()
+	preview, err := inspectBackup(ctx, tx, path)
+	if err != nil {
+		return BackupPreview{}, err
+	}
+	return preview, tx.Commit()
+}
+
+func openBackup(path string) (*sql.DB, error) {
+	if !filepath.IsAbs(path) {
+		return nil, errors.New("choose an absolute path to the backup")
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() == 0 {
+		return nil, errors.New("choose a SQLite backup file with data")
+	}
+	uri := databaseURI(path)
+	uri.RawQuery = url.Values{"mode": {"ro"}, "_pragma": {"trusted_schema(0)"}}.Encode()
+	return sql.Open("sqlite", uri.String())
+}
+
+func inspectBackup(ctx context.Context, tx *sql.Tx, path string) (BackupPreview, error) {
 	preview := BackupPreview{Path: path}
 	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&preview.SchemaVersion); err != nil {
 		return BackupPreview{}, fmt.Errorf("read backup version: %w", err)
@@ -63,12 +75,12 @@ func InspectBackup(ctx context.Context, path string) (BackupPreview, error) {
 	if integrity != "ok" {
 		return BackupPreview{}, errors.New("the backup failed SQLite's integrity check")
 	}
-	err = tx.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM games),
+	err := tx.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM games),
  (SELECT count(*) FROM game_reviews), (SELECT count(*) FROM training_exercises)`).Scan(&preview.Games, &preview.Reviews, &preview.Exercises)
 	if err != nil {
 		return BackupPreview{}, err
 	}
-	return preview, tx.Commit()
+	return preview, nil
 }
 
 func (s *Store) ExportBackup(ctx context.Context, destination string) error {

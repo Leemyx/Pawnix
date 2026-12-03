@@ -24,6 +24,13 @@ func (app *App) PreviewDatabaseBackup() (*storage.BackupPreview, error) {
 	return &preview, nil
 }
 
+func (app *App) RecoverBackupGames(path string) (storage.ImportResult, error) {
+	if app.storageErr != nil {
+		return storage.ImportResult{}, app.storageErr
+	}
+	return app.store.RecoverBackupGames(app.ctx, path)
+}
+
 func (app *App) ExportDatabaseBackup() (string, error) {
 	if app.storageErr != nil {
 		return "", app.storageErr

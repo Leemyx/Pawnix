@@ -17,6 +17,8 @@ import (
 
 const MaxPGNBytes = 4 * 1024 * 1024
 const gamePageSize = 40
+const insertGame = `INSERT INTO games (fingerprint, pgn, white, black, event, played_on, search_text, result, plies, time_class)
+ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(fingerprint) DO NOTHING`
 
 var uciMove = regexp.MustCompile(`^[a-h][1-8][a-h][1-8][qrbn]?$`)
 
@@ -119,8 +121,7 @@ func (s *Store) SaveGames(ctx context.Context, games []GameInput) (ImportResult,
 	for i, game := range games {
 		var id int64
 		searchText := strings.ToLower(strings.Join([]string{game.White, game.Black, game.Event, game.PlayedOn}, " "))
-		err := tx.QueryRowContext(ctx, `INSERT INTO games (fingerprint, pgn, white, black, event, played_on, search_text, result, plies, time_class)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id`,
+		err := tx.QueryRowContext(ctx, insertGame+" RETURNING id",
 			keys[i], game.PGN, game.White, game.Black, game.Event, game.PlayedOn, searchText, game.Result, len(game.Moves), game.TimeClass).Scan(&id)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):

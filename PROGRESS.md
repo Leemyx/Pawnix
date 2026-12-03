@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.7
+
+After inspecting a backup, Settings → Storage can recover its game records into the current library. Recovery uses the existing fingerprints to skip duplicates, preserves the current annotations, and commits the imported rows together. Saved analyses, exercises, and settings remain part of the full backup file.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. Storage tests covered repeat recovery, a rejected live database, and rollback for an invalid game record. Chrome headless checked the recovery action and result at 390, 680, and 1440 pixels with a bridge fixture.
+
 ## 2026-12-03 — Increment E.6
 
 Settings → Storage can inspect a backup read-only and show the number of games, saved reports and exercises. Inspection checks the supported schema range, required tables and SQLite integrity. This is a preview step for future restoration.

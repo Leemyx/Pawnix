@@ -109,3 +109,58 @@ func TestBackupInspectionRejectsInvalidFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestRecoverBackupGamesMergesWithoutOverwriting(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	open := func(name string) *Store {
+		t.Helper()
+		store, err := Open(ctx, filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { store.Close() })
+		return store
+	}
+	current := open("current.db")
+	source := open("source.db")
+	retained := sampleGame()
+	duplicate := retained
+	duplicate.PGN += "\n{Different notes in the backup}"
+	missing := retained
+	missing.Event = "Recovered event"
+	if _, err := source.SaveGames(ctx, []GameInput{duplicate, missing}); err != nil {
+		t.Fatal(err)
+	}
+	game, err := current.SaveGames(ctx, []GameInput{retained})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "backup.db")
+	if err := source.ExportBackup(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	result, err := current.RecoverBackupGames(ctx, path)
+	if err != nil || result.Added != 1 || result.Duplicates != 1 || result.FirstID == game.FirstID {
+		t.Fatalf("recovery = %+v, %v", result, err)
+	}
+	if pgn, err := current.GamePGN(ctx, game.FirstID); err != nil || pgn != retained.PGN {
+		t.Fatalf("existing game changed: %q, %v", pgn, err)
+	}
+	if again, err := current.RecoverBackupGames(ctx, path); err != nil || again.Added != 0 || again.Duplicates != 2 {
+		t.Fatalf("repeat recovery = %+v, %v", again, err)
+	}
+	if _, err := current.RecoverBackupGames(ctx, current.path); err == nil {
+		t.Fatal("recovery accepted the active database")
+	}
+	other := open("other.db")
+	if _, err := source.db.ExecContext(ctx, "UPDATE games SET fingerprint = '' WHERE event = ?", missing.Event); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.RecoverBackupGames(ctx, source.path); err == nil {
+		t.Fatal("recovery accepted a damaged game record")
+	}
+	if page, err := other.ListGames(ctx, "", "", 0); err != nil || len(page.Games) != 0 {
+		t.Fatalf("failed recovery left games behind: %+v, %v", page, err)
+	}
+}
