@@ -102,6 +102,16 @@
 - Analysis Lab uses the saved review's classification only when its game, half-move and UCI match the displayed study. The shared indicator renders in the board's piece grid and in move history. It needs no engine search and its board placement follows the board orientation.
 - The setup wizard stores experience and step progress in workspace preferences on the device. Existing browser preferences identify a returning workspace. Engine setup, performance, imports and LM Studio still use their existing persistence and validation paths.
 
+### Analysis calibration
+
+The calibration cases in `internal/intelligence/calibration_test.go` load legal FEN and PGN positions. The dataset includes the Opera Game, Fool's Mate, and short test positions. The default test suite checks legality. To measure on Windows, set `CHESS_NEXUS_TEST_STOCKFISH` to a local Stockfish 19 executable and run:
+
+```powershell
+go test ./internal/intelligence -run TestStockfishCalibration -count=1 -v
+```
+
+The run uses one thread, a 32 MiB hash, depth targets 8/12 and 14/18 for probing and verification, and time limits of 1.5 and 5 seconds per corresponding search. The report records reached depth and White-perspective scores for the played and preferred moves. Mate scores use their own scale. Tests pin the classification for selected forced mates and the verified Opera Game sacrifice. For the remaining cases, the logged results help compare search settings. This small set cannot establish general-purpose classification thresholds.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

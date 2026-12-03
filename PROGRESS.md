@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.3, calibration baseline
+
+Ten legal positions can now be run at two Stockfish depth budgets. The report records both scores, the reached depths and the classification. In the initial Stockfish 19 run, the quiet knight development lost 7 and 13 centipawns and stayed Excellent, while the premature bishop sacrifice lost 453 and 564 and stayed a Blunder. The Opera Game queen sacrifice remained Brilliant. Classification thresholds are unchanged.
+
+Go tests with Stockfish, Go vet, 65 frontend tests and the Windows x64 Wails build passed. The calibration set is small and intended for regression checks and comparison of budgets.
+
 ## 2026-12-03 — Product Maturity 7.2, localized setup instructions
 
 The setup wizard's prompts and coordinate lesson follow the selected language. Interpolated messages display the step number and the target square while preserving chess coordinates and engine profile identifiers. Embedded service forms still use their existing English copy.
