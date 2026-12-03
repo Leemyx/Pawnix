@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment A.15
+
+The Training sidebar links to a single Lessons chapter. Its catalog groups nine lesson entries into board and rules, tactics, and openings and endgames. Each lesson opens inside the chapter and links back to the catalog. Existing lesson bookmarks still resolve.
+
+The Go suite with Stockfish 19, Go vet, 59 frontend tests, and Windows x64 build passed. Chrome headless opened all nine entries and returned to the catalog at 390, 680, and 1440 pixels.
+
 ## 2026-12-03 — Increment E.8
 
 Backup recovery can copy saved analysis reports and their phase statistics for matching local games. The import preserves existing local analyses and reports when a game needs to be recovered first.

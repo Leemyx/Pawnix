@@ -1,6 +1,6 @@
 import {
   BookOpen, CalendarCheck, ChartNoAxesCombined, FlaskConical, History,
-  Grid3X3, LayoutGrid, LibraryBig, Settings, Sparkles, Swords, UserRound,
+  LayoutGrid, LibraryBig, Settings, Sparkles, Swords, UserRound,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -16,6 +16,29 @@ export const overview: Section = { id: 'overview', label: 'Overview', icon: Layo
 export const settings: Section = { id: 'settings', label: 'Settings', icon: Settings }
 export const settingsSections = ['general', 'analysis', 'engines', 'storage'] as const
 
+const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'Learn chess step by step on the board.' }
+
+export const lessonGroups = [
+  { label: 'Board and rules', items: [
+    { id: 'coordinates', label: 'Board Coordinates', summary: 'Find squares by letter and number.' },
+    { id: 'rook', label: 'Rook Lesson', summary: 'Move and capture along rows and columns.' },
+    { id: 'bishop', label: 'Bishop Lesson', summary: 'Move and capture along diagonals.' },
+    { id: 'pieces', label: 'More Piece Lessons', summary: 'Practice with the knight, queen, king, and pawn.' },
+    { id: 'special-moves', label: 'Special Moves', summary: 'Practice castling, promotion, and en passant.' },
+    { id: 'check-lesson', label: 'Check, Mate & Stalemate', summary: 'Spot when a king is in danger and when a game ends.' },
+  ] },
+  { label: 'Tactics', items: [
+    { id: 'tactics-lessons', label: 'Basic Tactics', summary: 'Practice forks, pins, skewers, and back-rank checkmates.' },
+  ] },
+  { label: 'Openings and endgames', items: [
+    { id: 'opening-principles', label: 'Opening Principles', summary: 'Develop pieces, control the center, and prepare to castle.' },
+    { id: 'rook-mate-lesson', label: 'Rook and Queen Endgames', summary: 'Checkmate with your king and a rook or queen.' },
+  ] },
+] as const
+
+export type Lesson = typeof lessonGroups[number]['items'][number]
+const allLessons = lessonGroups.flatMap<Lesson>(({ items }) => items)
+
 export const navigation: { label: string; sections: Section[] }[] = [
   {
     label: 'Workspace',
@@ -29,15 +52,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
   {
     label: 'Training',
     sections: [
-      { id: 'coordinates', label: 'Board Coordinates', icon: Grid3X3, summary: 'Learn to find squares by their letter and number.' },
-      { id: 'rook', label: 'Rook Lesson', icon: BookOpen, summary: 'Practice moving and capturing with a rook.' },
-      { id: 'bishop', label: 'Bishop Lesson', icon: BookOpen, summary: 'Practice moving and capturing along diagonals.' },
-      { id: 'pieces', label: 'More Piece Lessons', icon: BookOpen, summary: 'Learn the moves of the knight, queen, king, and pawn.' },
-      { id: 'special-moves', label: 'Special Moves', icon: BookOpen, summary: 'Practice castling, pawn promotion, and en passant.' },
-      { id: 'check-lesson', label: 'Check, Mate & Stalemate', icon: BookOpen, summary: 'Look for a king in danger and find out when a game ends.' },
-      { id: 'tactics-lessons', label: 'Basic Tactics', icon: BookOpen, summary: 'Practice forks, pins, skewers, and back-rank checkmates.' },
-      { id: 'rook-mate-lesson', label: 'Rook and Queen Endgames', icon: BookOpen, summary: 'Checkmate with your king and a rook or queen, and avoid stalemate.' },
-      { id: 'opening-principles', label: 'Opening Principles', icon: BookOpen, summary: 'Bring your pieces into play, control the center, and prepare to castle.' },
+      lessons,
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },
@@ -56,11 +71,12 @@ export const navigation: { label: string; sections: Section[] }[] = [
 
 export function currentRoute() {
   const [id, game, ply] = window.location.hash.slice(1).split('/')
-  const section = navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
+  const lesson = allLessons.find((item) => item.id === (id === lessons.id ? game : id))
+  const section = lesson ? lessons : navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
   const candidate = /^\d+$/.test(game ?? '') ? Number(game) : 0
   const gameId = section.id === 'analysis' && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined
   const cursor = /^\d+$/.test(ply ?? '') ? Number(ply) : 0
   const gamePly = gameId && Number.isSafeInteger(cursor) ? cursor : 0
   const settingsSection = section.id === 'settings' ? settingsSections.find((area) => area === game) ?? 'general' : 'general'
-  return { section, gameId, gamePly, settingsSection }
+  return { section, gameId, gamePly, settingsSection, lesson }
 }

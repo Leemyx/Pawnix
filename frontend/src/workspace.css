@@ -30,6 +30,11 @@ summary { cursor: pointer; }
 .hero-actions .chess-button { min-height: 42px; background: #171223d9; border-color: #65547c; }
 
 .dashboard-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.lesson-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.lesson-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; }
+.lesson-list a:hover { border-color: var(--accent); }
+.lesson-list small { display: block; margin-top: 3px; color: var(--muted); }
+.lesson-list svg { flex: none; color: var(--accent); }
 .dashboard-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .overview-columns { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
 .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
