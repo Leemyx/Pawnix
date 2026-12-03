@@ -83,12 +83,26 @@ func TestExplicitOfflineCoachSkipsConfiguredModel(t *testing.T) {
 
 func TestCoachFocusUsesVerifiedPlanAndSacrifice(t *testing.T) {
 	const fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-	evidence := intelligence.PlanEvidence(fen, "g1f3")
-	if len(evidence) == 0 || !strings.Contains(evidence[0], "minor piece") {
+	evidence := intelligence.PlanCoachingFacts(fen, "g1f3")
+	if len(evidence) == 0 || evidence[0].Kind != intelligence.EvidencePlan {
 		t.Fatalf("missing development evidence: %v", evidence)
 	}
 	facts := focusedFacts("Sacrifice", nil, "Verified continuation: Nf3", []string{"Nf3"}, evidence)
 	if !strings.Contains(facts[0], "no verified sacrifice") {
 		t.Fatalf("unsupported sacrifice: %v", facts)
+	}
+}
+
+func TestCoachFocusUsesCategoryIndependentOfWording(t *testing.T) {
+	evidence := []intelligence.CoachingFact{
+		{Kind: intelligence.EvidenceContext, Text: "Stockfish reply: checkmate"},
+		{Kind: intelligence.EvidenceThreat, Text: "Regele este în șah."},
+		{Kind: intelligence.EvidenceSacrifice, Text: "Compensație verificată."},
+	}
+	for focus, want := range map[string]string{"Threats": evidence[1].Text, "Sacrifice": evidence[2].Text} {
+		got := focusedFacts(focus, nil, "Verified continuation", nil, evidence)
+		if got[0] != want {
+			t.Errorf("%s: first fact = %q, want %q", focus, got[0], want)
+		}
 	}
 }

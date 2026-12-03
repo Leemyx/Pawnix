@@ -89,9 +89,9 @@ func (app *App) explainVerifiedMove(id, fen, uci, focus string, allowModel bool)
 		objective = append(objective, fmt.Sprintf("Heuristic Positional Score: %d/100.", move.Scores.Positional))
 	}
 	line := "Verified continuation: " + strings.Join(move.PV, " ")
-	evidence := slices.Clone(move.Evidence)
+	evidence := slices.Clone(move.CoachingFacts)
 	if focus == "Plan" {
-		evidence = append(intelligence.PlanEvidence(fen, move.UCI), evidence...)
+		evidence = append(intelligence.PlanCoachingFacts(fen, move.UCI), evidence...)
 	}
 	input.Facts = focusedFacts(focus, objective, line, move.PV, evidence)
 	return app.explainCoach(id, input, allowModel)
@@ -123,19 +123,19 @@ func (app *App) explainReviewedMove(id, fen, played, focus string, allowModel bo
 	if review.LossCP != nil {
 		objective = append(objective, fmt.Sprintf("The played move lost %d centipawns against the best verified root.", *review.LossCP))
 	}
-	evidence := review.PlayedEvidence(fen)
+	evidence := review.PlayedCoachingFacts(fen)
 	if focus == "Plan" {
-		plans := intelligence.PlanEvidence(fen, best.UCI)
+		plans := intelligence.PlanCoachingFacts(fen, best.UCI)
 		for i := range plans {
-			plans[i] = best.SAN + ": " + plans[i]
+			plans[i].Text = best.SAN + ": " + plans[i].Text
 		}
 		evidence = append(plans, evidence...)
 	}
 	if actual.UCI != best.UCI {
-		evidence = append(evidence, "Best verified continuation: "+strings.Join(best.Variation, " "))
+		evidence = append(evidence, intelligence.CoachingFact{Kind: intelligence.EvidencePlan, Text: "Best verified continuation: " + strings.Join(best.Variation, " ")})
 	}
 	if review.DefensiveResource {
-		evidence = append(evidence, "Stockfish found an exceptional defensive resource.")
+		evidence = append(evidence, intelligence.CoachingFact{Kind: intelligence.EvidenceContext, Text: "Stockfish found an exceptional defensive resource."})
 	}
 	exceptional := review.Exceptional
 	if actual.Verification != nil {
@@ -143,7 +143,7 @@ func (app *App) explainReviewedMove(id, fen, played, focus string, allowModel bo
 	}
 	if exceptional != nil && exceptional.Verification != nil {
 		sacrifice := exceptional.Verification
-		evidence = append(evidence, fmt.Sprintf("Verified sacrifice: %s, with acceptance %s and %s.", exceptional.SAN, sacrifice.Acceptance.SAN, sacrifice.Compensation))
+		evidence = append(evidence, intelligence.CoachingFact{Kind: intelligence.EvidenceSacrifice, Text: fmt.Sprintf("Verified sacrifice: %s, with acceptance %s and %s.", exceptional.SAN, sacrifice.Acceptance.SAN, sacrifice.Compensation)})
 	}
 	input.Facts = focusedFacts(focus, objective, "Played continuation: "+strings.Join(actual.Variation, " "), actual.Variation, evidence)
 	return app.explainCoach(id, input, allowModel)
@@ -156,15 +156,13 @@ func scoreFact(san string, depth int, score engine.Score) string {
 	return fmt.Sprintf("Stockfish evaluated %s at depth %d. White-perspective score: %+.2f pawns.", san, depth, float64(score.Value)/100)
 }
 
-func focusedFacts(focus string, objective []string, line string, pv, evidence []string) []string {
+func focusedFacts(focus string, objective []string, line string, pv []string, evidence []intelligence.CoachingFact) []string {
 	facts := make([]string, 0, len(objective)+len(evidence)+3)
 	switch focus {
 	case "Threats":
 		for _, item := range evidence {
-			if !strings.HasPrefix(item, "Stockfish reply:") &&
-				(strings.Contains(item, "attack") || strings.Contains(item, "capture") ||
-					strings.Contains(item, "pin") || strings.Contains(item, "check") || strings.Contains(item, "Check") || strings.Contains(item, "mate")) {
-				facts = append(facts, item)
+			if item.Kind == intelligence.EvidenceThreat {
+				facts = append(facts, item.Text)
 			}
 		}
 		if len(facts) == 0 {
@@ -178,9 +176,8 @@ func focusedFacts(focus string, objective []string, line string, pv, evidence []
 		}
 	case "Plan":
 		for _, item := range evidence {
-			if strings.Contains(item, "Develops a minor piece") || strings.Contains(item, "Adds control") ||
-				strings.Contains(item, "Reduces ongoing attacks") || strings.HasPrefix(item, "Best verified continuation:") {
-				facts = append(facts, item)
+			if item.Kind == intelligence.EvidencePlan {
+				facts = append(facts, item.Text)
 			}
 		}
 		if len(facts) == 0 {
@@ -188,8 +185,8 @@ func focusedFacts(focus string, objective []string, line string, pv, evidence []
 		}
 	case "Sacrifice":
 		for _, item := range evidence {
-			if strings.HasPrefix(item, "Verified sacrifice:") {
-				facts = append(facts, item)
+			if item.Kind == intelligence.EvidenceSacrifice {
+				facts = append(facts, item.Text)
 			}
 		}
 		if len(facts) == 0 {
@@ -204,8 +201,8 @@ func focusedFacts(focus string, objective []string, line string, pv, evidence []
 		facts = append(facts, line)
 	}
 	for _, item := range evidence {
-		if !slices.Contains(facts, item) {
-			facts = append(facts, item)
+		if !slices.Contains(facts, item.Text) {
+			facts = append(facts, item.Text)
 		}
 	}
 	return facts

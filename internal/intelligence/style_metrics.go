@@ -48,29 +48,29 @@ func (d *Detector) describeVerified(pos *chess.Position, candidate, best Candida
 		item.Scores.Objective = max(0, 100-*item.LossCP)
 	}
 	if evidence.ReplySAN != "" {
-		item.Evidence = append(item.Evidence, "Stockfish reply: "+evidence.ReplySAN)
+		item.CoachingFacts = append(item.CoachingFacts, CoachingFact{EvidenceContext, "Stockfish reply: " + evidence.ReplySAN})
 	}
 	if evidence.MaterialOffer {
-		item.Evidence = append(item.Evidence, "Legal material offer")
+		item.CoachingFacts = append(item.CoachingFacts, CoachingFact{EvidenceContext, "Legal material offer"})
 	}
 	if evidence.KingZoneAttacks > 0 {
-		item.Evidence = append(item.Evidence, fmt.Sprintf("%d attacked squares near the opposing king", evidence.KingZoneAttacks))
+		item.CoachingFacts = append(item.CoachingFacts, CoachingFact{EvidenceThreat, fmt.Sprintf("%d attacked squares near the opposing king", evidence.KingZoneAttacks)})
 	}
-	score, tactics := tacticalEvidence(pos, move, after, evidence)
+	score, tactics := tacticalFacts(pos, move, after, evidence)
 	item.Scores.Tactical = score
-	item.Evidence = append(item.Evidence, tactics...)
+	item.CoachingFacts = append(item.CoachingFacts, tactics...)
 	if candidate.Score.Kind == "mate" && relative(color, candidate.Score) > 0 {
 		item.Scores.Tactical = 100
-		item.Evidence = append(item.Evidence, fmt.Sprintf("Stockfish finds mate in %d", relative(color, candidate.Score)))
+		item.CoachingFacts = append(item.CoachingFacts, CoachingFact{EvidenceThreat, fmt.Sprintf("Stockfish finds mate in %d", relative(color, candidate.Score))})
 	}
 	if candidate.Verification != nil {
 		item.Scores.Brilliance = candidate.Brilliance
-		item.Evidence = append(item.Evidence, fmt.Sprintf("Verified sacrifice: %s (%s)", candidate.Verification.Acceptance.SAN, candidate.Verification.Compensation))
+		item.CoachingFacts = append(item.CoachingFacts, CoachingFact{EvidenceSacrifice, fmt.Sprintf("Verified sacrifice: %s (%s)", candidate.Verification.Acceptance.SAN, candidate.Verification.Compensation)})
 	}
 	item.Scores.Positional, item.Scores.Endgame = positionalEvidence(pos, move, after)
 	if slices.Contains(sources, "Maia") {
 		item.Scores.Human = 100
-		item.Evidence = append(item.Evidence, "Predicted by the selected Maia rating model")
+		item.CoachingFacts = append(item.CoachingFacts, CoachingFact{EvidenceContext, "Predicted by the selected Maia rating model"})
 	} else {
 		// Practicality favors sound lines without an offer or many forcing replies.
 		item.Scores.Human = 65 - 5*min(5, evidence.OpponentChecks)
@@ -79,16 +79,22 @@ func (d *Detector) describeVerified(pos *chess.Position, candidate, best Candida
 		}
 	}
 	item.RankScore = recommendationScore(profile, item.Scores, evidence)
+	item.Evidence = evidenceText(item.CoachingFacts)
 	return item
 }
 
 func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Position, e StyleEvidence) (int, []string) {
-	var notes []string
+	score, facts := tacticalFacts(pos, move, after, e)
+	return score, evidenceText(facts)
+}
+
+func tacticalFacts(pos *chess.Position, move chess.Move, after *chess.Position, e StyleEvidence) (int, []CoachingFact) {
+	var notes []CoachingFact
 	score := 0
 	kingPin := false
 	if e.Check {
 		score += 24
-		notes = append(notes, "Check")
+		notes = append(notes, CoachingFact{EvidenceThreat, "Check"})
 	}
 	if move.HasTag(chess.Capture) {
 		score += 12
@@ -99,11 +105,11 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 	})
 	if e.MajorThreats+boolInt(movedCheck) >= 2 {
 		score += 28
-		notes = append(notes, "Double attack by the moved piece")
+		notes = append(notes, CoachingFact{EvidenceThreat, "Double attack by the moved piece"})
 	}
 	if move.Promo() != chess.NoPieceType {
 		score += 20
-		notes = append(notes, "Promotion")
+		notes = append(notes, CoachingFact{EvidenceContext, "Promotion"})
 	}
 	for from, piece := range after.Board().SquareMap() {
 		if piece.Color() != pos.Turn() || (piece.Type() != chess.Bishop && piece.Type() != chess.Rook && piece.Type() != chess.Queen) {
@@ -115,8 +121,8 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				continue
 			}
 			if e.Check && front.Type() == chess.King && piece.Type() != chess.Bishop &&
-				from.Rank() == target.Rank() && backRankMate(after, target) && !slices.Contains(notes, backRankMateNote) {
-				notes = append(notes, backRankMateNote)
+				from.Rank() == target.Rank() && backRankMate(after, target) && !slices.Contains(notes, CoachingFact{EvidenceThreat, backRankMateNote}) {
+				notes = append(notes, CoachingFact{EvidenceThreat, backRankMateNote})
 			}
 			df, dr := int(target.File()-from.File()), int(target.Rank()-from.Rank())
 			if df != 0 {
@@ -133,16 +139,16 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				}
 				if rear.Color() == front.Color() {
 					if rear.Type() == chess.King && front.Type() != chess.King {
-						notes = append(notes, fmt.Sprintf("%s the piece on %s cannot leave the line from %s without exposing its king on %s to check.", kingPinPrefix, target, from, rearSquare))
+						notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("%s the piece on %s cannot leave the line from %s without exposing its king on %s to check.", kingPinPrefix, target, from, rearSquare)})
 						kingPin = true
 					}
 					if (front.Type() == chess.King || pieceValue[front.Type()] > pieceValue[rear.Type()]) &&
-						rear.Type() != chess.King && !slices.Contains(notes, "Skewer geometry") {
-						notes = append(notes, "Skewer geometry")
+						rear.Type() != chess.King && !slices.Contains(notes, CoachingFact{EvidenceContext, "Skewer geometry"}) {
+						notes = append(notes, CoachingFact{EvidenceContext, "Skewer geometry"})
 						score += 14
 					}
 					if e.Check && front.Type() == chess.King && rear.Type() != chess.King && skewerCaptureAvailable(after, from, rearSquare) {
-						notes = append(notes, fmt.Sprintf("%s after any legal reply to the check on %s, the piece on %s can capture the piece on %s.", skewerCapturePrefix, target, from, rearSquare))
+						notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("%s after any legal reply to the check on %s, the piece on %s can capture the piece on %s.", skewerCapturePrefix, target, from, rearSquare)})
 					}
 				}
 				break
@@ -151,8 +157,8 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				slices.Contains(pos.Board().AttacksFrom(from), target) {
 				continue
 			}
-			if front.Type() == chess.King && e.Check && !slices.Contains(notes, "Discovered check") {
-				notes = append(notes, "Discovered check")
+			if front.Type() == chess.King && e.Check && !slices.Contains(notes, CoachingFact{EvidenceThreat, "Discovered check"}) {
+				notes = append(notes, CoachingFact{EvidenceThreat, "Discovered check"})
 				score += 20
 			}
 			if front.Type() == chess.Queen || front.Type() == chess.Rook {
@@ -160,7 +166,7 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				if front.Type() == chess.Queen {
 					name = "queen"
 				}
-				notes = append(notes, fmt.Sprintf("Discovered attack geometry: a line from %s opened toward the opposing %s on %s.", from, name, target))
+				notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("Discovered attack geometry: a line from %s opened toward the opposing %s on %s.", from, name, target)})
 			}
 		}
 	}
@@ -170,7 +176,7 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 	if strings.HasSuffix(e.ReplySAN, "#") {
 		score = 0
 	}
-	slices.Sort(notes)
+	slices.SortFunc(notes, func(a, b CoachingFact) int { return strings.Compare(a.Text, b.Text) })
 	return min(100, score), notes
 }
 

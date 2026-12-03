@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.1, coaching evidence categories
+
+Coach now prioritizes tactical threats, plans and verified sacrifices by category. The detectors assign the categories as they identify the evidence. Existing callers still receive their evidence text. A regression test checks that Romanian wording and unrelated English chess terms do not affect selection.
+
+Go tests with Stockfish, Go vet, 59 frontend tests and the Windows x64 Wails build passed.
+
 ## 2026-12-03 — Product Maturity 7.1, dedicated Coach
 
 Coach opens an interactive practice board and answers three guided questions offline. Analysis Lab can pass completed Stockfish evidence or a saved review recommendation. After the learner tries the demonstrated move, Coach shows the verified reply when available. Verified comparison candidates can request the existing Offline Coach's plan from cached evidence. LM Studio configuration moved to Settings → Coach.

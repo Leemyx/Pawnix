@@ -64,6 +64,10 @@ type Exercise struct {
 
 // PlayedEvidence describes geometry and the legal reply of an engine-reviewed move.
 func (r Review) PlayedEvidence(fen string) []string {
+	return evidenceText(r.PlayedCoachingFacts(fen))
+}
+
+func (r Review) PlayedCoachingFacts(fen string) []CoachingFact {
 	if r.Played == nil || len(r.Played.lineMoves) == 0 {
 		return nil
 	}
@@ -78,15 +82,15 @@ func (r Review) PlayedEvidence(fen string) []string {
 	}
 	after := pos.Update(&move)
 	features := (&Detector{options: DefaultOptions()}).styleEvidence(pos, *r.Played)
-	_, notes := tacticalEvidence(pos, move, after, features)
+	_, notes := tacticalFacts(pos, move, after, features)
 	if features.KingZoneAttacks > 0 {
-		notes = append(notes, fmt.Sprintf("%d attacked squares near the opposing king", features.KingZoneAttacks))
+		notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("%d attacked squares near the opposing king", features.KingZoneAttacks)})
 	}
 	if len(r.Played.lineMoves) > 1 {
 		reply, ok := legalMove(after, r.Played.lineMoves[1])
 		if ok && reply.HasTag(chess.Capture) && !reply.HasTag(chess.EnPassant) &&
 			!geometricallyDefended(after, reply.S2(), pos.Turn()) {
-			notes = append(notes, fmt.Sprintf("The verified reply %s captures a piece on %s with no geometric defender.", features.ReplySAN, reply.S2()))
+			notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("The verified reply %s captures a piece on %s with no geometric defender.", features.ReplySAN, reply.S2())})
 		}
 	}
 	return notes
@@ -94,6 +98,10 @@ func (r Review) PlayedEvidence(fen string) []string {
 
 // PlanEvidence describes observable changes made by a legal candidate.
 func PlanEvidence(fen, name string) []string {
+	return evidenceText(PlanCoachingFacts(fen, name))
+}
+
+func PlanCoachingFacts(fen, name string) []CoachingFact {
 	setup, err := chess.FEN(fen)
 	if err != nil {
 		return nil
@@ -104,15 +112,15 @@ func PlanEvidence(fen, name string) []string {
 		return nil
 	}
 	after, color := pos.Update(&move), pos.Turn()
-	var notes []string
+	var notes []CoachingFact
 	if developsMinor(pos, move) {
-		notes = append(notes, "Develops a minor piece from a starting square.")
+		notes = append(notes, CoachingFact{EvidencePlan, "Develops a minor piece from a starting square."})
 	}
 	if count := centerControl(after, color) - centerControl(pos, color); count > 0 {
-		notes = append(notes, fmt.Sprintf("Adds control of %d central squares (d4, e4, d5, e5).", count))
+		notes = append(notes, CoachingFact{EvidencePlan, fmt.Sprintf("Adds control of %d central squares (d4, e4, d5, e5).", count)})
 	}
 	if count := kingPressure(pos, color.Other()) - kingPressure(after, color.Other()); count > 0 {
-		notes = append(notes, fmt.Sprintf("Reduces ongoing attacks on squares near your king by %d.", count))
+		notes = append(notes, CoachingFact{EvidencePlan, fmt.Sprintf("Reduces ongoing attacks on squares near your king by %d.", count)})
 	}
 	return notes
 }

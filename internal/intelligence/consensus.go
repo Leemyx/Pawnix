@@ -86,19 +86,20 @@ type StyleScores struct {
 }
 
 type VerifiedMove struct {
-	UCI        string       `json:"uci"`
-	SAN        string       `json:"san"`
-	Score      engine.Score `json:"score"`
-	LossCP     *int         `json:"lossCP"`
-	Depth      int          `json:"depth"`
-	PV         []string     `json:"pv"`
-	Moves      []string     `json:"moves"`
-	Sources    []string     `json:"sources"`
-	Evidence   []string     `json:"evidence"`
-	Scores     StyleScores  `json:"scores"`
-	RankScore  int          `json:"rankScore"`
-	Verified   bool         `json:"verified"`
-	Confidence string       `json:"confidence"`
+	UCI           string         `json:"uci"`
+	SAN           string         `json:"san"`
+	Score         engine.Score   `json:"score"`
+	LossCP        *int           `json:"lossCP"`
+	Depth         int            `json:"depth"`
+	PV            []string       `json:"pv"`
+	Moves         []string       `json:"moves"`
+	Sources       []string       `json:"sources"`
+	CoachingFacts []CoachingFact `json:"-"`
+	Evidence      []string       `json:"evidence"`
+	Scores        StyleScores    `json:"scores"`
+	RankScore     int            `json:"rankScore"`
+	Verified      bool           `json:"verified"`
+	Confidence    string         `json:"confidence"`
 }
 
 type Comparison struct {
