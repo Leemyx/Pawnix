@@ -105,7 +105,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const [error, setError] = useState('')
   const [openedGame, setOpenedGame] = useState<number>()
   const [savedStudy, setSavedStudy] = useState<Study>()
-  const reviewTask = useGameReview()
+  const reviewTask = useGameReview(active ? gameId : undefined)
   const loading = gameId !== undefined && gameId !== openedGame
   const [busy, setBusy] = useState(false)
   const { preferences, update } = usePreferences()

@@ -1,13 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Color, Move } from 'chess.js'
-import { ReviewSavedGame, SaveGameMistakeExercise } from '../../wailsjs/go/main/App'
+import { LoadSavedGameReview, ReviewSavedGame, SaveGameMistakeExercise } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { explainScore, formatScore, whiteShare } from './enginePresentation'
 import { reviewMoments } from './reviewMoments'
 import { useStudyTask } from './useStudyTask'
+import { errorMessage } from './study'
 
-export function useGameReview() {
-  return useStudyTask<{ gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }>()
+type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }
+
+export function useGameReview(gameId?: number) {
+  const task = useStudyTask<CompletedReview>()
+  const [stored, setStored] = useState<{ gameId: number; result?: CompletedReview; error?: string }>()
+  useEffect(() => {
+    if (gameId === undefined) {
+      setStored(undefined)
+      return
+    }
+    let current = true
+    void LoadSavedGameReview(gameId).then((review) => {
+      if (current) setStored({ gameId, result: review ? { gameId, review } : undefined })
+    }).catch((cause: unknown) => {
+      if (current) setStored({ gameId, error: errorMessage(cause) })
+    })
+    return () => { current = false }
+  }, [gameId])
+
+  useEffect(() => {
+    const result = task.result
+    if (result) {
+      setStored((previous) => previous?.gameId === result.gameId ? { gameId: result.gameId, result } : previous)
+    }
+  }, [task.result])
+
+  const matching = stored?.gameId === gameId ? stored : undefined
+  return { ...task, loadingSaved: gameId !== undefined && !matching,
+    result: matching?.result, error: task.error || matching?.error }
 }
 
 const practiceClasses = new Set(['Blunder', 'Mistake', 'Missed Opportunity', 'Missed Brilliance'])
@@ -59,11 +87,11 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
   }
 
   useEffect(() => {
-    if (autoStart && stockfishReady && !result && !autoStarted.current) {
+    if (autoStart && stockfishReady && !task.loadingSaved && !result && !autoStarted.current) {
       autoStarted.current = true
       start()
     }
-  }, [autoStart, stockfishReady, result])
+  }, [autoStart, stockfishReady, result, task.loadingSaved])
 
   const graph = result?.moves.flatMap((review, index) => review.Played
     ? [{ x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
@@ -76,12 +104,14 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
         <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />
         <span role="status">{progress.done} / {progress.total || '…'} half-moves</span>
         <button className="chess-button" type="button" onClick={cancel}>Cancel</button>
-      </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady}>
+      </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady || task.loadingSaved}>
         {result ? 'Reanalyze with Stockfish' : 'Analyze every move'}
       </button>}
-      {!stockfishReady && <p>Set up Stockfish in Settings to run game analysis.</p>}
+      {task.loadingSaved && <p role="status">Loading the saved review…</p>}
+      {!stockfishReady && !result && !task.loadingSaved && <p>Set up Stockfish in Settings to run game analysis.</p>}
       {task.error && <p className="chess-message error" role="alert">{task.error}</p>}
       {result && graph && <>
+        {result.source && <p className="engine-summary">Saved review · {result.source.engine || 'Stockfish'}</p>}
         {result.precision != null && <p>Precision {result.precision.toFixed(1)}% over {result.scoredPlies} half-moves with centipawn scores.</p>}
         <section className="review-moments" aria-label="Important moments">
           <h3>Important moments</h3>

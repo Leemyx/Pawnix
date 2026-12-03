@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.1
+
+Analysis Lab and Offline Play reopen completed reviews from SQLite without Stockfish. Schema v8 saves the report, engine settings, and phase statistics together. Earlier reviews keep their statistics and gain a report after a new successful analysis. Interrupted analyses still require a new run.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests, and Windows x64 build passed. The persistence test closes and reopens SQLite, checks that a failed replacement preserves the report, and loads the original move evidence without an engine.
+
 ## 2026-12-01 — Increment D.1
 
 Statistics shows independent solutions, correct answers after help or a retry, and revealed solutions separately. SQLite schema v7 preserves earlier attempts with unknown assistance. Older reveals cannot be recovered from the previous data.

@@ -56,17 +56,20 @@ func (app *App) CancelStudyTask(id string) {
 }
 
 func (app *App) studyDetector() (*intelligence.Detector, error) {
+	return intelligence.NewDetector(app.engine, app.studyOptions(app.engine.Status().Config))
+}
+
+func (app *App) studyOptions(config engine.Config) intelligence.Options {
 	opts := intelligence.DefaultOptions()
 	// Preferences can fall back to defaults when local storage is unavailable.
 	settings, _ := app.BrilliancePreferences()
 	opts.InvestmentCP, opts.NearBestCP = settings.InvestmentCP, settings.NearBestCP
 	opts.Rating, opts.Experience = settings.Rating, settings.Experience
-	c := app.engine.Status().Config
-	opts.ProbeDepth = max(1, min(c.Depth-2, 14))
-	opts.VerifyDepth = max(opts.ProbeDepth+1, c.Depth)
-	opts.ProbeMS = min(1500, c.TimeMS)
-	opts.VerifyMS = c.TimeMS
-	return intelligence.NewDetector(app.engine, opts)
+	opts.ProbeDepth = max(1, min(config.Depth-2, 14))
+	opts.VerifyDepth = max(opts.ProbeDepth+1, config.Depth)
+	opts.ProbeMS = min(1500, config.TimeMS)
+	opts.VerifyMS = config.TimeMS
+	return opts
 }
 
 func (app *App) CompareStudyPosition(id, fen string, profile intelligence.StyleProfile) (intelligence.Comparison, error) {

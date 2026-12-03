@@ -7,6 +7,7 @@ import (
 	"math"
 	"strings"
 
+	"chessnexus/internal/engine"
 	"chessnexus/internal/storage"
 	"github.com/corentings/chess/v2"
 )
@@ -15,7 +16,15 @@ type GameReview struct {
 	Moves       []Review                `json:"moves"`
 	Precision   *float64                `json:"precision"`
 	ScoredPlies int                     `json:"scoredPlies"`
+	Source      *GameReviewSource       `json:"source,omitempty"`
 	Metrics     []storage.ReviewMetrics `json:"-"`
+}
+
+type GameReviewSource struct {
+	Engine  string        `json:"engine"`
+	Config  engine.Config `json:"config"`
+	Options Options       `json:"options"`
+	SavedAt string        `json:"savedAt"`
 }
 
 func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int, int)) (GameReview, error) {

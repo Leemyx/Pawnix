@@ -16,6 +16,23 @@ type ReviewMetrics struct {
 }
 
 func (s *Store) SaveReviewMetrics(ctx context.Context, gameID int64, metrics []ReviewMetrics) error {
+	return s.saveReview(ctx, gameID, metrics, "")
+}
+
+func (s *Store) SaveCompletedGameReview(ctx context.Context, gameID int64, metrics []ReviewMetrics, report string) error {
+	if report == "" {
+		return errors.New("a completed review requires a report")
+	}
+	return s.saveReview(ctx, gameID, metrics, report)
+}
+
+func (s *Store) CompletedGameReview(ctx context.Context, gameID int64) (string, error) {
+	var report string
+	err := s.db.QueryRowContext(ctx, "SELECT report FROM game_reviews WHERE game_id = ?", gameID).Scan(&report)
+	return report, err
+}
+
+func (s *Store) saveReview(ctx context.Context, gameID int64, metrics []ReviewMetrics, report string) error {
 	if len(metrics) == 0 {
 		return errors.New("a completed review requires move metrics")
 	}
@@ -30,6 +47,13 @@ func (s *Store) SaveReviewMetrics(ctx context.Context, gameID int64, metrics []R
 	for _, row := range metrics {
 		if _, err := tx.ExecContext(ctx, `
  INSERT INTO review_metrics VALUES (?,?,?,?,?,?,?)`, gameID, row.Side, row.Phase, row.Moves, row.Blunders, row.Scored, row.Quality); err != nil {
+			return err
+		}
+	}
+	if report != "" {
+		if _, err := tx.ExecContext(ctx, `
+ INSERT INTO game_reviews(game_id,report) VALUES (?,?)
+ ON CONFLICT(game_id) DO UPDATE SET report = excluded.report`, gameID, report); err != nil {
 			return err
 		}
 	}

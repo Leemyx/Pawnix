@@ -38,6 +38,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | C.2 | Discovered rook and queen attack evidence | Complete |
 | C.3 | Offline knight fork and back-rank mate exercises | Complete |
 | D.1 | Independent, assisted, and revealed training outcomes | Complete |
+| E.1 | Reopen completed game analyses without Stockfish | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

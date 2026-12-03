@@ -47,7 +47,8 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const [premoveMessage, setPremoveMessage] = useState('')
   const adjusted = useRef('')
   const task = useStudyTask<{ fen: string; match: string; move: string; hint: boolean }>()
-  const review = useGameReview()
+  const currentGame = match && saved?.match === match.id ? saved.game : undefined
+  const review = useGameReview(active ? currentGame : undefined)
   const ply = match?.study.moves.length ?? 0
   const shown = cursor ?? ply
   const fen = match ? positionAt(match.study, ply) : ''
@@ -177,7 +178,6 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     })
   }
 
-  const currentGame = match && saved?.match === match.id ? saved.game : undefined
   const status = match ? positionStatus(match.study, ply) : undefined
   const hint = !botTurn && hintRequested && validReply?.hint ? validReply.move : undefined
   const displayFen = match ? positionAt(match.study, shown) : ''
