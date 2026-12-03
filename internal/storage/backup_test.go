@@ -136,13 +136,34 @@ func TestRecoverBackupGamesMergesWithoutOverwriting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	page, err := source.ListGames(ctx, missing.Event, "", 0)
+	if err != nil || len(page.Games) != 1 {
+		t.Fatalf("source game = %+v, %v", page, err)
+	}
+	const report = `{"moves":[{},{}]}`
+	metrics := []ReviewMetrics{{Side: "w", Phase: "opening", Moves: 1}, {Side: "b", Phase: "opening", Moves: 1}}
+	if err := source.SaveCompletedGameReview(ctx, page.Games[0].ID, metrics, report); err != nil {
+		t.Fatal(err)
+	}
 	path := filepath.Join(dir, "backup.db")
 	if err := source.ExportBackup(ctx, path); err != nil {
 		t.Fatal(err)
 	}
+	if reviews, err := current.RecoverBackupReviews(ctx, path); err != nil || reviews != (RecoveredReviews{Missing: 1}) {
+		t.Fatalf("missing game recovery = %+v, %v", reviews, err)
+	}
 	result, err := current.RecoverBackupGames(ctx, path)
 	if err != nil || result.Added != 1 || result.Duplicates != 1 || result.FirstID == game.FirstID {
 		t.Fatalf("recovery = %+v, %v", result, err)
+	}
+	if reviews, err := current.RecoverBackupReviews(ctx, path); err != nil || reviews != (RecoveredReviews{Added: 1}) {
+		t.Fatalf("review recovery = %+v, %v", reviews, err)
+	}
+	if got, err := current.CompletedGameReview(ctx, result.FirstID); err != nil || got != report {
+		t.Fatalf("recovered review = %q, %v", got, err)
+	}
+	if reviews, err := current.RecoverBackupReviews(ctx, path); err != nil || reviews != (RecoveredReviews{Kept: 1}) {
+		t.Fatalf("repeated review recovery = %+v, %v", reviews, err)
 	}
 	if pgn, err := current.GamePGN(ctx, game.FirstID); err != nil || pgn != retained.PGN {
 		t.Fatalf("existing game changed: %q, %v", pgn, err)

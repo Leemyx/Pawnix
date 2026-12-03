@@ -11,30 +11,11 @@ import (
 )
 
 func (s *Store) RecoverBackupGames(ctx context.Context, path string) (ImportResult, error) {
-	backup, err := openBackup(path)
+	read, closeBackup, err := s.beginBackupRecovery(ctx, path)
 	if err != nil {
 		return ImportResult{}, err
 	}
-	defer backup.Close()
-	currentInfo, err := os.Stat(s.path)
-	if err != nil {
-		return ImportResult{}, err
-	}
-	backupInfo, err := os.Stat(path)
-	if err != nil {
-		return ImportResult{}, err
-	}
-	if os.SameFile(currentInfo, backupInfo) {
-		return ImportResult{}, errors.New("choose a backup file separate from the open library")
-	}
-	read, err := backup.BeginTx(ctx, nil)
-	if err != nil {
-		return ImportResult{}, err
-	}
-	defer read.Rollback()
-	if _, err := inspectBackup(ctx, read, path); err != nil {
-		return ImportResult{}, err
-	}
+	defer closeBackup()
 	rows, err := read.QueryContext(ctx, `SELECT fingerprint,pgn,white,black,event,played_on,search_text,result,plies,time_class FROM games ORDER BY id`)
 	if err != nil {
 		return ImportResult{}, err
@@ -81,4 +62,36 @@ func (s *Store) RecoverBackupGames(ctx context.Context, path string) (ImportResu
 		return ImportResult{}, err
 	}
 	return result, write.Commit()
+}
+
+func (s *Store) beginBackupRecovery(ctx context.Context, path string) (*sql.Tx, func(), error) {
+	currentInfo, err := os.Stat(s.path)
+	if err != nil {
+		return nil, nil, err
+	}
+	backupInfo, err := os.Stat(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	if os.SameFile(currentInfo, backupInfo) {
+		return nil, nil, errors.New("choose a backup file separate from the open library")
+	}
+	backup, err := openBackup(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	read, err := backup.BeginTx(ctx, nil)
+	if err != nil {
+		backup.Close()
+		return nil, nil, err
+	}
+	closeBackup := func() {
+		read.Rollback()
+		backup.Close()
+	}
+	if _, err := inspectBackup(ctx, read, path); err != nil {
+		closeBackup()
+		return nil, nil, err
+	}
+	return read, closeBackup, nil
 }

@@ -15,6 +15,8 @@ type ReviewMetrics struct {
 	Quality                 float64
 }
 
+const insertReviewMetrics = "INSERT INTO review_metrics VALUES (?,?,?,?,?,?,?)"
+
 func (s *Store) SaveReviewMetrics(ctx context.Context, gameID int64, metrics []ReviewMetrics) error {
 	return s.saveReview(ctx, gameID, metrics, "")
 }
@@ -45,8 +47,7 @@ func (s *Store) saveReview(ctx context.Context, gameID int64, metrics []ReviewMe
 		return err
 	}
 	for _, row := range metrics {
-		if _, err := tx.ExecContext(ctx, `
- INSERT INTO review_metrics VALUES (?,?,?,?,?,?,?)`, gameID, row.Side, row.Phase, row.Moves, row.Blunders, row.Scored, row.Quality); err != nil {
+		if _, err := tx.ExecContext(ctx, insertReviewMetrics, gameID, row.Side, row.Phase, row.Moves, row.Blunders, row.Scored, row.Quality); err != nil {
 			return err
 		}
 	}

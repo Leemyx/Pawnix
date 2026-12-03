@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
-import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, RecoverBackupGames, TrainingPlan } from '../wailsjs/go/main/App'
+import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, RecoverBackupGames, RecoverBackupReviews, TrainingPlan } from '../wailsjs/go/main/App'
 import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
@@ -82,10 +82,11 @@ export function Overview({ storage, revision }: { storage: StorageState; revisio
 
 export function StoragePanel({ storage, details = false }: { storage: StorageState; details?: boolean }) {
   const label = { loading: 'Checking database', ready: 'Database ready', error: 'Database unavailable' }[storage.kind]
-  const [backupAction, setBackupAction] = useState<'export' | 'inspect' | 'recover'>()
+  const [backupAction, setBackupAction] = useState<'export' | 'inspect' | 'recover' | 'reviews'>()
   const [backupPath, setBackupPath] = useState('')
   const [backupPreview, setBackupPreview] = useState<records.BackupPreview>()
   const [recoveredGames, setRecoveredGames] = useState<records.ImportResult>()
+  const [recoveredReviews, setRecoveredReviews] = useState<records.RecoveredReviews>()
   const [backupError, setBackupError] = useState('')
 
   async function exportBackup() {
@@ -102,6 +103,7 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
     setBackupError('')
     setBackupPreview(undefined)
     setRecoveredGames(undefined)
+    setRecoveredReviews(undefined)
     try { setBackupPreview(await PreviewDatabaseBackup() || undefined) }
     catch (cause: unknown) { setBackupError(errorMessage(cause)) }
     finally { setBackupAction(undefined) }
@@ -112,6 +114,15 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
     setBackupError('')
     setRecoveredGames(undefined)
     try { setRecoveredGames(await RecoverBackupGames(path)) }
+    catch (cause: unknown) { setBackupError(errorMessage(cause)) }
+    finally { setBackupAction(undefined) }
+  }
+
+  async function recoverReviews(path: string) {
+    setBackupAction('reviews')
+    setBackupError('')
+    setRecoveredReviews(undefined)
+    try { setRecoveredReviews(await RecoverBackupReviews(path)) }
     catch (cause: unknown) { setBackupError(errorMessage(cause)) }
     finally { setBackupAction(undefined) }
   }
@@ -152,13 +163,20 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
             <dt>Contents</dt><dd>{backupPreview.games} games · {backupPreview.reviews} saved reviews · {backupPreview.exercises} exercises · Schema v{backupPreview.schemaVersion}</dd>
           </dl>
           {backupPreview.games > 0 && storage.kind === 'ready' && <div className="storage-body">
-            <button className="chess-button" type="button" disabled={Boolean(backupAction)} onClick={() => void recoverGames(backupPreview.path)}>
-              {backupAction === 'recover' ? 'Recovering games…' : 'Recover games'}
-            </button>
-            <p className="card-note">Copy game records into My Games and skip duplicates.</p>
+            <div className="coordinate-actions">
+              <button className="chess-button" type="button" disabled={Boolean(backupAction)} onClick={() => void recoverGames(backupPreview.path)}>
+                {backupAction === 'recover' ? 'Recovering games…' : 'Recover games'}
+              </button>
+              {backupPreview.reviews > 0 && <button className="chess-button" type="button" disabled={Boolean(backupAction)}
+                onClick={() => void recoverReviews(backupPreview.path)}>
+                {backupAction === 'reviews' ? 'Recovering reviews…' : 'Recover reviews'}
+              </button>}
+            </div>
+            <p className="card-note">Recover reviews for matching games in My Games. Existing analyses stay in your library.</p>
           </div>}
         </>}
         {recoveredGames && <p role="status">{recoveredGames.added} games recovered · {recoveredGames.duplicates} duplicates skipped. <a href="#games">Open My Games</a></p>}
+        {recoveredReviews && <p role="status">{recoveredReviews.added} reviews recovered · {recoveredReviews.kept} existing analyses kept · {recoveredReviews.missing} games missing.</p>}
         {backupError && <p className="chess-message error" role="alert">{backupError}</p>}
       </div>}
       {details && <details className="third-party-notices">

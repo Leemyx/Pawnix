@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.8
+
+Backup recovery can copy saved analysis reports and their phase statistics for matching local games. The import preserves existing local analyses and reports when a game needs to be recovered first.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. Storage tests cover missing games, successful report recovery and repeated imports.
+
 ## 2026-12-03 — Increment E.7
 
 After inspecting a backup, Settings → Storage can recover its game records into the current library. Recovery uses the existing fingerprints to skip duplicates, preserves the current annotations, and commits the imported rows together. Saved analyses, exercises, and settings remain part of the full backup file.

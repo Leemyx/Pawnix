@@ -57,6 +57,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | E.5 | Export a local SQLite database backup | Complete |
 | E.6 | Inspect the contents and integrity of a local backup | Complete |
 | E.7 | Recover games from a backup into the current library | Complete |
+| E.8 | Recover saved analysis reports for matching local games | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 
