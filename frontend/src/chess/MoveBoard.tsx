@@ -17,6 +17,8 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, hint, premoveCo
 }) {
   const chess = useMemo(() => new Chess(fen), [fen])
   const pieces = new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : []))
+  const checkedKing = chess.isCheck()
+    ? [...pieces.values()].find((piece) => piece.type === 'k' && piece.color === chess.turn())?.square : undefined
   const [selected, setSelected] = useState<Square>()
   const [promotion, setPromotion] = useState<BoardMove>()
   const moves = enabled ? chess.moves({ verbose: true }) : []
@@ -50,13 +52,12 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, hint, premoveCo
 
   return <>
     <Chessboard pieces={pieces} orientation={orientation} selected={enabled || premove ? selected : undefined}
-      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} queuedMove={queuedMove}
+      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} queuedMove={queuedMove} checkedKing={checkedKing}
       arrows={hint ? [{ ...hint, rank: 1 }] : []}
-      onMove={choose} onSelect={(square) => {
-        if (!enabled && !premove) return
+      onMove={enabled || premove ? choose : undefined} onSelect={enabled || premove ? (square) => {
         if (selected && targets.has(square)) choose(selected, square)
         else { setPromotion(undefined); setSelected(movable.has(square) ? square : undefined) }
-      }} />
+      } : undefined} />
     {enabled && promotion && <div className="engine-actions" aria-label="Choose promotion">
       {moves.filter((move) => move.from === promotion.from && move.to === promotion.to).map((move) =>
         <button key={move.lan} className="chess-button" onClick={() => {

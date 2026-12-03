@@ -70,6 +70,14 @@
 .selected-square { box-shadow: inset 0 0 0 3px #e9d6ff; background-image: linear-gradient(#6d42c474, #6d42c474); }
 .checked-square { background-image: radial-gradient(ellipse at center, #e0608dce, #a72e6390 68%, transparent); }
 .board-square:focus-visible { outline: 3px solid #faeaff; outline-offset: -3px; }
+.board-keyboard-help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .legal-square::after {
   position: absolute;
   z-index: 2;

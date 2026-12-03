@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.4
+
+The shared board describes keyboard controls and includes legal captures, check and the previous move in its square labels. Read-only boards keep keyboard navigation and describe the available controls. The lesson board also highlights a king in check.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. Chrome headless played the rook mate using arrow keys and Enter, then checked the square labels and read-only interaction hint at 390, 680, and 1440 pixels.
+
 ## 2026-12-03 — Increment A.14
 
 Opening Principles teaches how a knight controls the center and how a developing bishop can attack along an open diagonal while clearing the path for castling. Both exercises work without imported games.

@@ -52,6 +52,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | E.1 | Reopen completed game analyses without Stockfish | Complete |
 | E.2 | Resume interrupted game analyses from saved moves | Complete |
 | E.3 | Show saved progress before resuming analysis | Complete |
+| E.4 | Describe keyboard controls and board state for assistive technology | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

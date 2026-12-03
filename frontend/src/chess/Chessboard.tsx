@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Color, Piece, Square } from 'chess.js'
 import { colorName, pieceNames } from './study'
 import { usePreferences } from '../preferencesContext'
@@ -40,6 +40,7 @@ export function Chessboard({
 }: Props) {
   const { preferences } = usePreferences()
   const showCoordinates = coordinates ?? preferences.coordinates
+  const keyboardHelpId = useId()
   const board = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
@@ -115,8 +116,12 @@ export function Chessboard({
   const ghostPiece = ghost && pieces.get(ghost.from)
   return (
     <div className="chessboard" ref={board} role="group" aria-label={colorName(orientation) + ' facing chessboard'}
+      aria-describedby={keyboardHelpId}
       onPointerMove={movePointer} onPointerUp={(event) => finishPointer(event, false)}
       onPointerCancel={(event) => finishPointer(event, true)} onLostPointerCapture={(event) => finishPointer(event, true)}>
+      <span className="board-keyboard-help" id={keyboardHelpId}>
+        Use the arrow keys to move between squares.{onSelect && ' Press Enter or Space to select the focused square.'}
+      </span>
       <div className="board-squares">
       {order.map((square, index) => {
         const piece = pieces.get(square)
@@ -133,7 +138,9 @@ export function Chessboard({
           teachingStart && 'teaching-start', teachingEnd && 'teaching-end',
         ].filter(Boolean).join(' ')
         const label = square + (piece ? ', ' + colorName(piece.color) + ' ' + pieceNames[piece.type] : ', empty') +
-          (target ? ', legal destination' : '') +
+          (target ? piece ? ', legal capture' : ', legal destination' : '') +
+          (checkedKing === square ? ', in check' : '') +
+          (lastMove?.from === square ? ', last move started here' : lastMove?.to === square ? ', last move ended here' : '') +
           (teachingStart ? ', suggested starting square' : teachingEnd ? ', suggested destination square' : '')
         return (
           <button
