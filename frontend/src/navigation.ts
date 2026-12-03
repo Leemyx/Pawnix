@@ -14,7 +14,7 @@ export type Section = {
 
 export const overview: Section = { id: 'overview', label: 'Overview', icon: LayoutGrid }
 export const settings: Section = { id: 'settings', label: 'Settings', icon: Settings }
-export const settingsSections = ['general', 'analysis', 'engines', 'storage'] as const
+export const settingsSections = ['general', 'analysis', 'engines', 'coach', 'storage'] as const
 
 const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'Learn chess step by step on the board.' }
 
@@ -46,7 +46,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
       overview,
       { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'Import, find, and reopen games stored on this device.' },
       { id: 'analysis', label: 'Analysis Lab', icon: FlaskConical, summary: 'Play through games and explore positions on the board.' },
-      { id: 'coach', label: 'AI Coach', icon: Sparkles, summary: 'Configure optional LM Studio explanations for verified moves.' },
+      { id: 'coach', label: 'Coach', icon: Sparkles, summary: 'Explore a position with guided questions and a practice board.' },
     ],
   },
   {

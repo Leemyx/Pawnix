@@ -7,6 +7,7 @@ import {
 import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import { usePreferences } from '../preferencesContext'
+import type { CoachPosition } from '../CoachWorkspace'
 import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import type { BoardArrow } from './BoardArrows'
@@ -78,7 +79,7 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
 }
 
 export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineStatus, engineError, playingStyle, onPlayingStyleChange,
-  engineName, engineChoice, engineChoices, onEngineChoice }: {
+  engineName, engineChoice, engineChoices, onEngineChoice, onCoach }: {
   active: boolean
   gameId?: number
   gamePly: number
@@ -91,6 +92,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   engineChoice: string
   engineChoices: readonly string[]
   onEngineChoice: (choice: string) => void
+  onCoach: (position: CoachPosition) => void
 }) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
@@ -309,6 +311,10 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                 onChange={(event) => update({ visualTeaching: event.target.checked })} />
               Visual teaching
             </label>
+            <button type="button" className="chess-button" disabled={loading} onClick={() => onCoach({
+              fen, orientation,
+              line: lines.find((line) => line.uci === bestUci)?.replay ?? (reviewedMove ? [reviewedMove] : []),
+            })}>Open in Coach</button>
             {!loading && !status.result && !reviewTask.busy && liveTeachingMove && recommendedLine &&
               <button type="button" className="chess-button" onClick={() => setContinuation(recommendedLine.replay)}>
                 Watch continuation
@@ -368,7 +374,11 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
               orientation={orientation} task={reviewTask} stockfishReady={stockfishReady} />}
           {active && !loading && !reviewTask.busy && <ComparisonPanel key={comparisonKey} fen={fen}
             ready={legal.length > 0 || ply > 0} positionBusy={analysis.busy} style={playingStyle} perspective={perspective}
-            previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)} />}
+            previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)}
+            onCoach={(uci) => {
+              const move = legal.find((candidate) => candidate.lan === uci)
+              if (move) onCoach({ fen, orientation, line: [move], comparisonMove: uci })
+            }} />}
           <section className="panel notation-panel" aria-label="Game and position tools">
             <h2>Game &amp; position</h2>
             <div className="notation-actions">

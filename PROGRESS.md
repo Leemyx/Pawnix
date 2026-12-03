@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.1, dedicated Coach
+
+Coach opens an interactive practice board and answers three guided questions offline. Analysis Lab can pass completed Stockfish evidence or a saved review recommendation. After the learner tries the demonstrated move, Coach shows the verified reply when available. Verified comparison candidates can request the existing Offline Coach's plan from cached evidence. LM Studio configuration moved to Settings → Coach.
+
+Go tests with Stockfish, Go vet, 59 frontend tests, TypeScript, and the Windows x64 Wails build passed. Chrome headless checked navigation, the guided reply and Settings at 390, 680 and 1440 pixels with a local bridge fixture. Position snapshots are session-local. Persistent conversations and typed backend coaching facts remain future tasks.
+
 ## 2026-12-03 — Opening Trainer catalog expansion
 
 The catalog contains 23 lines, with 14 Black defenses and 9 White openings grouped separately. The trainer starts with Black and the Caro-Kann, changes board orientation when a catalog line from the other group is selected, and keeps recommendations within the chosen color. Existing repertoires and custom variations remain available. [Lichess opening names](https://github.com/lichess-org/chess-openings)

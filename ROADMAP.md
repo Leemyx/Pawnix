@@ -75,3 +75,16 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | 8 | Analysis Lab engine comparison, recommendations, and evidence | Complete |
 | 9 | Personalized exercises and structured LM Studio explanations | Complete |
 | 10 | Regression tests and Windows performance verification | Complete |
+
+## Product Maturity
+
+| Increment | Independently testable tasks and acceptance criteria | Dependencies and existing coverage |
+| --- | --- | --- |
+| 7.1 Intelligent Chess Coach | Open a dedicated Coach board without LM Studio, pass a verified line from Analysis Lab, and demonstrate its reply only on the matching position. Next, migrate coaching facts to typed evidence, verify beginner explanations for reviewed mistakes, then persist local conversations and test optional model failure and cancellation. | Existing legal move rendering, Stockfish results, offline explanation bridge, and LM Studio controls. |
+| 7.2 Onboarding and Localization | Persist a skippable first-run wizard and resume its saved step. Add English, Romanian and Russian message catalogs with fallback and missing-key checks. Translate navigation, onboarding and Settings before domain explanations. | Existing engine and preference settings. Coaching translation depends on typed evidence from 7.1. |
+| 7.3 Analysis Calibration and Opening Knowledge | Add a reproducible legal position dataset before changing thresholds. Record source, search budget and verification status. Verify new openings replay legally and include a beginner plan. | Quick and Deep presets, multi-engine verification, and a 23-line opening catalog already exist. |
+| 7.4 Data Management and Persistence | Verify selected game deletion and dependent records in one transaction. Test full backup restoration and rollback before scheduling backups. Add cancellable PGN batches and record progress and duplicate counts. | Backup export, inspection, game and review recovery, and saved review checkpoints already exist. |
+| 7.5 Testing and Reliability | Run offline Go and frontend checks in CI, then add a separate Stockfish integration job and a Windows launch smoke test. Exercise onboarding and settings persistence once available. | Existing deterministic suites and opt-in real-engine tests. Browser and native checks run separately. |
+| 7.6 Architecture and Performance | Record baseline search count, latency and memory for fixed positions and completed games. Use those measurements to choose and test one orchestration or caching improvement at a time. | Existing cancellation, cache, analysis profiles and battery controls. |
+| 7.7 UI/UX Consistency | Audit navigation and board overlays. Verify shared classification indicators on analyzed review positions and history before extending to other views. Test rotation, rapid navigation, reduced motion and answer privacy. | Shared board renderer and backend move classifications. |
+| 7.8 Distribution Readiness | Document prerequisites and Windows troubleshooting, verify build version consistency, then test installer upgrades against disposable user data. Review engine redistribution and signing before packaging. | Existing Windows build. Linux support requires independent verification. |

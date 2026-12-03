@@ -30,7 +30,7 @@ const questions = {
 type StudyResult = { comparison: intelligence.Comparison } | { review: intelligence.Review }
 type CoachMode = 'offline' | 'advanced'
 
-export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, previous, onArrow }: {
+export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, previous, onArrow, onCoach }: {
   fen: string
   ready: boolean
   positionBusy: boolean
@@ -38,6 +38,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   perspective: Color
   previous?: { before: string; lan: string; san: string }
   onArrow: (uci?: string) => void
+  onCoach: (uci: string) => void
 }) {
   const [profile, setProfile] = useState<Omit<intelligence.StyleProfile, 'convertValues'>>({
     name: '', style: style === 'Automatic' ? 'Best' : style, lossBudgetCP: 60, weights: defaultWeights,
@@ -163,6 +164,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
             setFocusedMove(next)
             onArrow(next || undefined)
           }}>Show on board</button>
+          {move.verified && <button type="button" className="chess-button" onClick={() => onCoach(move.uci)}>Open in Coach</button>}
           <button type="button" className="chess-button" disabled={explanation.busy}
             onClick={() => void explanation.run(async (id) => ({ move: move.uci, focus, mode, result: await explainMove(id, fen, move.uci, focus) }))}>Explain</button>
           {showExplanation(move.uci)}

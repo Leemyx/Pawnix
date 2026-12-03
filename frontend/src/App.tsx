@@ -15,6 +15,7 @@ import { Training } from './chess/Training'
 import { LessonsChapter } from './chess/LessonsChapter'
 import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
+import { CoachWorkspace, type CoachPosition } from './CoachWorkspace'
 import { PlayOffline } from './chess/PlayOffline'
 import { OpeningTrainer } from './chess/OpeningTrainer'
 import { StatisticsView } from './chess/StatisticsView'
@@ -31,6 +32,7 @@ export function App() {
   const storage = useStorageStatus()
   const chessCom = useChessComSync()
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
+  const [coachPosition, setCoachPosition] = useState<CoachPosition>()
   const [preferences, setPreferences] = useState(() => parsePreferences(localStorage.getItem(preferencesKey)))
   function updatePreferences(change: Partial<Preferences>) {
     setPreferences((current) => ({ ...current, ...change }))
@@ -148,11 +150,12 @@ export function App() {
                 <EngineSettings name="Maia" status={maia.status} error={maia.error} onSave={maia.accept} />
               </div>}
               {settingsSection === 'storage' && <StoragePanel storage={storage} details />}
+              {settingsSection === 'coach' && <CoachSettings />}
             </div>}
             {section.id === 'games' && <MyGames chessCom={chessCom} />}
             {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessCom.settings.username}
               stockfishReady={engine.status?.kind === 'ready'} />}
-            {section.id === 'coach' && <CoachSettings />}
+            {section.id === 'coach' && <CoachWorkspace position={coachPosition} />}
             <div hidden={section.id !== 'play'}>
               <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessCom.settings.username} />
             </div>
@@ -163,7 +166,8 @@ export function App() {
             <div hidden={section.id !== 'analysis'}>
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status}
                 stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
-                engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine} />
+                engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine}
+                onCoach={(position) => { setCoachPosition(position); window.location.hash = 'coach' }} />
             </div>
             {section.planned && <PlannedSection section={section} />}
           </div>
