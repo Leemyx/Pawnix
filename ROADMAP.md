@@ -30,6 +30,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | A.8 | Threat-first hints in Mistake Replay and Daily Training | Complete |
 | A.9 | Configurable Stockfish performance presets and Battery Saver analysis | Complete |
 | A.10 | Offline Coach as the default explanation mode | Complete |
+| A.11 | Visual playback of lines from completed-game reviews | Complete |
 | B.1 | Important moments recap after completed-game analysis | Complete |
 | B.2 | Save a selected mistake as a scheduled exercise | Complete |
 | B.3 | Weekly learning objective from repeated profile evidence | Complete |

@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment A.11
+
+Completed-game reviews replay the recommended Stockfish line and, when different, the line for the played move on a separate board. Playback uses saved SAN checked against the position before the move and follows the main board's orientation. Saved reviews support replay offline.
+
+The Go suite with Stockfish 19, Go vet, 52 frontend tests, and Windows x64 build passed. Replay tests verify a single-move line, castling, and rejection of illegal or mismatched evidence.
+
 ## 2026-12-03 — Increment D.4
 
 The Analysis filter under My Games → More filters can find games with saved reports, saved progress, older statistics, or no analysis. It combines with existing filters and applies before pagination.

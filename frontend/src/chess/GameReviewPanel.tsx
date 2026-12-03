@@ -5,7 +5,8 @@ import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { explainScore, formatScore, whiteShare } from './enginePresentation'
 import { reviewMoments } from './reviewMoments'
 import { useStudyTask } from './useStudyTask'
-import { errorMessage } from './study'
+import { errorMessage, replaySAN } from './study'
+import { ContinuationDialog } from './ContinuationDialog'
 
 type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }
 
@@ -54,23 +55,29 @@ function SaveMistakeControl({ gameId, ply, stockfishReady }: { gameId: number; p
   </div>
 }
 
-export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, task, stockfishReady, autoStart = false }: {
+export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, orientation, task, stockfishReady, autoStart = false }: {
   gameId: number
   gameMoves: readonly Move[]
   ply: number
   onJump: (ply: number) => void
   perspective: Color
+  orientation: Color
   task: ReturnType<typeof useGameReview>
   stockfishReady: boolean
   autoStart?: boolean
 }) {
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [savedProgress, setSavedProgress] = useState<{ done: number; error?: string }>()
+  const [continuation, setContinuation] = useState<{ moves: Move[]; title: string }>()
   const { busy, cancel } = task
   const result = task.result?.gameId === gameId ? task.result.review : undefined
   const selected = result?.moves[ply - 1]
   const played = selected?.Played
   const best = selected?.Best
+  const reviewedPosition = gameMoves[ply - 1]?.before
+  const bestReplay = reviewedPosition && best && replaySAN(reviewedPosition, best.UCI, best.Variation)
+  const playedReplay = reviewedPosition && played && played.UCI !== best?.UCI &&
+    replaySAN(reviewedPosition, played.UCI, played.Variation)
   const autoStarted = useRef(false)
 
   useEffect(() => () => cancel(), [])
@@ -163,6 +170,12 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
         </label>
         {selected && best && played && <div className="review-evidence">
           <strong>{played.SAN} · {selected.Class}</strong>
+          {(bestReplay || playedReplay) && <div className="coordinate-actions">
+            {bestReplay && <button className="chess-button" type="button"
+              onClick={() => setContinuation({ moves: bestReplay, title: 'Stockfish recommendation' })}>Replay recommended line</button>}
+            {playedReplay && <button className="chess-button" type="button"
+              onClick={() => setContinuation({ moves: playedReplay, title: 'Stockfish line for the played move' })}>Replay played line</button>}
+          </div>}
           <span>Best before move {formatScore(best.Score, perspective)} · Played continuation {formatScore(played.Score, perspective)}</span>
           <span>{explainScore(played.Score, perspective)} at depth {played.Depth}
             {selected.LossCP != null ? ' · ' + selected.LossCP + ' cp lost' : ''}</span>
@@ -173,6 +186,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
           {practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
         </div>}
       </>}
+      {continuation && <ContinuationDialog {...continuation} orientation={orientation} onClose={() => setContinuation(undefined)} />}
     </section>
   )
 }

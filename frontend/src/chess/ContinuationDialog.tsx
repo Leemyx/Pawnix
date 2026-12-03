@@ -4,10 +4,11 @@ import { Chessboard, type BoardMove } from './Chessboard'
 import { Dialog } from './NotationDialog'
 import { TeachingInstruction } from './TeachingInstruction'
 
-export function ContinuationDialog({ moves, orientation, onClose }: {
+export function ContinuationDialog({ moves, orientation, onClose, title = 'Stockfish continuation' }: {
   moves: readonly Move[]
   orientation: Color
   onClose: () => void
+  title?: string
 }) {
   const [step, setStep] = useState(0)
   const [animation, setAnimation] = useState<BoardMove>()
@@ -19,9 +20,9 @@ export function ContinuationDialog({ moves, orientation, onClose }: {
   const king = position.isCheck()
     ? boardPieces.find((piece) => piece.type === 'k' && piece.color === position.turn())?.square : undefined
 
-  return <Dialog title="Stockfish continuation" onClose={onClose}>
+  return <Dialog title={title} onClose={onClose}>
     <div className="continuation-body">
-      <p className="dialog-copy">Starting position and {moves.length} suggested {moves.length === 1 ? 'move' : 'moves'}.</p>
+      <p className="dialog-copy">Starting position and {moves.length} {moves.length === 1 ? 'move' : 'moves'} to replay.</p>
       <Chessboard pieces={pieces} orientation={orientation} lastMove={previous} checkedKing={king}
         animation={animation} teaching={next && { from: next.from, to: next.to, colorRank: 2 }} />
       <div className="coordinate-actions">

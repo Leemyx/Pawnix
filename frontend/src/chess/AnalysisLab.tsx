@@ -365,7 +365,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             arrows={showArrows} onArrows={setShowArrows} ended={Boolean(status.result)} error={engineError} />
           {active && !loading && gameId && study === savedStudy && study.result !== '*' && study.moves.length > 0 &&
             <GameReviewPanel key={gameId} gameId={gameId} gameMoves={study.moves} ply={ply} onJump={jump} perspective={perspective}
-              task={reviewTask} stockfishReady={stockfishReady} />}
+              orientation={orientation} task={reviewTask} stockfishReady={stockfishReady} />}
           {active && !loading && !reviewTask.busy && <ComparisonPanel key={comparisonKey} fen={fen}
             ready={legal.length > 0 || ply > 0} positionBusy={analysis.busy} style={playingStyle} perspective={perspective}
             previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)} />}

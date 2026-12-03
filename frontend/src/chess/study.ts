@@ -18,6 +18,17 @@ export function newStudy(initialFen = DEFAULT_POSITION): Study {
   return { initialFen, moves: [], headers: {}, result: '*' }
 }
 
+export function replaySAN(fen: string, firstMove: string, line: readonly string[]) {
+  if (!line.length) return
+  try {
+    const position = new Chess(fen)
+    const moves = line.map((san) => position.move(san, { strict: true }))
+    if (moves[0].lan === firstMove) return moves
+  } catch {
+    // Saved evidence may contain a line that the current rules cannot replay.
+  }
+}
+
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : typeof error === 'string' ? error : 'The operation failed.'
 }
