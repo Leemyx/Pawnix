@@ -73,4 +73,29 @@ func TestStatisticsFilterPerspectiveAndReviewReplacement(t *testing.T) {
 	if err != nil || counts.Completed != 3 || counts.Reviewed != 2 {
 		t.Fatalf("library totals = %+v, error = %v", counts, err)
 	}
+	pending := white
+	pending.PlayedOn, pending.TimeClass = "2026.10.01", "blitz"
+	started, err := db.SaveGames(ctx, []GameInput{pending})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SaveReviewCheckpoint(ctx, started.FirstID, "first settings", 0, "saved"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SaveReviewCheckpoint(ctx, started.FirstID, "other settings", 0, "saved"); err != nil {
+		t.Fatal(err)
+	}
+	pending.PlayedOn = "2026.10.05"
+	if _, err := db.SaveGames(ctx, []GameInput{pending}); err != nil {
+		t.Fatal(err)
+	}
+	coverage, err := db.PlayerStatistics(ctx, StatisticsFilter{Player: "learner", Side: "w", TimeClass: "blitz"})
+	if err != nil || len(coverage.Sides) != 1 || coverage.Sides[0].Wins != 2 || coverage.Overall.Games != 0 ||
+		coverage.Coverage != (ReviewCoverage{InProgress: 1, NextGameID: started.FirstID}) {
+		t.Fatalf("blitz coverage = %+v, error = %v", coverage, err)
+	}
+	coverage, err = db.PlayerStatistics(ctx, StatisticsFilter{Player: "learner", Since: "2026-11-01"})
+	if err != nil || coverage.Coverage != (ReviewCoverage{}) {
+		t.Fatalf("date-filtered coverage = %+v, error = %v", coverage, err)
+	}
 }

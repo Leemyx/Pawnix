@@ -93,11 +93,17 @@ type RatingPoint struct {
 	Elo       int    `json:"elo"`
 }
 
+type ReviewCoverage struct {
+	InProgress int   `json:"inProgress"`
+	NextGameID int64 `json:"nextGameId"`
+}
+
 type Statistics struct {
-	Sides   []SideResults  `json:"sides"`
-	Overall PhaseResults   `json:"overall"`
-	Phases  []PhaseResults `json:"phases"`
-	Ratings []RatingPoint  `json:"ratings"`
+	Sides    []SideResults  `json:"sides"`
+	Overall  PhaseResults   `json:"overall"`
+	Phases   []PhaseResults `json:"phases"`
+	Ratings  []RatingPoint  `json:"ratings"`
+	Coverage ReviewCoverage `json:"coverage"`
 }
 
 func statisticsScope(filter StatisticsFilter) (string, []any, error) {
@@ -186,6 +192,18 @@ func (s *Store) PlayerStatistics(ctx context.Context, filter StatisticsFilter) (
 			report.Phases = append(report.Phases, row)
 		}
 		return nil
+	}); err != nil {
+		return Statistics{}, err
+	}
+	if err := query(`
+ , pending AS (
+   SELECT p.id, p.played_on, EXISTS(SELECT 1 FROM review_checkpoints c WHERE c.game_id = p.id) AS started
+   FROM player_games p
+   WHERE NOT EXISTS(SELECT 1 FROM review_metrics r WHERE r.game_id = p.id AND r.side = p.side)
+ )
+ SELECT (SELECT count(*) FROM pending WHERE started),
+   coalesce((SELECT id FROM pending ORDER BY started DESC, played_on DESC, id DESC LIMIT 1), 0)`, func(rows *sql.Rows) error {
+		return rows.Scan(&report.Coverage.InProgress, &report.Coverage.NextGameID)
 	}); err != nil {
 		return Statistics{}, err
 	}

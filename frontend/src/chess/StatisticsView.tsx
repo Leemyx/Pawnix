@@ -201,7 +201,7 @@ export function StatisticsView({ username, contact, importRevision }: { username
       .catch((cause: unknown) => { if (active) setOpeningError(errorMessage(cause)) })
     return () => { active = false }
   }, [filter.player, importRevision])
-  const games = report?.sides.reduce((sum, row) => sum + row.wins + row.draws + row.losses, 0)
+  const games = report?.sides.reduce((sum, row) => sum + row.wins + row.draws + row.losses, 0) ?? 0
   return <div className="dashboard-stack">
     <form className="panel dashboard-filters" onSubmit={(event) => {
       event.preventDefault()
@@ -227,7 +227,7 @@ export function StatisticsView({ username, contact, importRevision }: { username
       </div> : <>
         <dl className="metric-grid report-metrics">
           <div className="panel metric"><dt>Completed games</dt><dd>{games}</dd></div>
-          <div className="panel metric"><dt>Fully analyzed</dt><dd>{report.overall.games}</dd></div>
+          <div className="panel metric"><dt>Fully analyzed</dt><dd>{report.overall.games} <small>of {games}</small></dd></div>
           <div className="panel metric"><dt>Move precision</dt><dd>{percent(report.overall.precision)}</dd></div>
           <div className="panel metric"><dt>Blunder rate</dt><dd>{report.overall.moves ? percent(100 * report.overall.blunders / report.overall.moves) : '—'}</dd></div>
         </dl>
@@ -237,6 +237,11 @@ export function StatisticsView({ username, contact, importRevision }: { username
         </div>
         <section className="panel insight-card phase-card">
           <h2>Performance by phase</h2>
+          {report.coverage.nextGameId > 0 && <div className="card-line">
+            <span>{games - report.overall.games} awaiting full analysis
+              {report.coverage.inProgress > 0 && ` · ${report.coverage.inProgress} with saved progress`}</span>
+            <a className="text-link" href={'#analysis/' + report.coverage.nextGameId}>Open next game <ArrowUpRight size={14} aria-hidden="true" /></a>
+          </div>}
           {report.overall.moves ? <>
             <div className="table-scroll"><table><thead><tr><th scope="col">Phase</th><th scope="col">Moves</th><th scope="col">Precision</th><th scope="col">Blunders</th></tr></thead>
               <tbody>{['opening', 'middlegame', 'endgame'].flatMap((phase) => {

@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment D.2
+
+Statistics shows full analysis coverage for the selected player and filters. It counts unfinished analyses with saved progress and links to the next game, prioritizing unfinished work and then newer games. Each game counts once even when it has saved progress under several settings.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests, and Windows x64 build passed. The storage test verifies filter scope and prioritization.
+
 ## 2026-12-03 — Increment E.3
 
 The completed-game review panel shows how many half-moves it can resume under the current Stockfish settings. It offers Resume analysis for compatible progress. Offline Play waits for the player to resume a saved run.
