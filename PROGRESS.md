@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment C.7
+
+Verified move reviews distinguish skewer geometry from a capture that remains legal after every reply to check. Offline Coach surfaces the confirmed capture as threat evidence.
+
+The Go suite with Stockfish 19, Go vet, 54 frontend tests, and Windows x64 build passed. The geometry test covers a working skewer and the same alignment with a legal blocking move.
+
 ## 2026-12-03 — Increment C.6
 
 Basic Tactics includes an offline skewer exercise. The learner checks the king with a rook and sees how every legal king reply exposes the queen behind it.

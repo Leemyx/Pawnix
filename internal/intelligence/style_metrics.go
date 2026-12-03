@@ -10,6 +10,7 @@ import (
 
 const backRankMateNote = "Back-rank checkmate: the king’s own pieces block its escape squares."
 const kingPinPrefix = "Line pin to the king:"
+const skewerCapturePrefix = "Skewer:"
 
 func magnitude(n int) int {
 	if n < 0 {
@@ -140,6 +141,9 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 						notes = append(notes, "Skewer geometry")
 						score += 14
 					}
+					if e.Check && front.Type() == chess.King && rear.Type() != chess.King && skewerCaptureAvailable(after, from, rearSquare) {
+						notes = append(notes, fmt.Sprintf("%s after any legal reply to the check on %s, the piece on %s can capture the piece on %s.", skewerCapturePrefix, target, from, rearSquare))
+					}
 				}
 				break
 			}
@@ -168,6 +172,22 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 	}
 	slices.Sort(notes)
 	return min(100, score), notes
+}
+
+func skewerCaptureAvailable(pos *chess.Position, attacker, target chess.Square) bool {
+	replies := pos.ValidMovesUnsafe()
+	if len(replies) == 0 {
+		return false
+	}
+	for _, reply := range replies {
+		after := pos.Update(&reply)
+		if !slices.ContainsFunc(after.ValidMovesUnsafe(), func(move chess.Move) bool {
+			return move.S1() == attacker && move.S2() == target && move.HasTag(chess.Capture)
+		}) {
+			return false
+		}
+	}
+	return true
 }
 
 func backRankMate(pos *chess.Position, king chess.Square) bool {

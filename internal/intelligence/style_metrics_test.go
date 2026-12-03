@@ -77,3 +77,24 @@ func TestPlayedEvidenceIdentifiesPinSquares(t *testing.T) {
 		t.Fatalf("unrelated bishop move produced pin evidence: %v", notes)
 	}
 }
+
+func TestSkewerCaptureEvidenceRequiresEveryLegalReply(t *testing.T) {
+	review := Review{Played: &Candidate{UCI: "a1e1", lineMoves: []string{"a1e1"}}}
+	for _, fixture := range []struct {
+		fen  string
+		want bool
+	}{
+		{"8/4q3/8/4k3/8/8/8/R6K w - - 0 1", true},
+		{"8/4q3/6b1/4k3/8/8/8/R6K w - - 0 1", false},
+	} {
+		notes := review.PlayedEvidence(fixture.fen)
+		if !slices.Contains(notes, "Skewer geometry") {
+			t.Fatalf("missing geometry in %s: %v", fixture.fen, notes)
+		}
+		if hasCapture := slices.ContainsFunc(notes, func(note string) bool {
+			return strings.HasPrefix(note, skewerCapturePrefix)
+		}); hasCapture != fixture.want {
+			t.Fatalf("skewer capture in %s = %t, want %t: %v", fixture.fen, hasCapture, fixture.want, notes)
+		}
+	}
+}

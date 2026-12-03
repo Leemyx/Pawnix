@@ -162,7 +162,7 @@ func focusedFacts(focus string, objective []string, line string, pv, evidence []
 	case "Threats":
 		for _, item := range evidence {
 			if !strings.HasPrefix(item, "Stockfish reply:") &&
-				(strings.Contains(item, "attack") || strings.Contains(item, "captures") ||
+				(strings.Contains(item, "attack") || strings.Contains(item, "capture") ||
 					strings.Contains(item, "pin") || strings.Contains(item, "check") || strings.Contains(item, "Check") || strings.Contains(item, "mate")) {
 				facts = append(facts, item)
 			}

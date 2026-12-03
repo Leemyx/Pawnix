@@ -41,6 +41,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | C.4 | Offline pin-to-the-king exercise | Complete |
 | C.5 | Explain king pin geometry in verified move reviews | Complete |
 | C.6 | Offline rook skewer exercise | Complete |
+| C.7 | Verify capture availability in skewer explanations | Complete |
 | D.1 | Independent, assisted, and revealed training outcomes | Complete |
 | D.2 | Filtered analysis coverage and a link to the next game | Complete |
 | D.3 | Show analysis state for saved games | Complete |
