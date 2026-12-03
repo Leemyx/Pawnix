@@ -148,7 +148,7 @@ func lineMaterial(pos *chess.Position, line []string) int {
 func hasKingPin(pos *chess.Position, move chess.Move) bool {
 	after := pos.Update(&move)
 	_, notes := tacticalEvidence(pos, move, after, StyleEvidence{})
-	return slices.Contains(notes, "Line pin to the king")
+	return slices.ContainsFunc(notes, func(note string) bool { return strings.HasPrefix(note, kingPinPrefix) })
 }
 
 func forkPays(pos *chess.Position, move chess.Move, line []string) bool {

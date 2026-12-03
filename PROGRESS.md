@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment C.5
+
+Stockfish-verified move explanations identify the squares of the attacking piece, the pinned piece, and its king. The wording explains the restriction on leaving the line, which also applies when a pinned piece can still move along it. Style scoring continues to count the motif once.
+
+The Go suite with Stockfish 19, Go vet, 53 frontend tests, and Windows x64 build passed. A geometry test checks the explanation for a legal pin and its absence after an unrelated move.
+
 ## 2026-12-03 — Increment C.4
 
 Basic Tactics includes an offline pin-to-the-king exercise. After the learner moves the bishop, an arrow marks the pinned knight and the lesson explains why moving it would expose its king.

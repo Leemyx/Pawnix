@@ -61,3 +61,19 @@ func TestDiscoveredAttackRequiresNewLineFromUnmovedPiece(t *testing.T) {
 		}
 	}
 }
+
+func TestPlayedEvidenceIdentifiesPinSquares(t *testing.T) {
+	const fen = "5k2/4n3/8/8/8/8/1B6/K7 w - - 0 1"
+	review := Review{Played: &Candidate{UCI: "b2a3", lineMoves: []string{"b2a3"}}}
+	want := "Line pin to the king: the piece on e7 cannot leave the line from a3 without exposing its king on f8 to check."
+	if notes := review.PlayedEvidence(fen); !slices.Contains(notes, want) {
+		t.Fatalf("played evidence = %v, want %q", notes, want)
+	}
+	review.Played.UCI = "b2c3"
+	review.Played.lineMoves = []string{"b2c3"}
+	if notes := review.PlayedEvidence(fen); slices.ContainsFunc(notes, func(note string) bool {
+		return strings.HasPrefix(note, kingPinPrefix)
+	}) {
+		t.Fatalf("unrelated bishop move produced pin evidence: %v", notes)
+	}
+}

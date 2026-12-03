@@ -9,6 +9,7 @@ import (
 )
 
 const backRankMateNote = "Back-rank checkmate: the king’s own pieces block its escape squares."
+const kingPinPrefix = "Line pin to the king:"
 
 func magnitude(n int) int {
 	if n < 0 {
@@ -83,6 +84,7 @@ func (d *Detector) describeVerified(pos *chess.Position, candidate, best Candida
 func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Position, e StyleEvidence) (int, []string) {
 	var notes []string
 	score := 0
+	kingPin := false
 	if e.Check {
 		score += 24
 		notes = append(notes, "Check")
@@ -123,14 +125,15 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				dr /= magnitude(dr)
 			}
 			for f, r := int(target.File())+df, int(target.Rank())+dr; f >= 0 && f < 8 && r >= 0 && r < 8; f, r = f+df, r+dr {
-				rear := after.Board().Piece(chess.NewSquare(chess.File(f), chess.Rank(r)))
+				rearSquare := chess.NewSquare(chess.File(f), chess.Rank(r))
+				rear := after.Board().Piece(rearSquare)
 				if rear == chess.NoPiece {
 					continue
 				}
 				if rear.Color() == front.Color() {
-					if rear.Type() == chess.King && front.Type() != chess.King && !slices.Contains(notes, "Line pin to the king") {
-						notes = append(notes, "Line pin to the king")
-						score += 18
+					if rear.Type() == chess.King && front.Type() != chess.King {
+						notes = append(notes, fmt.Sprintf("%s the piece on %s cannot leave the line from %s without exposing its king on %s to check.", kingPinPrefix, target, from, rearSquare))
+						kingPin = true
 					}
 					if (front.Type() == chess.King || pieceValue[front.Type()] > pieceValue[rear.Type()]) &&
 						rear.Type() != chess.King && !slices.Contains(notes, "Skewer geometry") {
@@ -156,6 +159,9 @@ func tacticalEvidence(pos *chess.Position, move chess.Move, after *chess.Positio
 				notes = append(notes, fmt.Sprintf("Discovered attack geometry: a line from %s opened toward the opposing %s on %s.", from, name, target))
 			}
 		}
+	}
+	if kingPin {
+		score += 18
 	}
 	if strings.HasSuffix(e.ReplySAN, "#") {
 		score = 0
