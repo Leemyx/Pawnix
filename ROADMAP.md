@@ -38,6 +38,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | C.1 | Back-rank checkmate evidence in comparisons and move reviews | Complete |
 | C.2 | Discovered rook and queen attack evidence | Complete |
 | C.3 | Offline knight fork and back-rank mate exercises | Complete |
+| C.4 | Offline pin-to-the-king exercise | Complete |
 | D.1 | Independent, assisted, and revealed training outcomes | Complete |
 | D.2 | Filtered analysis coverage and a link to the next game | Complete |
 | D.3 | Show analysis state for saved games | Complete |

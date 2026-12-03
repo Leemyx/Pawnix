@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment C.4
+
+Basic Tactics includes an offline pin-to-the-king exercise. After the learner moves the bishop, an arrow marks the pinned knight and the lesson explains why moving it would expose its king.
+
+The Go suite with Stockfish 19, Go vet, 53 frontend tests, and Windows x64 build passed. The rules test verifies that the knight has legal moves after a different bishop move and has none after the pin.
+
 ## 2026-12-03 — Increment A.11
 
 Completed-game reviews replay the recommended Stockfish line and, when different, the line for the played move on a separate board. Playback uses saved SAN checked against the position before the move and follows the main board's orientation. Saved reviews support replay offline.

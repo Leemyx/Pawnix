@@ -17,3 +17,13 @@ export const backRankExercises: readonly PieceExercise[] = [
     explanation: 'The rook attacks across the king’s back row. Black’s own pawns block every escape toward the center.',
   },
 ]
+
+export const pinExercises: readonly PieceExercise[] = [
+  {
+    fen: '5k2/4n3/8/8/8/8/1B6/K7 w - - 0 1',
+    target: 'a3',
+    instruction: 'Move the bishop so it attacks the black knight with the black king directly behind it.',
+    explanation: 'The arrow leads from the bishop to the knight. The king is next on the same diagonal. Moving the knight would expose the king to check, so the knight has no legal moves.',
+    resultArrow: { from: 'a3', to: 'e7' },
+  },
+]

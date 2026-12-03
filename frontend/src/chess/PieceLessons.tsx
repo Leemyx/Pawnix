@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PieceLesson } from './PieceLesson'
 import { knightExercises, queenExercises, kingExercises, pawnExercises } from './basicPieceExercises'
 import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
-import { forkExercises, backRankExercises } from './tacticalExercises'
+import { forkExercises, backRankExercises, pinExercises } from './tacticalExercises'
 
 const lessons = [
   { piece: 'n', name: 'Knight', exercises: knightExercises,
@@ -29,6 +29,8 @@ const tacticalLessons = [
     rule: 'A fork happens when one piece attacks two targets at once.' },
   { piece: 'r', name: 'Back-rank mate', exercises: backRankExercises,
     rule: 'A rook can checkmate along the last row when the king has no way out.' },
+  { piece: 'b', name: 'Pin to the king', exercises: pinExercises,
+    rule: 'A pin to the king happens when a piece cannot move away without exposing its king to check.' },
 ] as const
 
 const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Chess } from 'chess.js'
-import { forkExercises, backRankExercises } from '../src/chess/tacticalExercises.ts'
+import { forkExercises, backRankExercises, pinExercises } from '../src/chess/tacticalExercises.ts'
 
 test('the knight fork attacks the queen after every legal reply to check', () => {
   const [exercise] = forkExercises
@@ -23,4 +23,20 @@ test('the back-rank exercise ends in legal mate from a non-terminal position', (
   assert.equal(chess.isGameOver(), false)
   assert.equal(chess.move({ from: 'e1', to: exercise.target }).san, 'Re8#')
   assert.equal(chess.isCheckmate(), true)
+})
+
+test('the bishop move pins the knight to the king without giving check', () => {
+  const [exercise] = pinExercises
+  const chess = new Chess(exercise.fen)
+  assert.equal(chess.isGameOver(), false)
+  assert.equal(chess.move({ from: 'b2', to: exercise.target }).san, 'Ba3')
+  assert.equal(chess.isCheck(), false)
+  assert.equal(chess.isAttacked(exercise.resultArrow.to, 'w'), true)
+  assert.equal(chess.get(exercise.resultArrow.to)?.type, 'n')
+  assert.equal(chess.get('f8')?.type, 'k')
+  assert.deepEqual(chess.moves({ square: 'e7' }), [])
+  assert.ok(chess.moves({ square: 'f8' }).length > 0)
+  chess.undo()
+  chess.move('Bc3')
+  assert.ok(chess.moves({ square: 'e7' }).length > 0)
 })

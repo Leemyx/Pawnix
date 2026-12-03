@@ -8,6 +8,7 @@ export type PieceExercise = {
   target: Square
   instruction: string
   explanation: string
+  resultArrow?: { from: Square; to: Square }
 }
 
 export function PieceLesson({ piece, rule, exercises }: {
@@ -36,7 +37,7 @@ export function PieceLesson({ piece, rule, exercises }: {
   return <div className="analysis-grid">
     <section className="board-panel" aria-label={name + ' practice board'}>
       <MoveBoard key={step} fen={completedMove?.after ?? exercise.fen} orientation="w"
-        enabled={!completedMove} lastMove={completedMove} onMove={tryMove} />
+        enabled={!completedMove} lastMove={completedMove} hint={completedMove ? exercise.resultArrow : undefined} onMove={tryMove} />
     </section>
     <section className="analysis-side board-panel" aria-label="Exercise instructions">
       <h2>Exercise {step + 1} of {exercises.length}</h2>
