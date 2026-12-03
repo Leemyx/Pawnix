@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { SQUARES, type Color, type Piece, type Square } from 'chess.js'
 import { Chessboard } from './Chessboard'
+import { message } from '../localization'
+import { usePreferences } from '../preferencesContext'
 
 const emptyBoard = new Map<Square, Piece>()
 
@@ -10,6 +12,7 @@ function chooseSquare(previous?: Square) {
 }
 
 export function CoordinateTrainer() {
+  const { preferences: { language } } = usePreferences()
   const [target, setTarget] = useState(chooseSquare)
   const [guess, setGuess] = useState<Square>()
   const [orientation, setOrientation] = useState<Color>('w')
@@ -22,25 +25,26 @@ export function CoordinateTrainer() {
   }
 
   return <div className="analysis-grid">
-    <section className="board-panel" aria-label="Practice board">
+    <section className="board-panel" aria-label={message(language, 'practiceBoard')}>
       <Chessboard pieces={emptyBoard} orientation={orientation} coordinates={showCoordinates}
         selected={guess} onSelect={(square) => { if (!solved) setGuess(square) }} />
     </section>
     <section className="analysis-side board-panel" aria-labelledby="coordinate-target">
-      <h2 id="coordinate-target">Find square {target}</h2>
-      <p>Start with the letter along the bottom. Follow its column to the number marked on the left.</p>
+      <h2 id="coordinate-target">{message(language, 'findSquare', { square: target })}</h2>
+      <p>{message(language, 'coordinateHelp')}</p>
       <p role="status">
-        {solved ? `Correct. You found ${target}.` : guess ? `You picked ${guess}. Try again.` : 'Choose a square on the board.'}
+        {solved ? message(language, 'foundSquare', { square: target })
+          : guess ? message(language, 'incorrectSquare', { square: guess }) : message(language, 'chooseSquare')}
       </p>
       <label className="coordinates-toggle">
         <input type="checkbox" checked={showCoordinates} onChange={(event) => setShowCoordinates(event.target.checked)} />
-        Show letters and numbers
+        {message(language, 'showCoordinates')}
       </label>
       <div className="coordinate-actions">
         <button className="chess-button" type="button" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}>
-          Flip board
+          {message(language, 'flipBoard')}
         </button>
-        <button className="chess-button" type="button" onClick={nextSquare} disabled={!solved}>Next square</button>
+        <button className="chess-button" type="button" onClick={nextSquare} disabled={!solved}>{message(language, 'nextSquare')}</button>
       </div>
     </section>
   </div>

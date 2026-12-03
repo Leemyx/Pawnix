@@ -10,10 +10,10 @@ import { importMessage, storePGN } from './chess/library'
 import { errorMessage } from './chess/study'
 import { LanguageSelect } from './WorkspaceSettings'
 import { onboardingSteps, experienceLevels, type OnboardingState } from './onboardingState'
+import { message, type Message } from './localization'
+import { usePreferences } from './preferencesContext'
 
-const titles = ['Language', 'Chess experience', 'Stockfish', 'Chess.com username', 'Import a game', 'Performance', 'LM Studio', 'First lesson']
-const experienceNames = ['Complete beginner', 'Beginner', 'Intermediate', 'Advanced']
-const performanceProfiles = ['Battery Saver', 'Balanced', 'Maximum Performance']
+const performanceProfiles = { 'Battery Saver': 'batterySaver', Balanced: 'balanced', 'Maximum Performance': 'maximumPerformance' } as const
 
 export function Onboarding({ state, change, finish, engineStatus, engineError, acceptEngine, chessCom }: {
   state: OnboardingState
@@ -24,6 +24,8 @@ export function Onboarding({ state, change, finish, engineStatus, engineError, a
   acceptEngine: (status: engine.Status) => void
   chessCom: ReturnType<typeof useChessComSync>
 }) {
+  const { preferences: { language } } = usePreferences()
+  const t = (key: Message) => message(language, key)
   const [username, setUsername] = useState(chessCom.settings.username)
   const [importing, setImporting] = useState(false)
   const [notice, setNotice] = useState('')
@@ -50,62 +52,62 @@ export function Onboarding({ state, change, finish, engineStatus, engineError, a
     }
   }
 
-  return <section className="settings-stack" aria-label="First-time setup">
+  return <section className="settings-stack" aria-label={t('setup')}>
     <div className="panel engine-panel engine-form">
-      <p className="engine-summary">Step {state.step + 1} of {onboardingSteps.length}</p>
-      <h2 tabIndex={-1} ref={heading}>{titles[state.step]}</h2>
+      <p className="engine-summary">{message(language, 'setupStep', { current: state.step + 1, total: onboardingSteps.length })}</p>
+      <h2 tabIndex={-1} ref={heading}>{t(step)}</h2>
       {step === 'language' && <LanguageSelect />}
-      {step === 'experience' && <label>How familiar are you with chess?
+      {step === 'experience' && <label>{t('experienceQuestion')}
         <select value={state.experience} onChange={(event) => {
           const experience = experienceLevels.find((level) => level === event.target.value)
           if (experience) change({ experience })
         }}>
-          {experienceLevels.map((level, index) => <option key={level} value={level}>{experienceNames[index]}</option>)}
+          {experienceLevels.map((level) => <option key={level} value={level}>{t(level)}</option>)}
         </select>
       </label>}
-      {step === 'stockfish' && <p>Stockfish checks moves and analyzes games. If it is missing, choose the executable from your extracted Stockfish folder. Lessons work without an engine.</p>}
+      {step === 'stockfish' && <p>{t('stockfishHelp')}</p>}
       {step === 'account' && <>
-        <p>Save a username if you want to import completed Chess.com games later.</p>
-        <label>Chess.com username<input value={username} maxLength={50} aria-invalid={!usernameValid}
+        <p>{t('accountHelp')}</p>
+        <label>{t('account')}<input value={username} maxLength={50} aria-invalid={!usernameValid}
           onChange={(event) => setUsername(event.target.value)} /></label>
-        {!usernameValid && <p role="alert">Use letters, numbers, underscores or hyphens.</p>}
+        {!usernameValid && <p role="alert">{t('invalidUsername')}</p>}
       </>}
       {step === 'import' && <>
-        <p>Import a PGN file, paste a game, or sync completed Chess.com games.</p>
-        <div className="engine-actions"><button className="chess-button" type="button" onClick={() => setImporting(true)}>Import PGN</button></div>
+        <p>{t('importHelp')}</p>
+        <div className="engine-actions"><button className="chess-button" type="button" onClick={() => setImporting(true)}>{t('importPGN')}</button></div>
         <ChessComImport state={chessCom} />
         {notice && <p role="status">{notice}</p>}
         {importing && <NotationDialog kind="PGN" onClose={() => setImporting(false)}
           onImport={async (text) => { setNotice(importMessage((await storePGN(text)).result)) }} />}
       </>}
       {step === 'performance' && <>
-        <p>Battery Saver uses a smaller search budget. Balanced is suitable for everyday analysis. Choose Maximum Performance for deeper searches when plugged in.</p>
-        <label>Performance profile<select value={engineStatus?.config.profile ?? ''} disabled={!engineStatus || performanceBusy}
+        <p>{t('performanceHelp')}</p>
+        <label>{t('performanceProfile')}<select value={engineStatus?.config.profile ?? ''} disabled={!engineStatus || performanceBusy}
           onChange={(event) => {
             const profile = engineStatus?.profiles.find((preset) => preset.profile === event.target.value)
             if (profile) void savePerformance(profile)
           }}>
-          <option value="">Choose a profile</option>
-          {performanceProfiles.map((profile) => <option key={profile} value={profile}>{profile}</option>)}
+          <option value="">{t('chooseProfile')}</option>
+          {Object.entries(performanceProfiles).map(([profile, key]) => <option key={profile} value={profile}>{t(key)}</option>)}
         </select></label>
         {performanceError && <p role="alert">{performanceError}</p>}
       </>}
-      {step === 'model' && <p>LM Studio can add optional explanations. The Offline Coach is available without it.</p>}
-      {step === 'lesson' && <p>Find a square by following the letters and numbers around the board.</p>}
+      {step === 'model' && <p>{t('modelHelp')}</p>}
+      {step === 'lesson' && <p>{t('lessonHelp')}</p>}
     </div>
     {step === 'stockfish' && <EngineSettings status={engineStatus} error={engineError} onSave={acceptEngine} />}
     {step === 'model' && <CoachSettings />}
     {finalStep && <CoordinateTrainer />}
     <div className="engine-actions">
-      {state.step > 0 && <button className="chess-button" type="button" onClick={() => change({ step: state.step - 1 })}>Back</button>}
+      {state.step > 0 && <button className="chess-button" type="button" onClick={() => change({ step: state.step - 1 })}>{t('back')}</button>}
       <button className="chess-button primary" type="button"
         disabled={performanceBusy || (step === 'account' && !usernameValid)}
         onClick={() => {
           if (step === 'account') chessCom.setSettings((previous) => ({ ...previous, username: username.trim() }))
           advance()
-        }}>{finalStep ? 'Finish setup' : 'Continue'}</button>
-      {!finalStep && state.step > 1 && <button className="chess-button" type="button" onClick={advance}>Skip step</button>}
-      <button className="chess-button" type="button" onClick={finish}>Exit setup</button>
+        }}>{t(finalStep ? 'finishSetup' : 'next')}</button>
+      {!finalStep && state.step > 1 && <button className="chess-button" type="button" onClick={advance}>{t('skipStep')}</button>}
+      <button className="chess-button" type="button" onClick={finish}>{t('exitSetup')}</button>
     </div>
   </section>
 }

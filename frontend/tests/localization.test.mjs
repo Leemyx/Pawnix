@@ -24,3 +24,9 @@ test('unsupported language settings and missing messages fall back to English', 
     catalogs.ro.games = original
   }
 })
+
+test('interpolates localized step numbers and keeps chess coordinates verbatim', () => {
+  assert.equal(message('ro', 'setupStep', { current: 2, total: 8 }), 'Pasul 2 din 8')
+  assert.equal(message('ru', 'findSquare', { square: 'h8' }), 'Найдите клетку h8')
+  assert.equal(message('unknown', 'setupStep', { current: 1, total: 8 }), 'Step 1 of 8')
+})

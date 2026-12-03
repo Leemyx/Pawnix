@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.2, localized setup instructions
+
+The setup wizard's prompts and coordinate lesson follow the selected language. Interpolated messages display the step number and the target square while preserving chess coordinates and engine profile identifiers. Embedded service forms still use their existing English copy.
+
+Go tests with Stockfish, Go vet, 65 frontend tests and the Windows x64 Wails build passed. In Chrome headless, the wizard switched to Russian and Romanian, resumed in Romanian, accepted the requested square, and finished at 390, 680 and 1440 pixels.
+
 ## 2026-12-03 — Product Maturity 7.2, first-launch setup
 
 New workspaces open a skippable setup wizard for language, experience, Stockfish, Chess.com username, PGN or Chess.com import, performance, LM Studio and a coordinate lesson. Existing preferences suppress automatic setup in returning workspaces. Progress is local and Settings → General can resume or restart setup.
