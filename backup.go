@@ -5,8 +5,24 @@ import (
 	"strings"
 	"time"
 
+	"chessnexus/internal/storage"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
+
+func (app *App) PreviewDatabaseBackup() (*storage.BackupPreview, error) {
+	path, err := runtime.OpenFileDialog(app.ctx, runtime.OpenDialogOptions{
+		Title:   "Inspect Chess Nexus backup",
+		Filters: []runtime.FileFilter{{DisplayName: "SQLite database", Pattern: "*.db"}},
+	})
+	if err != nil || path == "" {
+		return nil, err
+	}
+	preview, err := storage.InspectBackup(app.ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	return &preview, nil
+}
 
 func (app *App) ExportDatabaseBackup() (string, error) {
 	if app.storageErr != nil {

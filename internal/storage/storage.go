@@ -80,11 +80,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, fmt.Errorf("create database directory: %w", err)
 	}
 
-	uriPath := filepath.ToSlash(path)
-	if !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	uri := url.URL{Scheme: "file", Path: uriPath}
+	uri := databaseURI(path)
 	uri.RawQuery = url.Values{
 		"_pragma": {"busy_timeout(5000)", "foreign_keys(1)"},
 		"_txlock": {"immediate"},
@@ -99,6 +95,14 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		return nil, fmt.Errorf("initialize SQLite database: %w", err)
 	}
 	return &Store{db: db, path: path}, nil
+}
+
+func databaseURI(path string) url.URL {
+	uriPath := filepath.ToSlash(path)
+	if !strings.HasPrefix(uriPath, "/") {
+		uriPath = "/" + uriPath
+	}
+	return url.URL{Scheme: "file", Path: uriPath}
 }
 
 func migrate(ctx context.Context, db *sql.DB) error {

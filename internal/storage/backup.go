@@ -2,11 +2,74 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 )
+
+type BackupPreview struct {
+	Path          string `json:"path"`
+	SchemaVersion int    `json:"schemaVersion"`
+	Games         int    `json:"games"`
+	Reviews       int    `json:"reviews"`
+	Exercises     int    `json:"exercises"`
+}
+
+func InspectBackup(ctx context.Context, path string) (BackupPreview, error) {
+	if !filepath.IsAbs(path) {
+		return BackupPreview{}, errors.New("choose an absolute path to the backup")
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return BackupPreview{}, err
+	}
+	if !info.Mode().IsRegular() || info.Size() == 0 {
+		return BackupPreview{}, errors.New("choose a SQLite backup file with data")
+	}
+	uri := databaseURI(path)
+	uri.RawQuery = url.Values{"mode": {"ro"}, "_pragma": {"trusted_schema(0)"}}.Encode()
+	db, err := sql.Open("sqlite", uri.String())
+	if err != nil {
+		return BackupPreview{}, err
+	}
+	defer db.Close()
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return BackupPreview{}, fmt.Errorf("open backup for inspection: %w", err)
+	}
+	defer tx.Rollback()
+	preview := BackupPreview{Path: path}
+	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&preview.SchemaVersion); err != nil {
+		return BackupPreview{}, fmt.Errorf("read backup version: %w", err)
+	}
+	if preview.SchemaVersion < 9 || preview.SchemaVersion > len(migrations) {
+		return BackupPreview{}, fmt.Errorf("backup schema %d is outside the supported range (9–%d)", preview.SchemaVersion, len(migrations))
+	}
+	var tables int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name IN
+ ('settings','games','training_exercises','training_attempts','training_reviews','review_metrics','game_reviews','review_checkpoints')`).Scan(&tables); err != nil {
+		return BackupPreview{}, err
+	}
+	if tables != 8 {
+		return BackupPreview{}, errors.New("this file is missing Chess Nexus database tables")
+	}
+	var integrity string
+	if err := tx.QueryRowContext(ctx, "PRAGMA quick_check(1)").Scan(&integrity); err != nil {
+		return BackupPreview{}, fmt.Errorf("check backup integrity: %w", err)
+	}
+	if integrity != "ok" {
+		return BackupPreview{}, errors.New("the backup failed SQLite's integrity check")
+	}
+	err = tx.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM games),
+ (SELECT count(*) FROM game_reviews), (SELECT count(*) FROM training_exercises)`).Scan(&preview.Games, &preview.Reviews, &preview.Exercises)
+	if err != nil {
+		return BackupPreview{}, err
+	}
+	return preview, tx.Commit()
+}
 
 func (s *Store) ExportBackup(ctx context.Context, destination string) error {
 	if !filepath.IsAbs(destination) {

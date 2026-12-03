@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
-import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, TrainingPlan } from '../wailsjs/go/main/App'
+import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, TrainingPlan } from '../wailsjs/go/main/App'
 import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
@@ -82,17 +82,27 @@ export function Overview({ storage, revision }: { storage: StorageState; revisio
 
 export function StoragePanel({ storage, details = false }: { storage: StorageState; details?: boolean }) {
   const label = { loading: 'Checking database', ready: 'Database ready', error: 'Database unavailable' }[storage.kind]
-  const [saving, setSaving] = useState(false)
+  const [backupAction, setBackupAction] = useState<'export' | 'inspect'>()
   const [backupPath, setBackupPath] = useState('')
+  const [backupPreview, setBackupPreview] = useState<records.BackupPreview>()
   const [backupError, setBackupError] = useState('')
 
   async function exportBackup() {
-    setSaving(true)
+    setBackupAction('export')
     setBackupError('')
     setBackupPath('')
     try { setBackupPath(await ExportDatabaseBackup()) }
     catch (cause: unknown) { setBackupError(errorMessage(cause)) }
-    finally { setSaving(false) }
+    finally { setBackupAction(undefined) }
+  }
+
+  async function inspectBackup() {
+    setBackupAction('inspect')
+    setBackupError('')
+    setBackupPreview(undefined)
+    try { setBackupPreview(await PreviewDatabaseBackup() || undefined) }
+    catch (cause: unknown) { setBackupError(errorMessage(cause)) }
+    finally { setBackupAction(undefined) }
   }
 
   return (
@@ -114,12 +124,21 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
           </dl>
         )}
       </div>
-      {details && storage.kind === 'ready' && <div className="storage-body">
-        <button className="chess-button" type="button" disabled={saving} onClick={() => void exportBackup()}>
-          {saving ? 'Saving backup…' : 'Export database backup'}
-        </button>
+      {details && <div className="storage-body">
+        <div className="coordinate-actions">
+          <button className="chess-button" type="button" disabled={Boolean(backupAction) || storage.kind !== 'ready'} onClick={() => void exportBackup()}>
+            {backupAction === 'export' ? 'Saving backup…' : 'Export database backup'}
+          </button>
+          <button className="chess-button" type="button" disabled={Boolean(backupAction)} onClick={() => void inspectBackup()}>
+            {backupAction === 'inspect' ? 'Checking backup…' : 'Inspect backup'}
+          </button>
+        </div>
         <p className="card-note">Copy saved games, analyses, and training history to a SQLite file.</p>
         {backupPath && <dl className="database-location" role="status"><dt>Backup saved</dt><dd>{backupPath}</dd></dl>}
+        {backupPreview && <dl className="database-location" role="status">
+          <dt>Backup passed SQLite integrity check</dt><dd>{backupPreview.path}</dd>
+          <dt>Contents</dt><dd>{backupPreview.games} games · {backupPreview.reviews} saved reviews · {backupPreview.exercises} exercises · Schema v{backupPreview.schemaVersion}</dd>
+        </dl>}
         {backupError && <p className="chess-message error" role="alert">{backupError}</p>}
       </div>}
       {details && <details className="third-party-notices">

@@ -1,7 +1,9 @@
 package storage
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -28,6 +30,9 @@ func TestBackupPreservesCurrentDataAndExistingFiles(t *testing.T) {
 	if err := store.SaveReviewCheckpoint(ctx, game.FirstID, "test", 0, "saved move"); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := store.SaveExercise(ctx, game.FirstID, 0, "Best", "w", "e2e4", "example"); err != nil {
+		t.Fatal(err)
+	}
 	if err := store.ExportBackup(ctx, destination); err != nil {
 		t.Fatal(err)
 	}
@@ -48,6 +53,17 @@ func TestBackupPreservesCurrentDataAndExistingFiles(t *testing.T) {
 	if _, err := os.Stat(canceled); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("canceled backup left a destination file: %v", err)
 	}
+	before, err := os.ReadFile(destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := BackupPreview{Path: destination, SchemaVersion: len(migrations), Games: 1, Exercises: 1}
+	if got, err := InspectBackup(ctx, destination); err != nil || got != want {
+		t.Fatalf("backup preview = %+v, %v; want %+v", got, err, want)
+	}
+	if after, err := os.ReadFile(destination); err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("inspection modified the backup: %v", err)
+	}
 	backup, err := Open(ctx, destination)
 	if err != nil {
 		t.Fatal(err)
@@ -65,5 +81,31 @@ func TestBackupPreservesCurrentDataAndExistingFiles(t *testing.T) {
 	var integrity string
 	if err := backup.db.QueryRowContext(ctx, "PRAGMA quick_check").Scan(&integrity); err != nil || integrity != "ok" {
 		t.Fatalf("backup integrity = %q, %v", integrity, err)
+	}
+}
+
+func TestBackupInspectionRejectsInvalidFiles(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	invalid := filepath.Join(dir, "invalid.db")
+	if err := os.WriteFile(invalid, []byte("not SQLite"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	foreign := filepath.Join(dir, "foreign.db")
+	db, err := sql.Open("sqlite", foreign)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, "PRAGMA user_version = 9; CREATE TABLE settings (id INTEGER)"); err != nil {
+		db.Close()
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{invalid, foreign, filepath.Join(dir, "missing.db")} {
+		if _, err := InspectBackup(ctx, path); err == nil {
+			t.Fatalf("inspection accepted %s", path)
+		}
 	}
 }

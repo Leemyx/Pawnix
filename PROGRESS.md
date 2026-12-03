@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.6
+
+Settings → Storage can inspect a backup read-only and show the number of games, saved reports and exercises. Inspection checks the supported schema range, required tables and SQLite integrity. This is a preview step for future restoration.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. The storage tests verify an unchanged backup, invalid files and missing tables. Chrome headless verified the summary at 390, 680, and 1440 pixels with a simulated file picker.
+
 ## 2026-12-03 — Increment E.5
 
 Settings → Storage exports a dated SQLite backup of the local library, reviews, training and database settings. The output is staged before publication and the export requires an unused filename.
