@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Chess } from 'chess.js'
-import { forkExercises, backRankExercises, pinExercises } from '../src/chess/tacticalExercises.ts'
+import { forkExercises, backRankExercises, pinExercises, skewerExercises } from '../src/chess/tacticalExercises.ts'
 
 test('the knight fork attacks the queen after every legal reply to check', () => {
   const [exercise] = forkExercises
@@ -39,4 +39,20 @@ test('the bishop move pins the knight to the king without giving check', () => {
   chess.undo()
   chess.move('Bc3')
   assert.ok(chess.moves({ square: 'e7' }).length > 0)
+})
+
+test('the skewer allows the rook to capture the queen after every legal king reply', () => {
+  const [exercise] = skewerExercises
+  const chess = new Chess(exercise.fen)
+  assert.equal(chess.isGameOver(), false)
+  assert.equal(chess.move({ from: 'a1', to: exercise.target }).san, 'Re1+')
+  const replies = chess.moves({ verbose: true })
+  assert.ok(replies.length > 0)
+  for (const reply of replies) {
+    assert.equal(reply.piece, 'k')
+    chess.move(reply.san)
+    assert.equal(chess.move({ from: 'e1', to: 'e7' }).captured, 'q')
+    chess.undo()
+    chess.undo()
+  }
 })

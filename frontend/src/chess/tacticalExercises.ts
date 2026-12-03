@@ -27,3 +27,13 @@ export const pinExercises: readonly PieceExercise[] = [
     resultArrow: { from: 'a3', to: 'e7' },
   },
 ]
+
+export const skewerExercises: readonly PieceExercise[] = [
+  {
+    fen: '8/4q3/8/4k3/8/8/8/R6K w - - 0 1',
+    target: 'e1',
+    instruction: 'Use the rook to check the king along the same column as the black queen.',
+    explanation: 'The king must step off the rook’s line. Then the rook can capture the queen behind it.',
+    resultArrow: { from: 'e1', to: 'e5' },
+  },
+]

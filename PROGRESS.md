@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment C.6
+
+Basic Tactics includes an offline skewer exercise. The learner checks the king with a rook and sees how every legal king reply exposes the queen behind it.
+
+The Go suite with Stockfish 19, Go vet, 54 frontend tests, and Windows x64 build passed. The rules test verifies the queen capture after every legal reply.
+
 ## 2026-12-03 — Increment C.5
 
 Stockfish-verified move explanations identify the squares of the attacking piece, the pinned piece, and its king. The wording explains the restriction on leaving the line, which also applies when a pinned piece can still move along it. Style scoring continues to count the motif once.
