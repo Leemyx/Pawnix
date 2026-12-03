@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.2
+
+Completed-game analysis can pause and resume in Analysis Lab and Offline Play. Each verified half-move is saved in SQLite. Reopening the game with matching settings resumes at the next unfinished half-move. Changing the engine or verification settings starts a new analysis under those settings. Existing completed reports remain available during reanalysis.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests, and Windows x64 build passed. The integration test paused a four-move analysis after two half-moves, reopened SQLite, recreated the engine manager, then verified the remaining steps and checkpoint cleanup.
+
 ## 2026-12-03 — Increment E.1
 
 Analysis Lab and Offline Play reopen completed reviews from SQLite without Stockfish. Schema v8 saves the report, engine settings, and phase statistics together. Earlier reviews keep their statistics and gain a report after a new successful analysis. Interrupted analyses still require a new run.

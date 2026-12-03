@@ -79,6 +79,7 @@
 
 - A separate PubAPI client reads the completed monthly archives over HTTPS. It validates archive paths, declines redirects, serializes sync requests, bounds its in-memory validator cache and honors HTTP 429 backoff. The local game library owns transactional PGN deduplication. Schema v4 records the archive time class and retains the original deduplication key. Rating filters read existing PGN Elo tags. [Chess.com Published Data API](https://www.chess.com/announcements/view/published-data-api)
 - Completed-game review parses the saved PGN once, grades each legal half-move through the existing Stockfish verifier, and streams request-scoped progress. Review holds priority over automatic position searches. The UI drops canceled or superseded results. SQLite schema v8 saves the completed report, Stockfish settings, and phase metrics in one transaction. Analysis Lab and Offline Play can load the report without starting an engine. Earlier reviews retain their statistics and gain a report on the next successful analysis.
+- SQLite schema v9 saves each verified half-move before advancing the progress indicator. Resuming uses the saved sequence when the game, detected Stockfish executable, engine settings, and verification options match. The detector recalculates phase metrics from the full sequence. Publishing a completed report removes the game's checkpoints in the same transaction.
 
 ## Phase 5
 

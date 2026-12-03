@@ -1,14 +1,102 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 
 	"chessnexus/internal/engine"
 	"chessnexus/internal/intelligence"
 	"chessnexus/internal/storage"
 )
+
+func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
+	enginePath := os.Getenv("CHESS_NEXUS_TEST_STOCKFISH")
+	if enginePath == "" {
+		t.Skip("set CHESS_NEXUS_TEST_STOCKFISH to exercise persistent review checkpoints")
+	}
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "review.db")
+	open := func() *storage.Store {
+		store, err := storage.Open(ctx, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { store.Close() })
+		return store
+	}
+	newEngine := func() *engine.Manager {
+		config := engine.Profiles()[0]
+		config.Path = enginePath
+		manager := engine.New(config)
+		t.Cleanup(manager.Close)
+		deadline := time.Now().Add(10 * time.Second)
+		for manager.Status().Kind == "checking" && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
+		}
+		if status := manager.Status(); status.Kind != "ready" {
+			t.Fatalf("Stockfish: %+v", status)
+		}
+		return manager
+	}
+	const pgn = "[Result \"0-1\"]\n\n1. f3 e5 2. g4 Qh4# 0-1"
+	store := open()
+	game, err := store.SaveGames(ctx, []storage.GameInput{{
+		Result: "0-1", InitialFEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+		PGN: pgn, Moves: []string{"f2f3", "e7e5", "g2g4", "d8h4"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &App{ctx: ctx, store: store, engine: newEngine()}
+	_, err = app.reviewSavedGame("first", game.FirstID, func(done, _ int) {
+		if done == 2 {
+			app.CancelStudyTask("first")
+		}
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("paused review returned %v", err)
+	}
+	if report, err := app.LoadSavedGameReview(game.FirstID); err != nil || report != nil {
+		t.Fatalf("partial review appeared as complete: %+v, %v", report, err)
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	app = &App{ctx: ctx, store: open(), engine: newEngine()}
+	status := app.engine.Status()
+	options := app.studyOptions(status.Config)
+	signature, err := reviewSignature(pgn, status, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkpoints, err := app.store.ReviewCheckpoints(ctx, game.FirstID, signature)
+	if err != nil || len(checkpoints) != 2 {
+		t.Fatalf("expected two saved moves, got %d: %v", len(checkpoints), err)
+	}
+	options.VerifyDepth++
+	changed, err := reviewSignature(pgn, status, options)
+	if err != nil || changed == signature {
+		t.Fatalf("changed verifier settings reused the same signature: %v", err)
+	}
+	var steps []int
+	result, err := app.reviewSavedGame("resume", game.FirstID, func(done, _ int) { steps = append(steps, done) })
+	if err != nil || !slices.Equal(steps, []int{2, 3, 4}) || len(result.Moves) != 4 || result.Moves[3].Played.SAN != "Qh4#" {
+		t.Fatalf("resumed review: %d moves, progress %v, error %v", len(result.Moves), steps, err)
+	}
+	first, err := json.Marshal(result.Moves[0])
+	if err != nil || string(first) != checkpoints[0] {
+		t.Fatalf("resumed result did not preserve the first checkpoint: %v", err)
+	}
+	if remaining, err := app.store.ReviewCheckpoints(ctx, game.FirstID, signature); err != nil || len(remaining) != 0 {
+		t.Fatalf("completed review left %d checkpoints: %v", len(remaining), err)
+	}
+}
 
 func TestLoadSavedGameReviewWithoutEngineAfterReopen(t *testing.T) {
 	ctx := t.Context()

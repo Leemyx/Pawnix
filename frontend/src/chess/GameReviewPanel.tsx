@@ -103,10 +103,12 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
       {busy ? <div className="notation-actions">
         <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />
         <span role="status">{progress.done} / {progress.total || '…'} half-moves</span>
-        <button className="chess-button" type="button" onClick={cancel}>Cancel</button>
+        <button className="chess-button" type="button" onClick={cancel}>Pause analysis</button>
       </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady || task.loadingSaved}>
-        {result ? 'Reanalyze with Stockfish' : 'Analyze every move'}
+        {result ? 'Reanalyze or resume with Stockfish' : 'Analyze or resume'}
       </button>}
+      {!busy && !task.error && progress.done > 0 && progress.done < progress.total &&
+        <p role="status">Progress saved for {progress.done} of {progress.total} half-moves.</p>}
       {task.loadingSaved && <p role="status">Loading the saved review…</p>}
       {!stockfishReady && !result && !task.loadingSaved && <p>Set up Stockfish in Settings to run game analysis.</p>}
       {task.error && <p className="chess-message error" role="alert">{task.error}</p>}

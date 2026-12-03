@@ -56,6 +56,9 @@ func (s *Store) saveReview(ctx context.Context, gameID int64, metrics []ReviewMe
  ON CONFLICT(game_id) DO UPDATE SET report = excluded.report`, gameID, report); err != nil {
 			return err
 		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM review_checkpoints WHERE game_id = ?", gameID); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

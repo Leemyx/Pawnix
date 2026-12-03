@@ -28,6 +28,10 @@ type GameReviewSource struct {
 }
 
 func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int, int)) (GameReview, error) {
+	return d.ResumeGameReview(ctx, pgn, nil, nil, progress)
+}
+
+func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Review, checkpoint func(int, Review) error, progress func(int, int)) (GameReview, error) {
 	if len(pgn) > storage.MaxPGNBytes {
 		return GameReview{}, errors.New("PGN is too large")
 	}
@@ -45,9 +49,12 @@ func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int
 	if len(moves) == 0 || len(moves) > 2048 {
 		return GameReview{}, errors.New("review requires between 1 and 2048 half-moves")
 	}
+	if len(saved) > len(moves) {
+		return GameReview{}, errors.New("saved review exceeds the game length")
+	}
 	result := GameReview{Moves: make([]Review, 0, len(moves))}
 	if progress != nil {
-		progress(0, len(moves))
+		progress(len(saved), len(moves))
 	}
 	var quality float64
 	metrics := make(map[[2]string]*storage.ReviewMetrics)
@@ -56,12 +63,23 @@ func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int
 			return GameReview{}, err
 		}
 		pos := positions[i]
-		review, err := d.review(ctx, pos, uci.Encode(pos, move))
-		if err != nil {
-			return GameReview{}, fmt.Errorf("half-move %d: %w", i+1, err)
+		played := uci.Encode(pos, move)
+		var review Review
+		if i < len(saved) {
+			review = saved[i]
+		} else {
+			review, err = d.review(ctx, pos, played)
+			if err != nil {
+				return GameReview{}, fmt.Errorf("half-move %d: %w", i+1, err)
+			}
 		}
-		if review.Played == nil || review.Best == nil {
+		if review.Played == nil || review.Played.UCI != played || review.Best == nil {
 			return GameReview{}, fmt.Errorf("half-move %d: missing Stockfish evidence", i+1)
+		}
+		if i >= len(saved) && checkpoint != nil {
+			if err := checkpoint(i, review); err != nil {
+				return GameReview{}, fmt.Errorf("saving half-move %d: %w", i+1, err)
+			}
 		}
 		key := [2]string{pos.Turn().String(), profilePhase(pos)}
 		row := metrics[key]
@@ -81,7 +99,7 @@ func (d *Detector) ReviewGame(ctx context.Context, pgn string, progress func(int
 			result.ScoredPlies++
 		}
 		result.Moves = append(result.Moves, review)
-		if progress != nil {
+		if progress != nil && i >= len(saved) {
 			progress(i+1, len(moves))
 		}
 	}

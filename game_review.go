@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
 	"time"
 
+	"chessnexus/internal/engine"
 	"chessnexus/internal/intelligence"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -17,6 +21,12 @@ type GameReviewProgress struct {
 }
 
 func (app *App) ReviewSavedGame(id string, gameID int64) (intelligence.GameReview, error) {
+	return app.reviewSavedGame(id, gameID, func(done, total int) {
+		runtime.EventsEmit(app.ctx, "chess:game-review:"+id, GameReviewProgress{Done: done, Total: total})
+	})
+}
+
+func (app *App) reviewSavedGame(id string, gameID int64, progress func(int, int)) (intelligence.GameReview, error) {
 	if app.storageErr != nil {
 		return intelligence.GameReview{}, app.storageErr
 	}
@@ -31,28 +41,80 @@ func (app *App) ReviewSavedGame(id string, gameID int64) (intelligence.GameRevie
 	}
 	status := app.engine.Status()
 	options := app.studyOptions(status.Config)
+	signature, err := reviewSignature(pgn, status, options)
+	if err != nil {
+		return intelligence.GameReview{}, err
+	}
+	checkpoints, err := app.store.ReviewCheckpoints(ctx, gameID, signature)
+	if err != nil {
+		return intelligence.GameReview{}, err
+	}
+	saved := make([]intelligence.Review, len(checkpoints))
+	for i, data := range checkpoints {
+		if err := json.Unmarshal([]byte(data), &saved[i]); err != nil {
+			return intelligence.GameReview{}, fmt.Errorf("loading saved half-move %d: %w", i+1, err)
+		}
+	}
 	detector, err := intelligence.NewDetector(app.engine, options)
 	if err != nil {
 		return intelligence.GameReview{}, err
 	}
-	result, err := detector.ReviewGame(ctx, pgn, func(done, total int) {
-		runtime.EventsEmit(app.ctx, "chess:game-review:"+id, GameReviewProgress{Done: done, Total: total})
-	})
+	checkRevision := func() error {
+		if app.engine.Status().Revision != status.Revision {
+			return errors.New("Stockfish settings changed during the review. Start the analysis again.")
+		}
+		return nil
+	}
+	result, err := detector.ResumeGameReview(ctx, pgn, saved, func(ply int, review intelligence.Review) error {
+		if err := checkRevision(); err != nil {
+			return err
+		}
+		data, err := json.Marshal(review)
+		if err != nil {
+			return err
+		}
+		return app.store.SaveReviewCheckpoint(ctx, gameID, signature, ply, string(data))
+	}, progress)
 	if err != nil {
 		return result, err
 	}
-	verified := app.engine.Status()
-	if verified.Revision != status.Revision {
-		return intelligence.GameReview{}, errors.New("Stockfish settings changed during the review. Run the analysis again.")
+	if err := checkRevision(); err != nil {
+		return intelligence.GameReview{}, err
 	}
 	result.Source = &intelligence.GameReviewSource{
-		Engine: verified.Name, Config: status.Config, Options: options, SavedAt: time.Now().UTC().Format(time.RFC3339),
+		Engine: status.Name, Config: status.Config, Options: options, SavedAt: time.Now().UTC().Format(time.RFC3339),
 	}
 	data, err := json.Marshal(result)
 	if err != nil {
 		return intelligence.GameReview{}, err
 	}
 	return result, app.store.SaveCompletedGameReview(ctx, gameID, result.Metrics, string(data))
+}
+
+func reviewSignature(pgn string, status engine.Status, options intelligence.Options) (string, error) {
+	if status.Kind != "ready" {
+		return "", errors.New("Stockfish must be ready to analyze the game")
+	}
+	file, err := os.Stat(status.Path)
+	if err != nil {
+		return "", fmt.Errorf("checking the Stockfish executable: %w", err)
+	}
+	// Advance Version when changes to the verifier make saved evidence incompatible.
+	data, err := json.Marshal(struct {
+		Version int
+		PGN     [32]byte
+		Engine  string
+		Path    string
+		Size    int64
+		MTime   int64
+		Config  engine.Config
+		Options intelligence.Options
+	}{Version: 1, PGN: sha256.Sum256([]byte(pgn)), Engine: status.Name, Path: status.Path,
+		Size: file.Size(), MTime: file.ModTime().UnixNano(), Config: status.Config, Options: options})
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
 }
 
 func (app *App) LoadSavedGameReview(gameID int64) (*intelligence.GameReview, error) {
