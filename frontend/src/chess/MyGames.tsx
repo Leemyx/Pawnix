@@ -103,7 +103,13 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
                     <span className="game-player"><span className="side-marker black-side" />{game.black === '?' ? 'Unknown Black' : game.black}</span>
                   </div>
                   <span className="game-event">{[game.event === '?' ? '' : game.event, game.playedOn.match(/^\?+(?:\.\?+)*$/) ? '' : game.playedOn].filter(Boolean).join(' · ') || 'Local game'}</span>
-                  <span className="game-result">{resultNames[game.result as keyof typeof resultNames]}</span>
+                  <span className="game-result">
+                    {resultNames[game.result as keyof typeof resultNames]}
+                    {game.analysisState === 'saved' && <small>Review saved</small>}
+                    {game.analysisState === 'started' && <small>Progress saved</small>}
+                    {game.analysisState === 'metrics' && <small>Statistics saved</small>}
+                    {game.analysisState === 'pending' && <small>Awaiting analysis</small>}
+                  </span>
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               </li>

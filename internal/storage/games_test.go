@@ -71,6 +71,27 @@ func TestUpgradeAndReopenGameLibrary(t *testing.T) {
 	if err != nil || len(page.Games) != 1 || page.Games[0].Plies != 2 {
 		t.Fatalf("game search = %+v, error = %v", page, err)
 	}
+	checkState := func(want string) {
+		t.Helper()
+		page, err := reopened.ListGames(ctx, "", "completed", 0)
+		if err != nil || len(page.Games) != 1 || page.Games[0].AnalysisState != want {
+			t.Fatalf("analysis state should be %q: %+v, %v", want, page, err)
+		}
+	}
+	checkState("pending")
+	metrics := []ReviewMetrics{{Side: "w", Phase: "opening", Moves: 1}}
+	if err := reopened.SaveReviewMetrics(ctx, result.FirstID, metrics); err != nil {
+		t.Fatal(err)
+	}
+	checkState("metrics")
+	if err := reopened.SaveReviewCheckpoint(ctx, result.FirstID, "test", 0, "evidence"); err != nil {
+		t.Fatal(err)
+	}
+	checkState("started")
+	if err := reopened.SaveCompletedGameReview(ctx, result.FirstID, metrics, "report"); err != nil {
+		t.Fatal(err)
+	}
+	checkState("saved")
 	for _, test := range []struct{ query, result string }{{"100_%", ""}, {"", "0-1"}, {"' OR 1=1 --", ""}} {
 		page, err := reopened.ListGames(ctx, test.query, test.result, 0)
 		if err != nil || len(page.Games) != 0 {

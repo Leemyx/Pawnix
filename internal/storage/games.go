@@ -35,13 +35,14 @@ type GameInput struct {
 }
 
 type GameSummary struct {
-	ID       int64  `json:"id"`
-	White    string `json:"white"`
-	Black    string `json:"black"`
-	Event    string `json:"event"`
-	PlayedOn string `json:"playedOn"`
-	Result   string `json:"result"`
-	Plies    int    `json:"plies"`
+	ID            int64  `json:"id"`
+	White         string `json:"white"`
+	Black         string `json:"black"`
+	Event         string `json:"event"`
+	PlayedOn      string `json:"playedOn"`
+	Result        string `json:"result"`
+	Plies         int    `json:"plies"`
+	AnalysisState string `json:"analysisState"`
 }
 
 type GamePage struct {
@@ -165,7 +166,12 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 	if len(search) > 1024 || offset < 0 || (result != "" && result != "completed" && !validResult(result)) {
 		return GamePage{}, errors.New("invalid game filter")
 	}
-	query := `SELECT id, white, black, event, played_on, result, plies FROM games WHERE 1=1`
+	query := `SELECT id, white, black, event, played_on, result, plies, CASE
+ WHEN result = '*' THEN ''
+ WHEN EXISTS(SELECT 1 FROM game_reviews r WHERE r.game_id = games.id) THEN 'saved'
+ WHEN EXISTS(SELECT 1 FROM review_checkpoints c WHERE c.game_id = games.id) THEN 'started'
+ WHEN EXISTS(SELECT 1 FROM review_metrics m WHERE m.game_id = games.id) THEN 'metrics'
+ ELSE 'pending' END FROM games WHERE 1=1`
 	args := []any{}
 	if result == "completed" {
 		query += " AND result <> '*'"
@@ -245,7 +251,7 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 			break
 		}
 		var game GameSummary
-		if err := rows.Scan(&game.ID, &game.White, &game.Black, &game.Event, &game.PlayedOn, &game.Result, &game.Plies); err != nil {
+		if err := rows.Scan(&game.ID, &game.White, &game.Black, &game.Event, &game.PlayedOn, &game.Result, &game.Plies, &game.AnalysisState); err != nil {
 			return GamePage{}, err
 		}
 		page.Games = append(page.Games, game)

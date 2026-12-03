@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment D.3
+
+My Games shows whether each completed game awaits analysis, has saved progress, has statistics from an older review, or has a saved report. The labels come from SQLite and work offline.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests, and Windows x64 build passed. The library test verifies all four states.
+
 ## 2026-12-03 — Increment D.2
 
 Statistics shows full analysis coverage for the selected player and filters. It counts unfinished analyses with saved progress and links to the next game, prioritizing unfinished work and then newer games. Each game counts once even when it has saved progress under several settings.

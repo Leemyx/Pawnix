@@ -310,6 +310,7 @@ button.evaluation-bar { cursor: pointer; }
 .game-player { min-width: 0; display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
 .game-event { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 12px; }
 .game-result { color: var(--accent); font-size: 12px; text-align: right; }
+.game-result small { display: block; color: var(--muted); font-size: inherit; }
 .game-row > svg { color: var(--accent); }
 .library-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 13px; color: var(--muted); font-size: 12px; }
 .third-party-notices { margin-top: 17px; color: var(--muted); font-size: 12px; }
