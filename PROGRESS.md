@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.3, saved review evidence
+
+Completed-game review presents the move classification and replay actions first. The Analysis evidence panel shows actual search depths, saved targets when available, scores and variations. Assessments below the saved initial depth target are marked provisional. Older reports remain readable without target metadata.
+
+Go tests with Stockfish, Go vet, 66 frontend tests and the Windows x64 Wails build passed. Chrome headless verified the evidence panel and provisional label at 390, 680 and 1440 pixels using a saved-review fixture.
+
 ## 2026-12-03 — Product Maturity 7.3, calibration baseline
 
 Ten legal positions can now be run at two Stockfish depth budgets. The report records both scores, the reached depths and the classification. In the initial Stockfish 19 run, the quiet knight development lost 7 and 13 centipawns and stayed Excellent, while the premature bishop sacrifice lost 453 and 564 and stayed a Blunder. The Opera Game queen sacrifice remained Brilliant. Classification thresholds are unchanged.

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { Color, Move } from 'chess.js'
 import { LoadSavedGameReview, ReviewSavedGame, SaveGameMistakeExercise, SavedGameReviewProgress } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
-import { explainScore, formatScore, whiteShare } from './enginePresentation'
+import { explainScore, formatScore, reviewEvidenceDepth, whiteShare } from './enginePresentation'
 import { reviewMoments } from './reviewMoments'
 import { useStudyTask } from './useStudyTask'
 import { errorMessage, replaySAN } from './study'
 import { ContinuationDialog } from './ContinuationDialog'
+import { classificationLabel } from './MoveClassification'
 
 type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }
 
@@ -74,6 +75,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
   const selected = result?.moves[ply - 1]
   const played = selected?.Played
   const best = selected?.Best
+  const depth = played && best ? reviewEvidenceDepth(played.Depth, best.Depth, result?.source?.options) : undefined
   const reviewedPosition = gameMoves[ply - 1]?.before
   const bestReplay = reviewedPosition && best && replaySAN(reviewedPosition, best.UCI, best.Variation)
   const playedReplay = reviewedPosition && played && played.UCI !== best?.UCI &&
@@ -169,20 +171,23 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
           </select>
         </label>
         {selected && best && played && <div className="review-evidence">
-          <strong>{played.SAN} · {selected.Class}</strong>
+          <strong>{classificationLabel(selected.Class) ?? selected.Class}</strong>
           {(bestReplay || playedReplay) && <div className="coordinate-actions">
             {bestReplay && <button className="chess-button" type="button"
               onClick={() => setContinuation({ moves: bestReplay, title: 'Stockfish recommendation' })}>Replay recommended line</button>}
             {playedReplay && <button className="chess-button" type="button"
               onClick={() => setContinuation({ moves: playedReplay, title: 'Stockfish line for the played move' })}>Replay played line</button>}
           </div>}
-          <span>Best before move {formatScore(best.Score, perspective)} · Played continuation {formatScore(played.Score, perspective)}</span>
-          <span>{explainScore(played.Score, perspective)} at depth {played.Depth}
-            {selected.LossCP != null ? ' · ' + selected.LossCP + ' cp lost' : ''}</span>
-          <span>Best continuation {best.Variation.join(' ')}</span>
-          {played.UCI !== best.UCI && <span>Played continuation {played.Variation.join(' ')}</span>}
-          {selected.Exceptional && <span>{selected.Exceptional.SAN} · Brilliance {selected.Exceptional.Brilliance}/100</span>}
-          {selected.DefensiveResource && <span>Stockfish found an exceptional defensive resource.</span>}
+          <details>
+            <summary>Analysis evidence</summary>
+            <p>Best before move {formatScore(best.Score, perspective)} · Played continuation {formatScore(played.Score, perspective)}</p>
+            <p>{explainScore(played.Score, perspective)}{selected.LossCP != null ? ' · ' + selected.LossCP + ' cp lost' : ''}</p>
+            <p>{depth}</p>
+            <p>Best continuation {best.Variation.join(' ')}</p>
+            {played.UCI !== best.UCI && <p>Played continuation {played.Variation.join(' ')}</p>}
+            {selected.Exceptional && <p>{selected.Exceptional.SAN} · Brilliance {selected.Exceptional.Brilliance}/100</p>}
+            {selected.DefensiveResource && <p>Stockfish found an exceptional defensive resource.</p>}
+          </details>
           {practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
         </div>}
       </>}

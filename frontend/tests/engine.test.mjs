@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_POSITION } from 'chess.js'
-import { candidateColorRank, describeVariation, explainScore, formatScore, keepEngineAlternatives, presentArrows, whiteShare } from '../src/chess/enginePresentation.ts'
+import { candidateColorRank, describeVariation, explainScore, formatScore, keepEngineAlternatives, presentArrows, reviewEvidenceDepth, whiteShare } from '../src/chess/enginePresentation.ts'
+
+test('saved reviews distinguish reached depth from targets and support legacy reports', () => {
+  const targets = { ProbeDepth: 12, VerifyDepth: 20 }
+  assert.match(reviewEvidenceDepth(8, 12, targets), /below the initial target/)
+  assert.doesNotMatch(reviewEvidenceDepth(12, 12, targets), /provisional/)
+  assert.match(reviewEvidenceDepth(12, 12), /no depth targets/)
+  assert.match(reviewEvidenceDepth(0, 12, targets), /unavailable/)
+})
 
 test('engine candidates have immediate provisional arrows while verification is pending', () => {
   const native = [{ rank: 1, from: 'e2', to: 'e4' }, { rank: 2, from: 'd2', to: 'd4' }]

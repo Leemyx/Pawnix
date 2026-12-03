@@ -3,6 +3,16 @@ import { Chess, type Color, type Move } from 'chess.js'
 export type EngineScore = { kind: string; value: number }
 type EngineLine = { rank: number; depth: number; score: EngineScore; moves: string[] }
 
+export function reviewEvidenceDepth(played: number, best: number, targets?: { ProbeDepth: number; VerifyDepth: number }) {
+  if (!(played > 0 && best > 0)) return 'Search depth is unavailable for this review.'
+  const reached = 'Reached depth ' + played + ' for the played move and ' + best + ' for the recommended move.'
+  if (!targets?.ProbeDepth || !targets.VerifyDepth) return reached + ' The saved review has no depth targets.'
+  const configured = ' The initial target was ' + targets.ProbeDepth + '. The deeper verification target was ' + targets.VerifyDepth + '.'
+  const limited = Math.min(played, best) < targets.ProbeDepth
+    ? ' One or both evaluations stopped below the initial target. Treat this assessment as provisional.' : ''
+  return reached + configured + limited
+}
+
 // Style ranking can return a shortlist. Keep the other engine lines available.
 export function keepEngineAlternatives<T extends EngineLine>(engineLines: T[], ranked?: T[]): T[] {
   if (!ranked?.length) return engineLines
