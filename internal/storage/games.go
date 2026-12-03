@@ -149,13 +149,14 @@ func (s *Store) SaveGames(ctx context.Context, games []GameInput) (ImportResult,
 }
 
 type GameFilters struct {
-	Player    string `json:"player"`
-	Side      string `json:"side"`
-	DateFrom  string `json:"dateFrom"`
-	DateTo    string `json:"dateTo"`
-	MinRating int    `json:"minRating"`
-	MaxRating int    `json:"maxRating"`
-	TimeClass string `json:"timeClass"`
+	Player        string `json:"player"`
+	Side          string `json:"side"`
+	DateFrom      string `json:"dateFrom"`
+	DateTo        string `json:"dateTo"`
+	MinRating     int    `json:"minRating"`
+	MaxRating     int    `json:"maxRating"`
+	TimeClass     string `json:"timeClass"`
+	AnalysisState string `json:"analysisState"`
 }
 
 func (s *Store) ListGames(ctx context.Context, search, result string, offset int) (GamePage, error) {
@@ -171,7 +172,7 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
  WHEN EXISTS(SELECT 1 FROM game_reviews r WHERE r.game_id = games.id) THEN 'saved'
  WHEN EXISTS(SELECT 1 FROM review_checkpoints c WHERE c.game_id = games.id) THEN 'started'
  WHEN EXISTS(SELECT 1 FROM review_metrics m WHERE m.game_id = games.id) THEN 'metrics'
- ELSE 'pending' END FROM games WHERE 1=1`
+ ELSE 'pending' END AS analysis_state FROM games WHERE 1=1`
 	args := []any{}
 	if result == "completed" {
 		query += " AND result <> '*'"
@@ -188,7 +189,8 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 	if !slices.Contains([]string{"", "white", "black"}, filters.Side) || len(filters.Player) > 100 ||
 		filters.MinRating < 0 || filters.MaxRating < 0 || filters.MaxRating > 5000 || filters.MinRating > 5000 ||
 		(filters.MaxRating > 0 && filters.MinRating > filters.MaxRating) ||
-		!slices.Contains([]string{"", "bullet", "blitz", "rapid", "daily"}, filters.TimeClass) {
+		!slices.Contains([]string{"", "bullet", "blitz", "rapid", "daily"}, filters.TimeClass) ||
+		!slices.Contains([]string{"", "pending", "started", "metrics", "saved"}, filters.AnalysisState) {
 		return GamePage{}, errors.New("invalid game filters")
 	}
 	if filters.Side != "" && strings.TrimSpace(filters.Player) == "" {
@@ -236,6 +238,10 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 			conditions = append(conditions, "("+condition+")")
 		}
 		query += " AND (" + strings.Join(conditions, " OR ") + ")"
+	}
+	if filters.AnalysisState != "" {
+		query = "SELECT * FROM (" + query + ") WHERE analysis_state = ?"
+		args = append(args, filters.AnalysisState)
 	}
 	query += " ORDER BY id DESC LIMIT ? OFFSET ?"
 	args = append(args, gamePageSize+1, offset)

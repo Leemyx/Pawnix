@@ -8,8 +8,11 @@ import { importMessage, storePGN } from './library'
 import { ChessComImport, type useChessComSync } from './ChessComImport'
 
 const pageSize = 40
-const defaultFilters = { player: '', side: '', dateFrom: '', dateTo: '', minRating: 0, maxRating: 0, timeClass: '' }
+const defaultFilters = { player: '', side: '', dateFrom: '', dateTo: '', minRating: 0, maxRating: 0, timeClass: '', analysisState: '' }
 const resultNames = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw', '*': 'Unfinished' }
+const analysisLabels: Record<string, string> = {
+  saved: 'Review saved', started: 'Progress saved', metrics: 'Statistics saved', pending: 'Awaiting analysis',
+}
 
 export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComSync> }) {
   const [search, setSearch] = useState('')
@@ -68,6 +71,11 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
         <details className="pubapi-import">
           <summary>More filters</summary>
           <div className="library-filters review-library-filters">
+            <label>Analysis <select className="chess-field" value={filters.analysisState}
+              onChange={(event) => filter('analysisState', event.target.value)}>
+              <option value="">Any analysis state</option>
+              {Object.entries(analysisLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
             <label>Player <input className="chess-field" maxLength={100} value={filters.player}
               onChange={(event) => filter('player', event.target.value)} /></label>
             <label>Color <select className="chess-field" disabled={!filters.player.trim()} value={filters.side}
@@ -105,10 +113,7 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
                   <span className="game-event">{[game.event === '?' ? '' : game.event, game.playedOn.match(/^\?+(?:\.\?+)*$/) ? '' : game.playedOn].filter(Boolean).join(' · ') || 'Local game'}</span>
                   <span className="game-result">
                     {resultNames[game.result as keyof typeof resultNames]}
-                    {game.analysisState === 'saved' && <small>Review saved</small>}
-                    {game.analysisState === 'started' && <small>Progress saved</small>}
-                    {game.analysisState === 'metrics' && <small>Statistics saved</small>}
-                    {game.analysisState === 'pending' && <small>Awaiting analysis</small>}
+                    {analysisLabels[game.analysisState] && <small>{analysisLabels[game.analysisState]}</small>}
                   </span>
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </a>

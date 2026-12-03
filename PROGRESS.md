@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment D.4
+
+The Analysis filter under My Games → More filters can find games with saved reports, saved progress, older statistics, or no analysis. It combines with existing filters and applies before pagination.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests, and Windows x64 build passed. Storage tests combine each analysis state with search and result filters and verify that publishing a report removes the game from saved-progress results.
+
 ## 2026-12-03 — Increment D.3
 
 My Games shows whether each completed game awaits analysis, has saved progress, has statistics from an older review, or has a saved report. The labels come from SQLite and work offline.

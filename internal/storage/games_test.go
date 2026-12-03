@@ -77,6 +77,10 @@ func TestUpgradeAndReopenGameLibrary(t *testing.T) {
 		if err != nil || len(page.Games) != 1 || page.Games[0].AnalysisState != want {
 			t.Fatalf("analysis state should be %q: %+v, %v", want, page, err)
 		}
+		page, err = reopened.FilterGames(ctx, "ȘTEFAN_100%", "completed", 0, GameFilters{AnalysisState: want})
+		if err != nil || len(page.Games) != 1 || page.Games[0].ID != result.FirstID {
+			t.Fatalf("analysis filter %q: %+v, %v", want, page, err)
+		}
 	}
 	checkState("pending")
 	metrics := []ReviewMetrics{{Side: "w", Phase: "opening", Moves: 1}}
@@ -92,6 +96,10 @@ func TestUpgradeAndReopenGameLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkState("saved")
+	page, err = reopened.FilterGames(ctx, "", "", 0, GameFilters{AnalysisState: "started"})
+	if err != nil || len(page.Games) != 0 {
+		t.Fatalf("completed review still matches started: %+v, %v", page, err)
+	}
 	for _, test := range []struct{ query, result string }{{"100_%", ""}, {"", "0-1"}, {"' OR 1=1 --", ""}} {
 		page, err := reopened.ListGames(ctx, test.query, test.result, 0)
 		if err != nil || len(page.Games) != 0 {
