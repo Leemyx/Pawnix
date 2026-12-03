@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.2, navigation localization
+
+Settings → General saves English, Romanian or Russian on this device. The selected language applies to sidebar navigation, page titles, breadcrumbs and Settings categories. English is the fallback for unsupported language settings and missing messages. Page descriptions, coaching text and other controls remain in English.
+
+Go tests with Stockfish, Go vet, 62 frontend tests and the Windows x64 Wails build passed. Chrome headless verified all three languages and persistence after reloading at 390, 680 and 1440 pixels. The frontend production build reports a bundle-size advisory.
+
 ## 2026-12-03 — Classification indicators in offline play and training
 
 Completed offline matches can show the saved review's badge for the selected ply. Training shows the original move's badge alongside the explanation after the solution is revealed. Opening Trainer shows a badge for a checked departure matching the current game, move and position.

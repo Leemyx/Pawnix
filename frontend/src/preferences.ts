@@ -1,7 +1,10 @@
+import { languages, type Language } from './localization.ts'
+
 export const workspaceThemes = ['graphite', 'midnight', 'light'] as const
 export const boardThemes = ['violet', 'walnut', 'slate', 'jade'] as const
 
 export type Preferences = {
+  language: Language
   workspace: typeof workspaceThemes[number]
   board: typeof boardThemes[number]
   coordinates: boolean
@@ -15,6 +18,7 @@ export type Preferences = {
 }
 
 export const defaultPreferences: Preferences = {
+  language: 'en',
   workspace: 'graphite', board: 'violet', coordinates: true, animations: true, premove: false, visualTeaching: true,
   moveClassifications: true, boardClassifications: true, historyClassifications: true,
   classificationAnimations: true,
@@ -27,6 +31,7 @@ export function parsePreferences(saved: string | null): Preferences {
     const data = JSON.parse(saved ?? '{}') as Partial<Preferences> | null
     if (!data) return { ...defaultPreferences }
     return {
+      language: languages.includes(data.language!) ? data.language! : defaultPreferences.language,
       workspace: workspaceThemes.includes(data.workspace!) ? data.workspace! : defaultPreferences.workspace,
       board: boardThemes.includes(data.board!) ? data.board! : defaultPreferences.board,
       coordinates: typeof data.coordinates === 'boolean' ? data.coordinates : defaultPreferences.coordinates,

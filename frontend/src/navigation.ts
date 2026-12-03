@@ -3,9 +3,10 @@ import {
   LayoutGrid, LibraryBig, Settings, Sparkles, Swords, UserRound,
   type LucideIcon,
 } from 'lucide-react'
+import type { Message } from './localization'
 
 export type Section = {
-  id: string
+  id: Message
   label: string
   icon: LucideIcon
   summary?: string
@@ -39,9 +40,9 @@ export const lessonGroups = [
 export type Lesson = typeof lessonGroups[number]['items'][number]
 const allLessons = lessonGroups.flatMap<Lesson>(({ items }) => items)
 
-export const navigation: { label: string; sections: Section[] }[] = [
+export const navigation: { label: Message; sections: Section[] }[] = [
   {
-    label: 'Workspace',
+    label: 'workspace',
     sections: [
       overview,
       { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'Import, find, and reopen games stored on this device.' },
@@ -50,7 +51,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
     ],
   },
   {
-    label: 'Training',
+    label: 'trainingGroup',
     sections: [
       lessons,
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
@@ -60,7 +61,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
     ],
   },
   {
-    label: 'Manage',
+    label: 'manage',
     sections: [
       { id: 'profile', label: 'Player Profile', icon: UserRound, summary: 'Find recurring weaknesses in your completed games.' },
       { id: 'statistics', label: 'Statistics', icon: ChartNoAxesCombined, summary: 'Track results, ratings and Stockfish-reviewed moves.' },

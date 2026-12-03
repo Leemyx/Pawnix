@@ -7,6 +7,7 @@ import { boardThemes, defaultPreferences, workspaceThemes, type Preferences } fr
 import { MoveBoard } from './chess/MoveBoard'
 import { DEFAULT_POSITION } from 'chess.js'
 import { errorMessage } from './chess/study'
+import { languages, languageNames, message, type Language } from './localization'
 
 const labels = { graphite: 'Graphite violet', midnight: 'Midnight blue', light: 'Light', violet: 'Violet', walnut: 'Walnut', slate: 'Slate', jade: 'Jade' }
 
@@ -17,6 +18,11 @@ export function AppearanceSettings() {
       <span className="tile-icon"><Paintbrush size={18} aria-hidden="true" /></span><h2>Appearance</h2>
     </header>
     <div className="appearance-controls engine-form">
+      <label>{message(preferences.language, 'language')}
+        <select value={preferences.language} onChange={(event) => update({ language: event.target.value as Language })}>
+          {languages.map((language) => <option key={language} value={language} lang={language}>{languageNames[language]}</option>)}
+        </select>
+      </label>
       <div className="engine-fields">
         <label>App theme<select value={preferences.workspace} onChange={(event) => update({ workspace: event.target.value as Preferences['workspace'] })}>
           {workspaceThemes.map((theme) => <option key={theme} value={theme}>{labels[theme]}</option>)}

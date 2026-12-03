@@ -22,6 +22,7 @@ import { StatisticsView } from './chess/StatisticsView'
 import { AlgorithmSettings, AppearanceSettings, OfflineSettings } from './WorkspaceSettings'
 import { parsePreferences, preferencesKey, type Preferences } from './preferences'
 import { PreferencesContext } from './preferencesContext'
+import { message, type Message } from './localization'
 
 type EngineChoice = 'Automatic' | AnalysisEngine
 const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0', 'Maia']
@@ -38,6 +39,8 @@ export function App() {
     setPreferences((current) => ({ ...current, ...change }))
   }
   useEffect(() => { localStorage.setItem(preferencesKey, JSON.stringify(preferences)) }, [preferences])
+  useEffect(() => { document.documentElement.lang = preferences.language }, [preferences.language])
+  const t = (key: Message) => message(preferences.language, key)
   function changePlayingStyle(style: PlayingStyle) {
     setPlayingStyle(style)
     savePlayingStyle(style)
@@ -82,27 +85,27 @@ export function App() {
   return (
     <PreferencesContext value={{ preferences, update: updatePreferences }}>
     <div className="shell grid" data-workspace={preferences.workspace} data-board={preferences.board} data-motion={preferences.animations}>
-      <button className="skip-content" type="button" onClick={() => main.current?.focus()}>Skip to content</button>
+      <button className="skip-content" type="button" onClick={() => main.current?.focus()}>{t('skipContent')}</button>
       <aside className="sidebar flex flex-col" aria-label="Sidebar">
         <a className="brand flex items-center" href="#overview" aria-label="Chess Nexus overview">
           <span className="brand-mark" aria-hidden="true">♞</span>
           <span className="brand-name">Chess<span> Nexus</span></span>
         </a>
-        <nav className="navigation" aria-label="Main navigation">
+        <nav className="navigation" aria-label={t('mainNavigation')}>
           {navigation.map((group) => (
-            <div className="nav-group" key={group.label} role="group" aria-label={group.label}>
-              <p className="nav-caption" aria-hidden="true">{group.label}</p>
-              {group.sections.map(({ id, label, icon: Icon }) => (
+            <div className="nav-group" key={group.label} role="group" aria-label={t(group.label)}>
+              <p className="nav-caption" aria-hidden="true">{t(group.label)}</p>
+              {group.sections.map(({ id, icon: Icon }) => (
                 <a
                   className="nav-link flex items-center"
                   key={id}
                   href={`#${id}`}
-                  title={label}
-                  aria-label={label}
+                  title={t(id)}
+                  aria-label={t(id)}
                   aria-current={section.id === id ? 'page' : undefined}
                 >
                   <Icon size={17} aria-hidden="true" />
-                  <span className="nav-label">{label}</span>
+                  <span className="nav-label">{t(id)}</span>
                 </a>
               ))}
             </div>
@@ -117,28 +120,28 @@ export function App() {
       <div className="workspace flex min-w-0 flex-col">
         <header className="topbar flex items-center justify-between">
           <div className="breadcrumbs flex items-center">
-            <span>Workspace</span><ChevronRight size={13} aria-hidden="true" />
-            <span className="current-crumb">{section.label}</span>
+            <span>{t('workspace')}</span><ChevronRight size={13} aria-hidden="true" />
+            <span className="current-crumb">{t(section.id)}</span>
           </div>
           <div className="workspace-tools flex items-center">
             <PlayingStyleSelect value={playingStyle} onChange={changePlayingStyle} />
-            <span className="offline-label flex items-center" title="Local workspace"><ShieldCheck size={15} aria-hidden="true" /><span>Offline workspace</span></span>
+            <span className="offline-label flex items-center" title={t('offlineWorkspace')}><ShieldCheck size={15} aria-hidden="true" /><span>{t('offlineWorkspace')}</span></span>
           </div>
         </header>
         <main className="main-view" ref={main} tabIndex={-1}>
           <div className={'content section-' + section.id}>
             {section.id !== 'overview' && <div className="page-heading">
-              <h1>{section.label}</h1>
+              <h1>{t(section.id)}</h1>
               <p>{section.summary ?? 'Configure local engines and storage.'}</p>
             </div>}
             {section.id === 'overview' && <Overview storage={storage} revision={chessCom.revision} />}
             {section.id === 'statistics' && <StatisticsView username={chessCom.settings.username}
               contact={chessCom.settings.contact} importRevision={chessCom.revision} />}
             {section.id === 'settings' && <div className="settings-stack">
-              <nav className="settings-sections" aria-label="Settings categories">
+              <nav className="settings-sections" aria-label={t('settingsCategories')}>
                 {settingsSections.map((name) =>
                   <a key={name} href={'#settings/' + name} className="chess-button" aria-current={settingsSection === name ? 'location' : undefined}>
-                    {name[0].toUpperCase() + name.slice(1)}
+                    {t(name === 'analysis' ? 'analysisSettings' : name)}
                   </a>)}
               </nav>
               {settingsSection === 'general' && <div className="settings-stack settings-grid"><AppearanceSettings /><OfflineSettings /></div>}
