@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Move classification indicators in game review
+
+Analysis Lab puts a classification badge on the destination of the selected reviewed move and matching badges in history. The comparison panel reuses the same icon. Appearance settings persist visibility and animation preferences. The badge is an overlay and the destination square exposes the classification and explanation to keyboard and pointer users.
+
+Go tests with Stockfish, Go vet, 60 frontend tests and the Windows x64 Wails build passed. A browser fixture checked ten classes, synchronized history navigation, badge size and board flipping at 390, 680 and 1440 pixels. Integration in other modes and opt-in live classification remain pending.
+
 ## 2026-12-03 — Product Maturity 7.1, coaching evidence categories
 
 Coach now prioritizes tactical threats, plans and verified sacrifices by category. The detectors assign the categories as they identify the evidence. Existing callers still receive their evidence text. A regression test checks that Romanian wording and unrelated English chess terms do not affect selection.

@@ -51,6 +51,31 @@
 .board-squares { z-index: 0; }
 .board-pieces { z-index: 2; pointer-events: none; }
 .board-piece { display: grid; place-items: center; min-width: 0; min-height: 0; }
+.move-classification {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: white;
+  vertical-align: middle;
+  margin-inline-start: .4em;
+}
+.move-classification svg { width: 100%; height: 100%; fill: currentColor; font-size: 15px; font-weight: 800; }
+.board-classification {
+  width: 40%;
+  align-self: start;
+  justify-self: end;
+  margin: 2% 2% 0 0;
+  z-index: 1;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .classification-entrance { animation: classification-entrance 140ms ease-out; }
+}
+@keyframes classification-entrance {
+  from { opacity: .45; transform: scale(.88); }
+}
 .board-square {
   position: relative;
   display: grid;

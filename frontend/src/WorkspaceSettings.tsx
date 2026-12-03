@@ -29,11 +29,21 @@ export function AppearanceSettings() {
         onChange={(event) => update({ coordinates: event.target.checked })} /> Board coordinates</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.animations}
         onChange={(event) => update({ animations: event.target.checked })} /> Move animations</label>
+      <label className="engine-enable"><input type="checkbox" checked={preferences.moveClassifications}
+        onChange={(event) => update({ moveClassifications: event.target.checked })} /> Move classification indicators</label>
+      <label className="engine-enable"><input type="checkbox" checked={preferences.boardClassifications} disabled={!preferences.moveClassifications}
+        onChange={(event) => update({ boardClassifications: event.target.checked })} /> Show classifications on the board</label>
+      <label className="engine-enable"><input type="checkbox" checked={preferences.historyClassifications} disabled={!preferences.moveClassifications}
+        onChange={(event) => update({ historyClassifications: event.target.checked })} /> Show classifications in move history</label>
+      <label className="engine-enable"><input type="checkbox" checked={preferences.classificationAnimations}
+        disabled={!preferences.moveClassifications || !preferences.animations}
+        onChange={(event) => update({ classificationAnimations: event.target.checked })} /> Animate board classifications</label>
       <div className="appearance-preview" aria-label="Board theme preview">
         <MoveBoard fen={DEFAULT_POSITION} orientation="w" enabled={false} onMove={() => {}} />
       </div>
       <div className="engine-actions"><button type="button" className="chess-button" onClick={() => update({
         workspace: defaultPreferences.workspace, board: defaultPreferences.board, coordinates: true, animations: true,
+        moveClassifications: true, boardClassifications: true, historyClassifications: true, classificationAnimations: true,
       })}>Restore appearance defaults</button></div>
     </div>
   </section>

@@ -6,6 +6,8 @@ import { type coach, intelligence } from '../../wailsjs/go/models'
 import { formatScore } from './enginePresentation'
 import { errorMessage } from './study'
 import { useStudyTask } from './useStudyTask'
+import { MoveClassification } from './MoveClassification'
+import { usePreferences } from '../preferencesContext'
 
 const styles = ['Best', 'Aggressive', 'Hyper Aggressive', 'Defensive', 'Positional', 'Tactical', 'Brilliant', 'Human-like', 'Endgame', 'Custom']
 const weightFields = [
@@ -14,10 +16,6 @@ const weightFields = [
   ['initiative', 'Initiative'], ['human', 'Human practicality'], ['objective', 'Objective strength'],
 ] as const
 const defaultWeights = { aggression: 10, defense: 10, tactical: 10, positional: 10, sacrifice: 5, kingSafety: 20, initiative: 10, human: 10, objective: 25 }
-const classificationIcons: Record<string, string> = {
-  Brilliant: '!!', Great: '!', Best: '✓', Excellent: '+', Good: '•', Inaccuracy: '?!',
-  Mistake: '?', Blunder: '??', 'Missed Brilliance': '!?', 'Missed Opportunity': '↗',
-}
 const questions = {
   Strength: 'How strong is the move?',
   Threats: 'What threats are supported?',
@@ -40,6 +38,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   onArrow: (uci?: string) => void
   onCoach: (uci: string) => void
 }) {
+  const { preferences } = usePreferences()
   const [profile, setProfile] = useState<Omit<intelligence.StyleProfile, 'convertValues'>>({
     name: '', style: style === 'Automatic' ? 'Best' : style, lossBudgetCP: 60, weights: defaultWeights,
   })
@@ -174,7 +173,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
       {explanation.error && <p role="alert">{explanation.error}</p>}
       {review && <>
         <p className="engine-summary" role="status">
-          {classificationIcons[review.Class]} {review.Class}
+          {review.Class}{preferences.moveClassifications && <MoveClassification name={review.Class} />}
           {review.Played?.Brilliance ? ' · Brilliance ' + review.Played.Brilliance : ''}
           {review.Best?.SAN ? ' · Best ' + review.Best.SAN : ''}
         </p>

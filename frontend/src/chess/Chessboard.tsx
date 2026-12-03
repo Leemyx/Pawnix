@@ -4,6 +4,7 @@ import { colorName, pieceNames } from './study'
 import { usePreferences } from '../preferencesContext'
 import { BoardArrows, type BoardArrow, type TeachingArrow } from './BoardArrows'
 import type { BoardMove } from './arrowGeometry'
+import { classificationLabel, MoveClassification } from './MoveClassification'
 
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
@@ -22,6 +23,7 @@ type Props = {
   legalTargets?: ReadonlySet<Square>
   movable?: ReadonlySet<Square>
   lastMove?: BoardMove
+  classification?: string
   queuedMove?: BoardMove
   animation?: BoardMove
   checkedKing?: Square
@@ -35,7 +37,7 @@ type Props = {
 }
 
 export function Chessboard({
-  pieces, orientation, selected, legalTargets, movable, lastMove, queuedMove, animation,
+  pieces, orientation, selected, legalTargets, movable, lastMove, classification, queuedMove, animation,
   checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
@@ -129,6 +131,7 @@ export function Chessboard({
         const target = legalTargets?.has(square)
         const teachingStart = teaching?.from === square
         const teachingEnd = teaching?.to === square
+        const classificationText = lastMove?.to === square && classification ? classificationLabel(classification) : undefined
         const className = [
           'board-square', (Math.floor(index / 8) + index % 8) % 2 === 0 ? 'light-square' : 'dark-square',
           selected === square && 'selected-square', target && (piece ? 'legal-capture' : 'legal-square'),
@@ -141,11 +144,12 @@ export function Chessboard({
           (target ? piece ? ', legal capture' : ', legal destination' : '') +
           (checkedKing === square ? ', in check' : '') +
           (lastMove?.from === square ? ', last move started here' : lastMove?.to === square ? ', last move ended here' : '') +
-          (teachingStart ? ', suggested starting square' : teachingEnd ? ', suggested destination square' : '')
+          (teachingStart ? ', suggested starting square' : teachingEnd ? ', suggested destination square' : '') +
+          (classificationText ? ', ' + classificationText : '')
         return (
           <button
             className={className} key={square} data-square={square} type="button"
-            aria-label={label} aria-pressed={selected === square} tabIndex={focused === square ? 0 : -1}
+            aria-label={label} title={classificationText} aria-pressed={selected === square} tabIndex={focused === square ? 0 : -1}
             onFocus={() => setFocused(square)} onKeyDown={(event) => navigateSquare(event, index)}
             onPointerDown={(event) => startPointer(event, square, canDrag)}
             onClick={(event) => {
@@ -168,6 +172,9 @@ export function Chessboard({
             <PieceImage piece={piece} />
           </span>
         })}
+        {lastMove && classification && <MoveClassification key={lastMove.from + lastMove.to + classification} name={classification} onBoard
+          animate={preferences.animations && preferences.classificationAnimations}
+          style={{ gridColumn: order.indexOf(lastMove.to) % 8 + 1, gridRow: Math.floor(order.indexOf(lastMove.to) / 8) + 1 }} />}
       </div>
       {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
         <PieceImage piece={ghostPiece} />

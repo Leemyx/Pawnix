@@ -16,6 +16,8 @@ import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
 import { candidateColorRank, describeVariation, keepEngineAlternatives, presentArrows } from './enginePresentation'
 import { TeachingInstruction } from './TeachingInstruction'
+import { classificationLabel, MoveClassification } from './MoveClassification'
+import type { intelligence } from '../../wailsjs/go/models'
 import { ContinuationDialog } from './ContinuationDialog'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
@@ -26,7 +28,7 @@ import {
   positionStatus, promotions, validatePosition, type Promotion, type Study,
 } from './study'
 
-function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: (ply: number) => void }) {
+function MoveList({ moves, ply, reviews, onJump }: { moves: Move[]; ply: number; reviews?: intelligence.Review[]; onJump: (ply: number) => void }) {
   const active = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => {
@@ -49,10 +51,18 @@ function MoveList({ moves, ply, onJump }: { moves: Move[]; ply: number; onJump: 
     if (button.top < container.top) list.current.scrollTop += button.top - container.top - 4
   }, [ply])
 
-  const entry = (index?: number) => index === undefined ? <span className="move-blank">…</span> : (
-    <button className="move-entry" type="button" aria-current={index === ply ? 'step' : undefined}
-      ref={index === ply ? active : undefined} onClick={() => onJump(index)}>{moves[index - 1].san}</button>
-  )
+  function entry(index?: number) {
+    if (index === undefined) return <span className="move-blank">…</span>
+    const move = moves[index - 1]
+    const review = reviews?.[index - 1]
+    const classification = review?.Played?.UCI === move.lan ? review?.Class : undefined
+    const label = classification && classificationLabel(classification)
+    return <button className="move-entry" type="button" aria-current={index === ply ? 'step' : undefined}
+      aria-label={label ? move.san + ', ' + label : undefined} title={label || undefined}
+      ref={index === ply ? active : undefined} onClick={() => onJump(index)}>
+      {move.san}{classification && <MoveClassification name={classification} />}
+    </button>
+  }
 
   return (
     <section className="panel move-panel" aria-label="Move history">
@@ -122,6 +132,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
   const savedReview = reviewTask.result?.gameId === gameId && study === savedStudy ? reviewTask.result?.review : undefined
+  const playedReview = savedReview?.moves[ply - 1]
+  const moveClass = playedReview?.Played?.UCI === study.moves[ply - 1]?.lan ? playedReview?.Class : undefined
   const reviewScore = savedReview?.moves[ply - 1]?.Played?.Score ?? (ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined)
   const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy, engineStatus, engineName)
   const nativeLines = analysis.result?.lines
@@ -327,6 +339,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
               toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
             <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
               movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
+              classification={preferences.moveClassifications && preferences.boardClassifications ? moveClass : undefined}
               arrows={preferences.visualTeaching ? teachingArrows : boardArrows}
               provisionalArrows={!preferences.visualTeaching && !comparisonMove && arrows.length > 0 && provisional}
               teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, colorRank: teachingColorRank }}
@@ -350,7 +363,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
           </div>
         </section>
         <div className="analysis-side">
-          <MoveList moves={study.moves} ply={ply} onJump={jump} />
+          <MoveList moves={study.moves} ply={ply} onJump={jump}
+            reviews={preferences.moveClassifications && preferences.historyClassifications ? savedReview?.moves : undefined} />
           <EnginePanel status={engineStatus} analysis={analysis} lines={coloredLines} perspective={perspective}
             bestRank={bestRank} legalMoves={legal.length}
             prediction={engineName === 'Maia' && nativeLines?.[0] ? describeVariation(fen, nativeLines[0])?.san : undefined}

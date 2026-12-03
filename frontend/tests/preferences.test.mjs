@@ -2,6 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Chess } from 'chess.js'
 import { parsePreferences, defaultPreferences } from '../src/preferences.ts'
+
+test('classification preferences preserve independent board, history and animation controls', () => {
+  assert.deepEqual(parsePreferences(JSON.stringify({
+    moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,
+  })), {
+    ...defaultPreferences, moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,
+  })
+})
 import { premoveTargets, resolvePremove } from '../src/chess/premove.ts'
 
 test('preferences preserve saved themes and reject invalid fields independently', () => {

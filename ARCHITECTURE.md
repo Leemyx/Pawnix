@@ -99,6 +99,7 @@
 - Analysis Lab and its coach preview, Game Review, Training, and Opening Trainer all use the shared board renderer. Game Review can show the best move from saved review results at the current position. Opening practice draws the hint only after the learner chooses Show move.
 - The dedicated Coach uses the shared interactive board and teaching cues. Analysis Lab passes a position snapshot with a completed Stockfish line or a legal move from a saved review. Coach shows a continuation only while the learner follows the supplied line. A verified comparison candidate can also request its cached plan through the existing Offline Coach bridge. LM Studio setup lives in Settings → Coach.
 - Review and comparison now tag coaching facts at the point where they detect an observation. The coach prioritizes threats, plans and sacrifices by category regardless of the wording. Existing comparison and training views still receive their evidence strings in the original format.
+- Analysis Lab uses the saved review's classification only when its game, half-move and UCI match the displayed study. The shared indicator renders in the board's piece grid and in move history. It needs no engine search and its board placement follows the board orientation.
 
 ## Boundaries for later phases
 
