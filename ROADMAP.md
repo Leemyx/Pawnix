@@ -49,6 +49,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | D.2 | Filtered analysis coverage and a link to the next game | Complete |
 | D.3 | Show analysis state for saved games | Complete |
 | D.4 | Filter the library by analysis state | Complete |
+| D.5 | Compare recorded practice across two 14-day periods | Complete |
 | E.1 | Reopen completed game analyses without Stockfish | Complete |
 | E.2 | Resume interrupted game analyses from saved moves | Complete |
 | E.3 | Show saved progress before resuming analysis | Complete |

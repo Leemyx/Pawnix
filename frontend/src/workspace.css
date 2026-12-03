@@ -102,9 +102,10 @@ summary { cursor: pointer; }
 .opening-results span { color: var(--muted); font-size: 12px; }
 .opening-results strong { font-size: 14px; }
 .table-scroll { overflow-x: auto; margin-top: 10px; }
-.phase-card table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.phase-card th, .phase-card td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-.phase-card thead th { color: var(--muted); font-weight: 650; }
+:is(.phase-card, .training-history) table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.phase-card, .training-history) :is(th, td) { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+:is(.phase-card, .training-history) thead th { color: var(--muted); font-weight: 650; }
+.training-history caption { text-align: left; }
 
 .chess-button, .chess-icon-button, .chess-field, .search-field { min-height: 38px; }
 .chess-button, .chess-icon-button { border-color: #453b56; background: #282238; font-size: 13px; }

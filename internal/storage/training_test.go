@@ -47,6 +47,52 @@ func TestTrainingPersistsAttempts(t *testing.T) {
 	}
 }
 
+func TestTrainingHistoryUsesLocalDaysAndRecordedAssistance(t *testing.T) {
+	ctx := t.Context()
+	db, err := Open(ctx, filepath.Join(t.TempDir(), "history.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	game, err := db.SaveGames(ctx, []GameInput{sampleGame()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := db.SaveExercise(ctx, game.FirstID, 0, "Best", "w", "e2e4", "evidence")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const insert = `INSERT INTO training_attempts(exercise_id,move,correct,assisted,attempted_at) VALUES (?, 'e2e4', ?, ?, ?)`
+	for _, attempt := range []struct {
+		at       string
+		correct  int
+		assisted any
+	}{
+		{"2026-11-05 21:59:59", 1, 0},
+		{"2026-11-05 22:00:00", 1, 0},
+		{"2026-11-19 22:00:00", 1, 0},
+		{"2026-11-19 22:00:01", 1, 1},
+		{"2026-11-19 22:00:02", 0, 0},
+		{"2026-11-19 22:00:03", 1, nil},
+		{"2026-12-03 22:00:00", 1, 0},
+	} {
+		if _, err := db.db.ExecContext(ctx, insert, id, attempt.correct, attempt.assisted, attempt.at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	location := time.FixedZone("UTC+2", 2*60*60)
+	boundary := time.Date(2026, time.November, 20, 0, 0, 0, 0, location)
+	if err := db.SaveTrainingResult(ctx, id, "", false, false, boundary); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, time.December, 3, 12, 0, 0, 0, location)
+	want := TrainingHistory{Previous: TrainingPeriod{Attempts: 1, Independent: 1},
+		Recent: TrainingPeriod{Attempts: 3, Independent: 1, Assisted: 1, Revealed: 1}}
+	if got, err := db.TrainingHistory(ctx, now); err != nil || got != want {
+		t.Fatalf("history = %+v, %v; want %+v", got, err, want)
+	}
+}
+
 func TestTrainingOutcomesUpgradePreservesUnknownHistory(t *testing.T) {
 	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "legacy-training.db")

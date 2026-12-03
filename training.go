@@ -214,3 +214,12 @@ func (app *App) TrainingStats() (storage.TrainingStats, error) {
 	defer cancel()
 	return app.store.TrainingStats(ctx)
 }
+
+func (app *App) TrainingHistory() (storage.TrainingHistory, error) {
+	if app.storageErr != nil {
+		return storage.TrainingHistory{}, app.storageErr
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 3*time.Second)
+	defer cancel()
+	return app.store.TrainingHistory(ctx, time.Now())
+}

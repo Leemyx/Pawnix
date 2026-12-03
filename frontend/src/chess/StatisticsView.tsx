@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, BarChart3, BookOpen, Target } from 'lucide-react'
-import { OpeningGames, PlayerProfile, PlayerStatistics, RefreshRatings, SavedRatings, TrainingPlan, TrainingStats } from '../../wailsjs/go/main/App'
+import { OpeningGames, PlayerProfile, PlayerStatistics, RefreshRatings, SavedRatings, TrainingHistory, TrainingPlan, TrainingStats } from '../../wailsjs/go/main/App'
 import type { intelligence, pubapi, storage } from '../../wailsjs/go/models'
 import { openingLines, summarizeOpenings, type OpeningGame } from './openings'
 import { errorMessage } from './study'
@@ -131,12 +131,16 @@ function CurrentRatings({ username, contact }: { username: string; contact: stri
 function PracticeInsights({ player }: { player: string }) {
   const [profile, setProfile] = useState<intelligence.PlayerProfile>()
   const [training, setTraining] = useState<{ stats: storage.TrainingStats; plan: storage.TrainingPlan }>()
+  const [history, setHistory] = useState<storage.TrainingHistory>()
+  const [historyError, setHistoryError] = useState('')
   useEffect(() => {
     let active = true
     void PlayerProfile().then((value) => { if (active && value) setProfile(value) }).catch(() => {})
     void Promise.all([TrainingStats(), TrainingPlan()]).then(([stats, plan]) => {
       if (active) setTraining({ stats, plan })
     }).catch(() => {})
+    void TrainingHistory().then((value) => { if (active) setHistory(value) })
+      .catch((cause: unknown) => { if (active) setHistoryError(errorMessage(cause)) })
     return () => { active = false }
   }, [])
   const priorities = profile?.player.toLowerCase() === player.toLowerCase() ? profile.weaknesses.filter((item) => item.priority > 0) : []
@@ -158,6 +162,15 @@ function PracticeInsights({ player }: { player: string }) {
         <p>{training.stats.independent} solved independently · {training.stats.assisted} solved with help or retries · {training.stats.revealed} answers revealed</p>}
       {training && training.stats.unclassified > 0 &&
         <p className="card-note">{training.stats.unclassified} older correct {training.stats.unclassified === 1 ? 'answer has' : 'answers have'} no assistance record.</p>}
+      {history && [history.recent, history.previous].some((period) => period.attempts > 0 || period.revealed > 0) &&
+        <div className="table-scroll training-history"><table>
+          <caption>Practice by period</caption>
+          <thead><tr><th scope="col">Period</th><th scope="col">Attempts</th><th scope="col">Independent</th><th scope="col">With help</th><th scope="col">Revealed</th></tr></thead>
+          <tbody>{([['Last 14 days', history.recent], ['Previous 14 days', history.previous]] as const).map(([label, period]) =>
+            <tr key={label}><th scope="row">{label}</th><td>{period.attempts}</td>
+              <td>{period.independent}</td><td>{period.assisted}</td><td>{period.revealed}</td></tr>)}</tbody>
+        </table></div>}
+      {historyError && <p role="alert">Could not load practice history. {historyError}</p>}
       <p className="card-note">Training totals for this device.</p>
       <a className="text-link" href="#training">Open Daily Training <ArrowUpRight size={14} aria-hidden="true" /></a>
     </section>

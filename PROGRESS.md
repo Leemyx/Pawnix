@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment D.5
+
+Statistics compares device-wide practice in the last 14 calendar days with the previous 14. It shows attempts with known assistance, independent and assisted solutions, and revealed answers. The comparison uses local day boundaries and leaves older unknown assistance in the lifetime totals.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. Storage checks covered cutoff times and unknown assistance. Chrome headless verified both periods at 390, 680, and 1440 pixels.
+
 ## 2026-12-03 — Increment E.4
 
 The shared board describes keyboard controls and includes legal captures, check and the previous move in its square labels. Read-only boards keep keyboard navigation and describe the available controls. The lesson board also highlights a king in check.
