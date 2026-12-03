@@ -35,6 +35,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | A.13 | Offline queen mate and stalemate avoidance | Complete |
 | A.14 | Offline opening principles with knight and bishop development | Complete |
 | A.15 | Group all offline lessons under one sidebar chapter | Complete |
+| A.16 | Expand the opening catalog and group study lines by color | Complete |
 | B.1 | Important moments recap after completed-game analysis | Complete |
 | B.2 | Save a selected mistake as a scheduled exercise | Complete |
 | B.3 | Weekly learning objective from repeated profile evidence | Complete |

@@ -29,7 +29,32 @@ export const openingLines: Line[] = [
     idea: 'White controls d5 from the flank and puts the bishop on the long diagonal. Black uses e5 and d5 to establish a central presence.' },
   { id: 'london', name: 'London System', san: 'd4 d5 Nf3 Nf6 Bf4 e6 e3 c5 c3 Nc6'.split(' '), anchor: 5, level: 1,
     idea: 'White develops the bishop before closing the pawn chain with e3 and c3. Black can challenge the center with c5 before White finishes development.' },
+  { id: 'pirc', name: 'Pirc Defense', san: 'e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O'.split(' '), anchor: 6, level: 2,
+    idea: 'Develop the bishop on the long diagonal and castle. White has space in the center, which Black can challenge after development.' },
+  { id: 'alekhine', name: 'Alekhine Defense', san: 'e4 Nf6 e5 Nd5 d4 d6 Nf3 Bg4 Be2 e6'.split(' '), anchor: 2, level: 2,
+    idea: 'Invite the e-pawn forward, then challenge it with d6. The bishop develops before Black plays e6.' },
+  { id: 'dragon', name: 'Sicilian Defense · Dragon', san: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O'.split(' '), anchor: 10, level: 3,
+    idea: 'The bishop takes the long diagonal from g7. Castle promptly and watch White’s plans on the kingside.' },
+  { id: 'nimzo', name: 'Nimzo-Indian Defense', san: 'd4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5'.split(' '), anchor: 6, level: 2,
+    idea: 'The bishop pins White’s knight to the king. Black can castle and challenge the center with d5.' },
+  { id: 'dutch', name: 'Dutch Defense', san: 'd4 f5 g3 Nf6 Bg2 e6 Nf3 Be7 O-O O-O'.split(' '), anchor: 2, level: 2,
+    idea: 'The f-pawn contests e4. Develop the kingside pieces and castle before expanding further.' },
+  { id: 'grunfeld', name: 'Grünfeld Defense', san: 'd4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7'.split(' '), anchor: 6, level: 3,
+    idea: 'White builds a large pawn center. Black’s bishop and a later c5 can put pressure on d4.' },
+  { id: 'vienna', name: 'Vienna Game', san: 'e4 e5 Nc3 Nf6 Bc4 Nc6 d3 Bc5 Nf3'.split(' '), anchor: 3, level: 1,
+    idea: 'Develop both knights and the bishop. The d-pawn supports the center while the kingside pieces prepare to castle.' },
+  { id: 'evans', name: 'Italian Game · Evans Gambit', san: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O'.split(' '), anchor: 7, level: 2,
+    idea: 'White offers the b-pawn to gain time against the bishop and build a center with c3 and d4.' },
+  { id: 'catalan', name: 'Catalan Opening', san: 'd4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O'.split(' '), anchor: 7, level: 3,
+    idea: 'White’s bishop watches the long diagonal from g2. Develop and castle before pressing against the center.' },
+  { id: 'reti', name: 'Réti Opening', san: 'Nf3 d5 c4 e6 g3 Nf6 Bg2 Be7 O-O O-O'.split(' '), anchor: 3, level: 2,
+    idea: 'Use the knight and c-pawn to challenge the center, then develop the bishop along the long diagonal.' },
 ]
+
+// The move at the anchor defines the opening and identifies its study side.
+export function openingSide(line: Line): Color {
+  return line.anchor % 2 === 0 ? 'b' : 'w'
+}
 
 export type OpeningGame = { id: number; side: string; result: string; moves: string[] }
 export const positionKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
@@ -99,8 +124,8 @@ export function summarizeOpenings(games: OpeningGame[], side: Color) {
 }
 
 export function recommendOpening(side: Color, level: number, summary: ReturnType<typeof summarizeOpenings>) {
-  const preferred = side === 'w' ? ['italian', 'ruy', 'kid'] : ['caro', 'sicilian', 'najdorf']
-  const eligible = openingLines.filter((line) => line.level <= level)
+  const preferred = side === 'w' ? ['italian', 'ruy', 'catalan'] : ['caro', 'sicilian', 'najdorf']
+  const eligible = openingLines.filter((line) => openingSide(line) === side && line.level <= level)
   const familiar = eligible.filter((line) => summary.has(line.id))
   familiar.sort((a, b) => {
     const first = summary.get(a.id)!

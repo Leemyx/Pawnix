@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Opening Trainer catalog expansion
+
+The catalog contains 23 lines, with 14 Black defenses and 9 White openings grouped separately. The trainer starts with Black and the Caro-Kann, changes board orientation when a catalog line from the other group is selected, and keeps recommendations within the chosen color. Existing repertoires and custom variations remain available. [Lichess opening names](https://github.com/lichess-org/chess-openings)
+
+The Go suite with Stockfish 19, Go vet, 59 frontend tests, and Windows x64 build passed. Chrome headless verified both groups and color switching at 390, 680, and 1440 pixels.
+
 ## 2026-12-03 — Increment A.15
 
 The Training sidebar links to a single Lessons chapter. Its catalog groups nine lesson entries into board and rules, tactics, and openings and endgames. Each lesson opens inside the chapter and links back to the catalog. Existing lesson bookmarks still resolve.

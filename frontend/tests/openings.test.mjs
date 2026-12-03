@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { identifyOpening, openingLines, openingPositions, openingPracticePly, recommendOpening, repertoireDeviation, summarizeOpenings } from '../src/chess/openings.ts'
+import { identifyOpening, openingLines, openingPositions, openingPracticePly, openingSide, recommendOpening, repertoireDeviation, summarizeOpenings } from '../src/chess/openings.ts'
 
 const uci = (san) => openingPositions(san.split(' ')).moves.map((move) => move.lan)
 
@@ -10,6 +10,8 @@ test('all study variations are legal and deeper openings take priority', () => {
   assert.equal(identifyOpening(uci('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6')).id, 'najdorf')
   assert.equal(identifyOpening(uci('c4 e6 d4 d5')).id, 'qg')
   assert.equal(identifyOpening(uci('b3')), undefined)
+  assert.equal(identifyOpening(uci('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6')).id, 'dragon')
+  assert.equal(identifyOpening(uci('e4 e5 Nf3 Nc6 Bc4 Bc5 b4')).id, 'evans')
 })
 
 test('opening stats read perspective and recommendations use experience and prior losses', () => {
@@ -20,6 +22,9 @@ test('opening stats read perspective and recommendations use experience and prio
   assert.equal(recommendOpening('b', 2, rows).id, 'sicilian')
   assert.equal(recommendOpening('b', 1, rows).id, 'caro')
   assert.equal(recommendOpening('b', 3, new Map()).id, 'najdorf')
+  assert.equal(recommendOpening('w', 3, rows).id, 'catalan')
+  assert.equal(openingSide(openingLines.find((line) => line.id === 'nimzo')), 'b')
+  assert.equal(openingSide(openingLines.find((line) => line.id === 'vienna')), 'w')
 })
 
 test('practice waits for the learner and ignores departures after the opponent diverges', () => {

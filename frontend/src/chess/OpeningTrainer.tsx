@@ -3,7 +3,7 @@ import { DEFAULT_POSITION, type Color } from 'chess.js'
 import { OpeningGames, PlayerProfile, ReviewStudyMove } from '../../wailsjs/go/main/App'
 import type { intelligence } from '../../wailsjs/go/models'
 import { MoveBoard } from './MoveBoard'
-import { openingLines, openingPositions, openingPracticePly, recommendOpening, repertoireDeviation, summarizeOpenings, type OpeningGame } from './openings'
+import { openingLines, openingPositions, openingPracticePly, openingSide, recommendOpening, repertoireDeviation, summarizeOpenings, type OpeningGame } from './openings'
 import { errorMessage, importPGN } from './study'
 import { useStudyTask } from './useStudyTask'
 
@@ -93,9 +93,9 @@ function DepartureList({ line, games, ready }: { line: SavedLine; games: { game:
 }
 
 export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string; ready: boolean }) {
-  const [side, setSide] = useState<Color>('w')
+  const [side, setSide] = useState<Color>('b')
   const [level, setLevel] = useState(1)
-  const [selected, setSelected] = useState('italian')
+  const [selected, setSelected] = useState('caro')
   const [repertoire, setRepertoire] = useState(loadRepertoire)
   const [player, setPlayer] = useState(defaultPlayer)
   const [subject, setSubject] = useState(defaultPlayer)
@@ -112,6 +112,18 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
   const suggested = recommendOpening(side, level, stats)
   const saved = repertoire[side].includes(line.id)
   const selectedStats = stats.get(line.id)
+
+  function chooseSide(next: Color) {
+    setSide(next)
+    const recommended = recommendOpening(next, level, summarizeOpenings(games ?? [], next))
+    if (recommended) setSelected(recommended.id)
+  }
+
+  function chooseVariation(id: string) {
+    setSelected(id)
+    const catalogLine = openingLines.find((item) => item.id === id)
+    if (catalogLine) setSide(openingSide(catalogLine))
+  }
 
   useEffect(() => {
     if (defaultPlayer) {
@@ -180,14 +192,20 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
       <h2>Opening study</h2>
       <div className="engine-form">
         <div className="engine-fields">
-          <label>Repertoire side <select value={side} onChange={(event) => setSide(event.target.value as Color)}>
-            <option value="w">White</option><option value="b">Black</option>
+          <label>Repertoire side <select value={side} onChange={(event) => chooseSide(event.target.value as Color)}>
+            <option value="b">Black</option><option value="w">White</option>
           </select></label>
           <label>Experience <select value={level} onChange={(event) => setLevel(Number(event.target.value))}>
             <option value={1}>Learning</option><option value={2}>Club</option><option value={3}>Advanced</option>
           </select></label>
-          <label>Variation <select value={line.id} onChange={(event) => setSelected(event.target.value)}>
-            {lines.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          <label>Variation <select value={line.id} onChange={(event) => chooseVariation(event.target.value)}>
+            {(['b', 'w'] as const).map((color) => <optgroup key={color} label={color === 'b' ? 'Black defenses' : 'White openings'}>
+              {openingLines.filter((item) => openingSide(item) === color).sort((a, b) => a.level - b.level)
+                .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </optgroup>)}
+            {repertoire.custom.length > 0 && <optgroup label="Custom variations">
+              {repertoire.custom.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </optgroup>}
           </select></label>
         </div>
       </div>
