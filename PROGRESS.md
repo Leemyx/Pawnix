@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment A.13
+
+Rook and Queen Endgames adds a queen checkmate exercise with a legal stalemate trap. The lesson board explains a stalemate attempt and allows a retry from the same position.
+
+The Go suite with Stockfish 19, Go vet, 56 frontend tests, and Windows x64 build passed. Chrome headless verified stalemate feedback, the mating arrow, and restart at 390, 680, and 1440 pixels.
+
 ## 2026-12-03 — Increment A.12
 
 King and Rook Mate teaches two one-move finishes on different board edges. The board marks the rook's checking line and the lesson explains how the learner's king covers the escape squares.

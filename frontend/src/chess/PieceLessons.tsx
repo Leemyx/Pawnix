@@ -3,7 +3,7 @@ import { PieceLesson } from './PieceLesson'
 import { knightExercises, queenExercises, kingExercises, pawnExercises } from './basicPieceExercises'
 import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
 import { forkExercises, backRankExercises, pinExercises, skewerExercises } from './tacticalExercises'
-import { rookMateExercises } from './endgameExercises'
+import { rookMateExercises, queenMateExercises } from './endgameExercises'
 
 const lessons = [
   { piece: 'n', name: 'Knight', exercises: knightExercises,
@@ -36,12 +36,14 @@ const tacticalLessons = [
     rule: 'In a skewer, the piece in front moves away and exposes the piece behind it.' },
 ] as const
 
-const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons }
+const endgameLessons = [
+  { piece: 'r', name: 'King and rook', exercises: rookMateExercises,
+    rule: 'To mate with a king and rook, the rook checks along the edge while your king guards the escape squares.' },
+  { piece: 'q', name: 'King and queen', exercises: queenMateExercises,
+    rule: 'Checkmate requires the opposing king to be in check with no legal reply. With no check and no legal move, the position is stalemate.' },
+] as const
 
-export function RookMateLesson() {
-  return <PieceLesson piece="r" exercises={rookMateExercises}
-    rule="To mate with a king and rook, the rook checks along the edge while your king guards the escape squares." />
-}
+const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons, endgames: endgameLessons }
 
 export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lessonGroups }) {
   const [index, setIndex] = useState(0)

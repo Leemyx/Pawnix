@@ -36,7 +36,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
       { id: 'special-moves', label: 'Special Moves', icon: BookOpen, summary: 'Practice castling, pawn promotion, and en passant.' },
       { id: 'check-lesson', label: 'Check, Mate & Stalemate', icon: BookOpen, summary: 'Look for a king in danger and find out when a game ends.' },
       { id: 'tactics-lessons', label: 'Basic Tactics', icon: BookOpen, summary: 'Practice forks, pins, skewers, and back-rank checkmates.' },
-      { id: 'rook-mate-lesson', label: 'King and Rook Mate', icon: BookOpen, summary: 'Use your king and rook together to checkmate at the edge of the board.' },
+      { id: 'rook-mate-lesson', label: 'Rook and Queen Endgames', icon: BookOpen, summary: 'Checkmate with your king and a rook or queen, and avoid stalemate.' },
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },

@@ -16,3 +16,13 @@ export const rookMateExercises: readonly PieceExercise[] = [
     resultArrow: { from: 'h1', to: 'h5' },
   },
 ]
+
+export const queenMateExercises: readonly PieceExercise[] = [
+  {
+    fen: 'k7/2Q5/2K5/8/8/8/8/8 w - - 0 1',
+    target: 'b7',
+    instruction: 'Find a queen move that gives checkmate. With the black king in the corner, blocking every escape without giving check would draw the game.',
+    explanation: 'The queen gives check and covers both escape squares. Your king protects the queen, so the black king cannot capture it.',
+    resultArrow: { from: 'b7', to: 'a8' },
+  },
+]

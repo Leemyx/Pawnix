@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Move, PieceSymbol, Square } from 'chess.js'
+import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { MoveBoard } from './MoveBoard'
 import { pieceNames } from './study'
 
@@ -17,7 +17,7 @@ export function PieceLesson({ piece, rule, exercises }: {
   exercises: readonly PieceExercise[]
 }) {
   const [step, setStep] = useState(0)
-  const [retry, setRetry] = useState(false)
+  const [retry, setRetry] = useState('')
   const [completedMove, setCompletedMove] = useState<Move>()
   const exercise = exercises[step]
   const finished = Boolean(completedMove) && step === exercises.length - 1
@@ -25,12 +25,14 @@ export function PieceLesson({ piece, rule, exercises }: {
 
   function tryMove(move: Move) {
     if (move.piece === piece && move.to === exercise.target) setCompletedMove(move)
-    else setRetry(true)
+    else setRetry(new Chess(move.after).isStalemate()
+      ? 'That move would leave the opposing king without a legal move while it is safe. This is stalemate. Try again.'
+      : 'That move is legal. Try again to meet the exercise goal.')
   }
 
   function advance() {
     setStep(finished ? 0 : step + 1)
-    setRetry(false)
+    setRetry('')
     setCompletedMove(undefined)
   }
 
@@ -46,7 +48,7 @@ export function PieceLesson({ piece, rule, exercises }: {
       <p role="status">
         {completedMove
           ? (finished ? 'Lesson complete. ' : 'Correct. ') + exercise.explanation
-          : retry ? 'That move is legal. Try again to meet the exercise goal.' : `Select the ${name} to see its legal moves.`}
+          : retry || `Select the ${name} to see its legal moves.`}
       </p>
       <div>
         <button className="chess-button" type="button" disabled={!completedMove} onClick={advance}>
