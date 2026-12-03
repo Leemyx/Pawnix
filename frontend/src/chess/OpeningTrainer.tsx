@@ -6,6 +6,8 @@ import { MoveBoard } from './MoveBoard'
 import { openingLines, openingPositions, openingPracticePly, openingSide, recommendOpening, repertoireDeviation, summarizeOpenings, type OpeningGame } from './openings'
 import { errorMessage, importPGN } from './study'
 import { useStudyTask } from './useStudyTask'
+import { MoveClassification } from './MoveClassification'
+import { usePreferences } from '../preferencesContext'
 
 const repertoireKey = 'chess-nexus.repertoire.v1'
 type SavedLine = { id: string; name: string; san: string[] }
@@ -71,19 +73,24 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
 }
 
 function DepartureList({ line, games, ready }: { line: SavedLine; games: { game: OpeningGame; ply: number }[]; ready: boolean }) {
-  const task = useStudyTask<{ game: number; review: intelligence.Review }>()
+  const { preferences } = usePreferences()
+  const task = useStudyTask<{ game: number; fen: string; move: string; review: intelligence.Review }>()
   return <details>
     <summary>{line.name} games and first repertoire departures</summary>
     <p>Departures compare your first different move with the selected line before the opponent departs. A departure can be a valid alternative.</p>
     <ul>{games.map(({ game, ply }) => {
       const deviation = repertoireDeviation(game, line.id)
-      const verified = task.result?.game === game.id ? task.result.review : undefined
+      const verified = deviation && task.result?.game === game.id &&
+        task.result.fen === deviation.fen && task.result.move === deviation.move ? task.result.review : undefined
       return <li key={game.id}>
         <a href={'#analysis/' + game.id + '/' + (deviation?.ply ?? ply)}>Game {game.id}</a>
         {' · ' + (deviation ? deviation.actual + ' played · ' + deviation.expected + ' in this line' : 'No player departure identified')}
         {deviation && <button className="chess-button" disabled={task.busy || !ready} onClick={() => void task.run(async (id) =>
-          ({ game: game.id, review: await ReviewStudyMove(id, deviation.fen, deviation.move) }))}>Check with Stockfish</button>}
-        {verified && <p role="status">{verified.Class}{verified.LossCP != null ? ' · ' + verified.LossCP + ' cp lost' : ''}
+          ({ game: game.id, fen: deviation.fen, move: deviation.move,
+            review: await ReviewStudyMove(id, deviation.fen, deviation.move) }))}>Check with Stockfish</button>}
+        {verified && <p role="status">{verified.Class}
+          {preferences.moveClassifications && <MoveClassification name={verified.Class} />}
+          {verified.LossCP != null ? ' · ' + verified.LossCP + ' cp lost' : ''}
           {verified.Best ? ' · Best line ' + verified.Best.Variation.join(' ') : ''}</p>}
       </li>
     })}</ul>

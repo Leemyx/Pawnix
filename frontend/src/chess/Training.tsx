@@ -9,8 +9,11 @@ import { playerSide } from './playerSide'
 import { firstTrainingHint } from './trainingHint'
 import { trainingContinuation } from './parseTrainingLine'
 import { TrainingContinuation } from './TrainingContinuation'
+import { MoveClassification, classificationLabel } from './MoveClassification'
+import { usePreferences } from '../preferencesContext'
 
 function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.TrainingExercise; onAttempt: () => void }) {
+  const { preferences } = usePreferences()
   const [history, setHistory] = useState<string[]>()
   const [pendingReplay, setPendingReplay] = useState<string[]>()
   const chess = useMemo(() => {
@@ -155,7 +158,11 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
       {busy && <p role="status">Checking with Stockfish or saving your review…</p>}
       {message && <p role="status">{!history && answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
       {revealed && !history && <>
-        <p><strong>{exercise.san}</strong> · Played {exercise.played} · {exercise.class}</p>
+        <p><strong>{exercise.san}</strong> · Played {exercise.played} ·{' '}
+          <span title={classificationLabel(exercise.class)}>{exercise.class}
+            {preferences.moveClassifications && <MoveClassification name={exercise.class} />}
+          </span>
+        </p>
         {exercise.line?.length > 0 && <details><summary>Show saved line</summary><p>{exercise.line.join(' ')}</p></details>}
         {exercise.evidence?.map((note) => <p key={note}>{note}</p>)}
       </>}

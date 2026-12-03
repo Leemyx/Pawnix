@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Classification indicators in offline play and training
+
+Completed offline matches can show the saved review's badge for the selected ply. Training shows the original move's badge alongside the explanation after the solution is revealed. Opening Trainer shows a badge for a checked departure matching the current game, move and position.
+
+Go tests with Stockfish, Go vet, 60 frontend tests and the Windows x64 Wails build passed. Browser fixtures checked the offline board after resignation and the training reveal at 390, 680 and 1440 pixels. Opening departure badges were type-checked in the build. Live grading remains pending.
+
 ## 2026-12-03 — Reviewed moves in Coach
 
 When opened from a saved review, Coach shows the original position's move classification and can demonstrate the saved reply. Playing a new move clears the original badge. Reset restores it. No new search is needed.

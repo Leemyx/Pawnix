@@ -186,6 +186,10 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const canQueue = preferences.premove && active && botTurn && shown === ply && match?.startedAt !== null
   const reviewedHint = !ongoing && currentGame && review.result?.gameId === currentGame
     ? review.result.review.moves[shown]?.Best?.UCI : undefined
+  const shownMove = match?.study.moves[shown - 1]
+  const reviewedMove = !ongoing && currentGame && review.result?.gameId === currentGame
+    ? review.result.review.moves[shown - 1] : undefined
+  const classification = shownMove && reviewedMove?.Played?.UCI === shownMove.lan ? reviewedMove.Class : undefined
   const boardHint = playable ? hint : reviewedHint
 
   return <div className="settings-stack play-layout">
@@ -224,7 +228,8 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
         </div>)}
       </div>}
       <MoveBoard key={match.id + '|' + shown} fen={displayFen} orientation={match.color}
-        enabled={Boolean(playable)} lastMove={match.study.moves[shown - 1]}
+        enabled={Boolean(playable)} lastMove={shownMove}
+        classification={preferences.moveClassifications && preferences.boardClassifications ? classification : undefined}
         premoveColor={canQueue ? match.color : undefined} queuedMove={canQueue ? queued : undefined}
         onPremove={(next) => { setPremoveMessage(''); setQueued(next) }}
         hint={boardHint ? { from: boardHint.slice(0, 2) as Move['from'], to: boardHint.slice(2, 4) as Move['to'] } : undefined}
