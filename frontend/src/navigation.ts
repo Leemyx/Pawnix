@@ -15,6 +15,7 @@ export type Section = {
 
 export const overview: Section = { id: 'overview', label: 'Overview', icon: LayoutGrid }
 export const settings: Section = { id: 'settings', label: 'Settings', icon: Settings }
+const welcome: Section = { id: 'welcome', label: 'Get started', icon: Sparkles }
 export const settingsSections = ['general', 'analysis', 'engines', 'coach', 'storage'] as const
 
 const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'Learn chess step by step on the board.' }
@@ -73,7 +74,8 @@ export const navigation: { label: Message; sections: Section[] }[] = [
 export function currentRoute() {
   const [id, game, ply] = window.location.hash.slice(1).split('/')
   const lesson = allLessons.find((item) => item.id === (id === lessons.id ? game : id))
-  const section = lesson ? lessons : navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
+  const section = id === welcome.id ? welcome : lesson ? lessons
+    : navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
   const candidate = /^\d+$/.test(game ?? '') ? Number(game) : 0
   const gameId = section.id === 'analysis' && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined
   const cursor = /^\d+$/.test(ply ?? '') ? Number(ply) : 0

@@ -11,6 +11,7 @@ const english = {
   offlineWorkspace: 'Offline workspace', skipContent: 'Skip to content', mainNavigation: 'Main navigation',
   settingsCategories: 'Settings categories', general: 'General', engines: 'Engines', storage: 'Storage',
   analysisSettings: 'Analysis',
+  welcome: 'Get started', setup: 'Setup', restartSetup: 'Restart setup', resumeSetup: 'Resume setup',
 } as const
 export type Message = keyof typeof english
 
@@ -24,6 +25,7 @@ export const catalogs: Record<Language, Partial<Record<Message, string>>> = {
     offlineWorkspace: 'Spațiu de lucru offline', skipContent: 'Sari la conținut', mainNavigation: 'Navigare principală',
     settingsCategories: 'Categorii de setări', general: 'General', engines: 'Motoare', storage: 'Stocare',
     analysisSettings: 'Analiză',
+    welcome: 'Primii pași', setup: 'Configurare', restartSetup: 'Repornește configurarea', resumeSetup: 'Reia configurarea',
   },
   ru: {
     overview: 'Обзор', games: 'Мои партии', analysis: 'Анализ позиций', coach: 'Тренер',
@@ -33,6 +35,7 @@ export const catalogs: Record<Language, Partial<Record<Message, string>>> = {
     offlineWorkspace: 'Автономная рабочая область', skipContent: 'Перейти к содержанию', mainNavigation: 'Основная навигация',
     settingsCategories: 'Категории настроек', general: 'Общие', engines: 'Движки', storage: 'Хранилище',
     analysisSettings: 'Анализ',
+    welcome: 'Первые шаги', setup: 'Настройка', restartSetup: 'Начать настройку заново', resumeSetup: 'Продолжить настройку',
   },
 }
 

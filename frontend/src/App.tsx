@@ -23,6 +23,8 @@ import { AlgorithmSettings, AppearanceSettings, OfflineSettings } from './Worksp
 import { parsePreferences, preferencesKey, type Preferences } from './preferences'
 import { PreferencesContext } from './preferencesContext'
 import { message, type Message } from './localization'
+import { Onboarding } from './Onboarding'
+import { onboardingKey, readOnboarding, type OnboardingState } from './onboardingState'
 
 type EngineChoice = 'Automatic' | AnalysisEngine
 const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0', 'Maia']
@@ -35,6 +37,12 @@ export function App() {
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
   const [coachPosition, setCoachPosition] = useState<CoachPosition>()
   const [preferences, setPreferences] = useState(() => parsePreferences(localStorage.getItem(preferencesKey)))
+  const [onboarding, setOnboarding] = useState(() =>
+    readOnboarding(localStorage.getItem(onboardingKey), localStorage.getItem(preferencesKey) !== null))
+  function updateOnboarding(change: Partial<OnboardingState>) {
+    setOnboarding((current) => ({ ...current, ...change }))
+  }
+  useEffect(() => { localStorage.setItem(onboardingKey, JSON.stringify(onboarding)) }, [onboarding])
   function updatePreferences(change: Partial<Preferences>) {
     setPreferences((current) => ({ ...current, ...change }))
   }
@@ -45,7 +53,7 @@ export function App() {
     setPlayingStyle(style)
     savePlayingStyle(style)
   }
-  const engine = useEngineStatus(['analysis', 'settings', 'profile', 'play', 'openings'].includes(section.id))
+  const engine = useEngineStatus(['analysis', 'settings', 'profile', 'play', 'openings', 'welcome'].includes(section.id))
   const patricia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', PatriciaStatus)
   const lc0 = useEngineStatus(section.id === 'settings' || section.id === 'analysis', Lc0Status)
   const maia = useEngineStatus(section.id === 'settings' || section.id === 'analysis', MaiaStatus)
@@ -75,6 +83,7 @@ export function App() {
   useEffect(() => {
     const handleNavigation = () => setRoute(currentRoute())
     window.addEventListener('hashchange', handleNavigation)
+    if (!window.location.hash && !onboarding.complete) window.location.hash = 'welcome'
     return () => window.removeEventListener('hashchange', handleNavigation)
   }, [])
 
@@ -132,8 +141,11 @@ export function App() {
           <div className={'content section-' + section.id}>
             {section.id !== 'overview' && <div className="page-heading">
               <h1>{t(section.id)}</h1>
-              <p>{section.summary ?? 'Configure local engines and storage.'}</p>
+              {section.id !== 'welcome' && <p>{section.summary ?? 'Configure local engines and storage.'}</p>}
             </div>}
+            {section.id === 'welcome' && <Onboarding state={onboarding} change={updateOnboarding} engineStatus={engine.status}
+              engineError={engine.error} acceptEngine={engine.accept} chessCom={chessCom}
+              finish={() => { updateOnboarding({ complete: true }); window.location.hash = 'overview' }} />}
             {section.id === 'overview' && <Overview storage={storage} revision={chessCom.revision} />}
             {section.id === 'statistics' && <StatisticsView username={chessCom.settings.username}
               contact={chessCom.settings.contact} importRevision={chessCom.revision} />}
@@ -144,7 +156,15 @@ export function App() {
                     {t(name === 'analysis' ? 'analysisSettings' : name)}
                   </a>)}
               </nav>
-              {settingsSection === 'general' && <div className="settings-stack settings-grid"><AppearanceSettings /><OfflineSettings /></div>}
+              {settingsSection === 'general' && <div className="settings-stack settings-grid">
+                <AppearanceSettings /><OfflineSettings />
+                <section className="panel engine-panel"><h2>{t('setup')}</h2>
+                  <div className="engine-actions">
+                    {!onboarding.complete && <a className="chess-button" href="#welcome">{t('resumeSetup')}</a>}
+                    <a className="chess-button" href="#welcome" onClick={() => updateOnboarding({ step: 0, complete: false })}>{t('restartSetup')}</a>
+                  </div>
+                </section>
+              </div>}
               {settingsSection === 'analysis' && <AlgorithmSettings />}
               {settingsSection === 'engines' && <div className="settings-stack settings-grid">
                 <EngineSettings status={engine.status} error={engine.error} onSave={engine.accept} />

@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Product Maturity 7.2, first-launch setup
+
+New workspaces open a skippable setup wizard for language, experience, Stockfish, Chess.com username, PGN or Chess.com import, performance, LM Studio and a coordinate lesson. Existing preferences suppress automatic setup in returning workspaces. Progress is local and Settings → General can resume or restart setup.
+
+Go tests with Stockfish, Go vet, 64 frontend tests and the Windows x64 Wails build passed. Chrome headless verified first launch, resuming after reload, skipping optional steps, reaching the offline lesson, finishing and restarting at 390, 680 and 1440 pixels. The optional service forms reuse existing integrations. This smoke test skipped their external calls. Wizard instructions and embedded lesson text are currently English.
+
 ## 2026-12-03 — Product Maturity 7.2, navigation localization
 
 Settings → General saves English, Romanian or Russian on this device. The selected language applies to sidebar navigation, page titles, breadcrumbs and Settings categories. English is the fallback for unsupported language settings and missing messages. Page descriptions, coaching text and other controls remain in English.

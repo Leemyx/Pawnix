@@ -11,6 +11,15 @@ import { languages, languageNames, message, type Language } from './localization
 
 const labels = { graphite: 'Graphite violet', midnight: 'Midnight blue', light: 'Light', violet: 'Violet', walnut: 'Walnut', slate: 'Slate', jade: 'Jade' }
 
+export function LanguageSelect() {
+  const { preferences, update } = usePreferences()
+  return <label>{message(preferences.language, 'language')}
+    <select value={preferences.language} onChange={(event) => update({ language: event.target.value as Language })}>
+      {languages.map((language) => <option key={language} value={language} lang={language}>{languageNames[language]}</option>)}
+    </select>
+  </label>
+}
+
 export function AppearanceSettings() {
   const { preferences, update } = usePreferences()
   return <section className="panel engine-panel">
@@ -18,11 +27,7 @@ export function AppearanceSettings() {
       <span className="tile-icon"><Paintbrush size={18} aria-hidden="true" /></span><h2>Appearance</h2>
     </header>
     <div className="appearance-controls engine-form">
-      <label>{message(preferences.language, 'language')}
-        <select value={preferences.language} onChange={(event) => update({ language: event.target.value as Language })}>
-          {languages.map((language) => <option key={language} value={language} lang={language}>{languageNames[language]}</option>)}
-        </select>
-      </label>
+      <LanguageSelect />
       <div className="engine-fields">
         <label>App theme<select value={preferences.workspace} onChange={(event) => update({ workspace: event.target.value as Preferences['workspace'] })}>
           {workspaceThemes.map((theme) => <option key={theme} value={theme}>{labels[theme]}</option>)}
