@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Color, Move } from 'chess.js'
-import { LoadSavedGameReview, ReviewSavedGame, SaveGameMistakeExercise } from '../../wailsjs/go/main/App'
+import { LoadSavedGameReview, ReviewSavedGame, SaveGameMistakeExercise, SavedGameReviewProgress } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { explainScore, formatScore, whiteShare } from './enginePresentation'
 import { reviewMoments } from './reviewMoments'
@@ -65,6 +65,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
   autoStart?: boolean
 }) {
   const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const [savedProgress, setSavedProgress] = useState<{ done: number; error?: string }>()
   const { busy, cancel } = task
   const result = task.result?.gameId === gameId ? task.result.review : undefined
   const selected = result?.moves[ply - 1]
@@ -73,6 +74,18 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
   const autoStarted = useRef(false)
 
   useEffect(() => () => cancel(), [])
+
+  useEffect(() => {
+    setSavedProgress(undefined)
+    if (!stockfishReady || busy) return
+    let current = true
+    void SavedGameReviewProgress(gameId).then((done) => {
+      if (current) setSavedProgress({ done })
+    }).catch((cause: unknown) => {
+      if (current) setSavedProgress({ done: 0, error: errorMessage(cause) })
+    })
+    return () => { current = false }
+  }, [gameId, stockfishReady, busy])
 
   function start() {
     setProgress({ done: 0, total: 0 })
@@ -87,11 +100,11 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
   }
 
   useEffect(() => {
-    if (autoStart && stockfishReady && !task.loadingSaved && !result && !autoStarted.current) {
+    if (autoStart && stockfishReady && !task.loadingSaved && !result && savedProgress?.done === 0 && !savedProgress.error && !autoStarted.current) {
       autoStarted.current = true
       start()
     }
-  }, [autoStart, stockfishReady, result, task.loadingSaved])
+  }, [autoStart, stockfishReady, result, task.loadingSaved, savedProgress])
 
   const graph = result?.moves.flatMap((review, index) => review.Played
     ? [{ x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
@@ -104,11 +117,12 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, t
         <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />
         <span role="status">{progress.done} / {progress.total || '…'} half-moves</span>
         <button className="chess-button" type="button" onClick={cancel}>Pause analysis</button>
-      </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady || task.loadingSaved}>
-        {result ? 'Reanalyze or resume with Stockfish' : 'Analyze or resume'}
+      </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady || task.loadingSaved || !savedProgress}>
+        {savedProgress?.done ? 'Resume analysis' : result ? 'Reanalyze with Stockfish' : 'Analyze every move'}
       </button>}
-      {!busy && !task.error && progress.done > 0 && progress.done < progress.total &&
-        <p role="status">Progress saved for {progress.done} of {progress.total} half-moves.</p>}
+      {!busy && Boolean(savedProgress?.done) &&
+        <p role="status">Progress saved for {savedProgress?.done} of {gameMoves.length} half-moves.</p>}
+      {!busy && savedProgress?.error && <p role="alert">Could not load saved progress. {savedProgress.error}</p>}
       {task.loadingSaved && <p role="status">Loading the saved review…</p>}
       {!stockfishReady && !result && !task.loadingSaved && <p>Set up Stockfish in Settings to run game analysis.</p>}
       {task.error && <p className="chess-message error" role="alert">{task.error}</p>}

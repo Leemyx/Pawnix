@@ -5,6 +5,13 @@ import (
 	"errors"
 )
 
+func (s *Store) ReviewCheckpointCount(ctx context.Context, gameID int64, signature string) (int, error) {
+	var count int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM review_checkpoints
+ WHERE game_id = ? AND signature = ?`, gameID, signature).Scan(&count)
+	return count, err
+}
+
 func (s *Store) ReviewCheckpoints(ctx context.Context, gameID int64, signature string) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT ply, evidence FROM review_checkpoints
  WHERE game_id = ? AND signature = ? ORDER BY ply`, gameID, signature)

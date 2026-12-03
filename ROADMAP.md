@@ -40,6 +40,7 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 | D.1 | Independent, assisted, and revealed training outcomes | Complete |
 | E.1 | Reopen completed game analyses without Stockfish | Complete |
 | E.2 | Resume interrupted game analyses from saved moves | Complete |
+| E.3 | Show saved progress before resuming analysis | Complete |
 
 ## Advanced Multi-Engine Intelligence System
 

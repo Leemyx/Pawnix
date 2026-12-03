@@ -69,6 +69,9 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	app = &App{ctx: ctx, store: open(), engine: newEngine()}
+	if count, err := app.SavedGameReviewProgress(game.FirstID); err != nil || count != 2 {
+		t.Fatalf("visible saved progress = %d, %v", count, err)
+	}
 	status := app.engine.Status()
 	options := app.studyOptions(status.Config)
 	signature, err := reviewSignature(pgn, status, options)
@@ -95,6 +98,9 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 	}
 	if remaining, err := app.store.ReviewCheckpoints(ctx, game.FirstID, signature); err != nil || len(remaining) != 0 {
 		t.Fatalf("completed review left %d checkpoints: %v", len(remaining), err)
+	}
+	if count, err := app.SavedGameReviewProgress(game.FirstID); err != nil || count != 0 {
+		t.Fatalf("visible progress after completion = %d, %v", count, err)
 	}
 }
 

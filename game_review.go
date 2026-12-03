@@ -20,6 +20,27 @@ type GameReviewProgress struct {
 	Total int `json:"total"`
 }
 
+func (app *App) SavedGameReviewProgress(gameID int64) (int, error) {
+	if app.storageErr != nil {
+		return 0, app.storageErr
+	}
+	status := app.engine.Status()
+	if status.Kind != "ready" {
+		return 0, nil
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 3*time.Second)
+	defer cancel()
+	pgn, err := app.store.GamePGN(ctx, gameID)
+	if err != nil {
+		return 0, err
+	}
+	signature, err := reviewSignature(pgn, status, app.studyOptions(status.Config))
+	if err != nil {
+		return 0, err
+	}
+	return app.store.ReviewCheckpointCount(ctx, gameID, signature)
+}
+
 func (app *App) ReviewSavedGame(id string, gameID int64) (intelligence.GameReview, error) {
 	return app.reviewSavedGame(id, gameID, func(done, total int) {
 		runtime.EventsEmit(app.ctx, "chess:game-review:"+id, GameReviewProgress{Done: done, Total: total})

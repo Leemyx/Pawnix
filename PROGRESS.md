@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment E.3
+
+The completed-game review panel shows how many half-moves it can resume under the current Stockfish settings. It offers Resume analysis for compatible progress. Offline Play waits for the player to resume a saved run.
+
+The Go suite with Stockfish 19, Go vet, 51 frontend tests, and Windows x64 build passed. The resume integration verified that the progress endpoint reports the saved count after reopening and zero after publication.
+
 ## 2026-12-03 — Increment E.2
 
 Completed-game analysis can pause and resume in Analysis Lab and Offline Play. Each verified half-move is saved in SQLite. Reopening the game with matching settings resumes at the next unfinished half-move. Changing the engine or verification settings starts a new analysis under those settings. Existing completed reports remain available during reanalysis.
