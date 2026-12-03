@@ -171,6 +171,7 @@ export function App() {
             {section.id === 'special-moves' && <PieceLessons group="special" />}
             {section.id === 'tactics-lessons' && <PieceLessons group="tactics" />}
             {section.id === 'rook-mate-lesson' && <PieceLessons group="endgames" />}
+            {section.id === 'opening-principles' && <PieceLessons group="openings" />}
             {section.id === 'check-lesson' && <CheckLesson />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}

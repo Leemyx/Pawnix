@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment A.14
+
+Opening Principles teaches how a knight controls the center and how a developing bishop can attack along an open diagonal while clearing the path for castling. Both exercises work without imported games.
+
+The Go suite with Stockfish 19, Go vet, 58 frontend tests, and Windows x64 build passed. Chrome headless verified both exercises, result arrows, and restart at 390, 680, and 1440 pixels.
+
 ## 2026-12-03 — Increment A.13
 
 Rook and Queen Endgames adds a queen checkmate exercise with a legal stalemate trap. The lesson board explains a stalemate attempt and allows a retry from the same position.

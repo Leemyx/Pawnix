@@ -37,6 +37,7 @@ export const navigation: { label: string; sections: Section[] }[] = [
       { id: 'check-lesson', label: 'Check, Mate & Stalemate', icon: BookOpen, summary: 'Look for a king in danger and find out when a game ends.' },
       { id: 'tactics-lessons', label: 'Basic Tactics', icon: BookOpen, summary: 'Practice forks, pins, skewers, and back-rank checkmates.' },
       { id: 'rook-mate-lesson', label: 'Rook and Queen Endgames', icon: BookOpen, summary: 'Checkmate with your king and a rook or queen, and avoid stalemate.' },
+      { id: 'opening-principles', label: 'Opening Principles', icon: BookOpen, summary: 'Bring your pieces into play, control the center, and prepare to castle.' },
       { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },

@@ -4,6 +4,7 @@ import { knightExercises, queenExercises, kingExercises, pawnExercises } from '.
 import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
 import { forkExercises, backRankExercises, pinExercises, skewerExercises } from './tacticalExercises'
 import { rookMateExercises, queenMateExercises } from './endgameExercises'
+import { knightDevelopmentExercises, bishopDevelopmentExercises } from './openingExercises'
 
 const lessons = [
   { piece: 'n', name: 'Knight', exercises: knightExercises,
@@ -43,7 +44,14 @@ const endgameLessons = [
     rule: 'Checkmate requires the opposing king to be in check with no legal reply. With no check and no legal move, the position is stalemate.' },
 ] as const
 
-const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons, endgames: endgameLessons }
+const openingLessons = [
+  { piece: 'n', name: 'Develop a knight', exercises: knightDevelopmentExercises,
+    rule: 'Developing a piece means moving it from its starting square to a place where it can help.' },
+  { piece: 'b', name: 'Develop a bishop', exercises: bishopDevelopmentExercises,
+    rule: 'An open diagonal helps your bishop reach across the board.' },
+] as const
+
+const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons, endgames: endgameLessons, openings: openingLessons }
 
 export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lessonGroups }) {
   const [index, setIndex] = useState(0)
