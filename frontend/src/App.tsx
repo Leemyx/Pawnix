@@ -14,7 +14,7 @@ import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
 import { Training } from './chess/Training'
 import { CoordinateTrainer } from './chess/CoordinateTrainer'
 import { PieceLesson } from './chess/PieceLesson'
-import { PieceLessons } from './chess/PieceLessons'
+import { PieceLessons, RookMateLesson } from './chess/PieceLessons'
 import { CheckLesson } from './chess/CheckLesson'
 import { rookExercises } from './chess/rookExercises'
 import { bishopExercises } from './chess/bishopExercises'
@@ -170,6 +170,7 @@ export function App() {
             {section.id === 'pieces' && <PieceLessons />}
             {section.id === 'special-moves' && <PieceLessons group="special" />}
             {section.id === 'tactics-lessons' && <PieceLessons group="tactics" />}
+            {section.id === 'rook-mate-lesson' && <RookMateLesson />}
             {section.id === 'check-lesson' && <CheckLesson />}
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}

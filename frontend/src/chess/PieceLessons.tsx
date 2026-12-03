@@ -3,6 +3,7 @@ import { PieceLesson } from './PieceLesson'
 import { knightExercises, queenExercises, kingExercises, pawnExercises } from './basicPieceExercises'
 import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
 import { forkExercises, backRankExercises, pinExercises, skewerExercises } from './tacticalExercises'
+import { rookMateExercises } from './endgameExercises'
 
 const lessons = [
   { piece: 'n', name: 'Knight', exercises: knightExercises,
@@ -36,6 +37,11 @@ const tacticalLessons = [
 ] as const
 
 const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons }
+
+export function RookMateLesson() {
+  return <PieceLesson piece="r" exercises={rookMateExercises}
+    rule="To mate with a king and rook, the rook checks along the edge while your king guards the escape squares." />
+}
 
 export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lessonGroups }) {
   const [index, setIndex] = useState(0)

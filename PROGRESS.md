@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-03 — Increment A.12
+
+King and Rook Mate teaches two one-move finishes on different board edges. The board marks the rook's checking line and the lesson explains how the learner's king covers the escape squares.
+
+The Go suite with Stockfish 19, Go vet, 55 frontend tests, and Windows x64 build passed. The rules test verifies the unique mating move in each position. Chrome headless validated both solutions, arrows, advancement, and restart at 390, 680, and 1440 pixels. The pin and skewer exercises passed the same viewport checks for answers, arrows, and restart.
+
 ## 2026-12-03 — Increment C.7
 
 Verified move reviews distinguish skewer geometry from a capture that remains legal after every reply to check. Offline Coach surfaces the confirmed capture as threat evidence.
