@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Product Maturity 7.3, winning-to-losing move grades
+
+The shared classifier now reserves Missed Opportunity for a surrendered win within the defensible evaluation range. A move that drops below −160 centipawns from a winning alternative is a Blunder. The same floor applies when the best move forces mate and the played move leaves a clear centipawn disadvantage. Regression coverage includes both colors, the floor boundary, and the queen blunder in the two-budget Stockfish calibration.
+
+The serial Go suite with Stockfish 19, Go vet, 66 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Product Maturity 7.3, queen safety in the middlegame
 
 Two calibration cases share a middlegame position with an extra White rook. At reached depths 8 and 14, the queen retreat retained a White advantage of 660 and 806 centipawns and received Inaccuracy and Best. Advancing the queen exposed it to a knight capture and gave Black a 200 and 244 centipawn advantage. The classifier called the latter Missed Opportunity at both budgets, exposing a case where that label takes precedence over a swing to a clearly worse position.

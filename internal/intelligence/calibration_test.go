@@ -30,7 +30,7 @@ var calibrationCases = []calibrationCase{
 	{name: "black-misses-mate-in-one", pgn: "1. f3 e5 2. g4 Nc6 *", ply: 3, played: "b8c6"},
 	{name: "verified-opera-game-sacrifice", pgn: opera, ply: 30, played: "b3b8", want: Brilliant},
 	{name: "queen-retreat-keeps-material-edge", fen: middlegameExtraRook, played: "d4e3"},
-	{name: "queen-advance-hangs-queen", fen: middlegameExtraRook, played: "d4d5"},
+	{name: "queen-advance-hangs-queen", fen: middlegameExtraRook, played: "d4d5", want: Blunder},
 	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Best},
 	{name: "white-defends-back-rank", fen: "k7/8/8/8/8/8/4R2P/4r1K1 w - - 0 1", played: "e2e1"},
 	{name: "queen-promotion", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8q"},

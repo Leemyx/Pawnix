@@ -5,6 +5,8 @@ import (
 	"github.com/corentings/chess/v2"
 )
 
+const defensibleFloorCP = -160
+
 func relative(color chess.Color, score engine.Score) int {
 	if color == chess.Black {
 		return -score.Value
@@ -34,7 +36,7 @@ func defensible(color chess.Color, candidate Candidate, threshold int) bool {
 }
 
 func defensiveResource(color chess.Color, first, second Candidate, opts Options) bool {
-	return defensible(color, first, opts.MinSoundCP) && !defensible(color, second, -160) &&
+	return defensible(color, first, opts.MinSoundCP) && !defensible(color, second, defensibleFloorCP) &&
 		materiallyWorse(color, second, first, 140)
 }
 
@@ -81,6 +83,9 @@ func grade(color chess.Color, candidates []Candidate, played string, opts Option
 				(best.Score.Kind != "mate" || relative(color, best.Score) > 0):
 				r.Class = Blunder
 			case best.Score.Kind == "mate" && relative(color, best.Score) > 0 &&
+				r.Played.Score.Kind == "cp" && !defensible(color, *r.Played, defensibleFloorCP):
+				r.Class = Blunder
+			case best.Score.Kind == "mate" && relative(color, best.Score) > 0 &&
 				r.Played.Score.Kind != "mate" && !defensible(color, *r.Played, opts.WinningCP):
 				r.Class = MissedOpportunity
 			default:
@@ -91,7 +96,8 @@ func grade(color chess.Color, candidates []Candidate, played string, opts Option
 	}
 	loss := *r.LossCP
 	switch {
-	case defensible(color, *best, opts.WinningCP) && !defensible(color, *r.Played, 60) && loss >= 150:
+	case defensible(color, *best, opts.WinningCP) && defensible(color, *r.Played, defensibleFloorCP) &&
+		!defensible(color, *r.Played, 60) && loss >= 150:
 		r.Class = MissedOpportunity
 	case loss <= 25:
 		r.Class = Excellent

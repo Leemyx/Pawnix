@@ -116,6 +116,8 @@ Completed-game review summarizes the move and its replay actions first. Analysis
 
 For two centipawn scores, the shared classifier labels a loss of 111–215 centipawns Inaccuracy when the move retains at least 500 centipawns of advantage for the mover and meets any higher configured winning threshold. The review still records the raw loss for evidence and downstream metrics.
 
+When a winning alternative exists and the played move leaves the mover below −160 centipawns, the shared classifier reports Blunder. The rule also covers abandoning a forced mate for a clearly unfavorable centipawn score. A move that gives up the win while remaining within the defensible range can receive Missed Opportunity.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

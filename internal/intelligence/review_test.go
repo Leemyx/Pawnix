@@ -41,6 +41,12 @@ func TestGradeBothPerspectivesAndDefensiveResource(t *testing.T) {
 	if got.Class != MissedOpportunity || got.LossCP != nil {
 		t.Fatalf("missed mate = %+v", got)
 	}
+	worse := Candidate{UCI: "worse", Score: engine.Score{Kind: "cp", Value: 200}}
+	blackMate := Candidate{UCI: "wins", Score: engine.Score{Kind: "mate", Value: -2}}
+	got = grade(chess.Black, []Candidate{blackMate, worse}, worse.UCI, opts)
+	if got.Class != Blunder || got.LossCP != nil {
+		t.Fatalf("missed mate with a clear disadvantage for Black = %+v", got)
+	}
 }
 
 func TestGradePreservedWinningAdvantage(t *testing.T) {
@@ -53,6 +59,8 @@ func TestGradePreservedWinningAdvantage(t *testing.T) {
 		{"below clear advantage", 631, 499, Mistake},
 		{"large loss despite advantage", 900, 600, Blunder},
 		{"win surrendered", 600, 0, MissedOpportunity},
+		{"defensible position after losing the edge", 600, -160, MissedOpportunity},
+		{"winning position becomes clearly worse", 600, -161, Blunder},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			for _, color := range []chess.Color{chess.White, chess.Black} {
