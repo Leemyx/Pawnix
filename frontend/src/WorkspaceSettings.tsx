@@ -7,9 +7,12 @@ import { boardThemes, defaultPreferences, workspaceThemes, type Preferences } fr
 import { MoveBoard } from './chess/MoveBoard'
 import { DEFAULT_POSITION } from 'chess.js'
 import { errorMessage } from './chess/study'
-import { languages, languageNames, message, type Language } from './localization'
+import { languages, languageNames, message, type Language, type Message } from './localization'
 
-const labels = { graphite: 'Graphite violet', midnight: 'Midnight blue', light: 'Light', violet: 'Violet', walnut: 'Walnut', slate: 'Slate', jade: 'Jade' }
+const themeLabels = {
+  graphite: 'themeGraphite', midnight: 'themeMidnight', light: 'themeLight',
+  violet: 'themeViolet', walnut: 'themeWalnut', slate: 'themeSlate', jade: 'themeJade',
+} as const
 
 export function LanguageSelect() {
   const { preferences, update } = usePreferences()
@@ -22,6 +25,7 @@ export function LanguageSelect() {
 
 export function AppearanceSettings() {
   const { preferences, update } = usePreferences()
+  const t = (key: Message) => message(preferences.language, key)
   return <section className="panel engine-panel">
     <header className="panel-header flex items-center">
       <span className="tile-icon"><Paintbrush size={18} aria-hidden="true" /></span><h2>{message(preferences.language, 'appearance')}</h2>
@@ -30,57 +34,61 @@ export function AppearanceSettings() {
       <LanguageSelect />
       <p>{message(preferences.language, 'languageHelp')}</p>
       <div className="engine-fields">
-        <label>App theme<select value={preferences.workspace} onChange={(event) => update({ workspace: event.target.value as Preferences['workspace'] })}>
-          {workspaceThemes.map((theme) => <option key={theme} value={theme}>{labels[theme]}</option>)}
+        <label>{t('appTheme')}<select value={preferences.workspace} onChange={(event) => update({ workspace: event.target.value as Preferences['workspace'] })}>
+          {workspaceThemes.map((theme) => <option key={theme} value={theme}>{t(themeLabels[theme])}</option>)}
         </select></label>
-        <label>Board theme<select value={preferences.board} onChange={(event) => update({ board: event.target.value as Preferences['board'] })}>
-          {boardThemes.map((theme) => <option key={theme} value={theme}>{labels[theme]}</option>)}
+        <label>{t('boardTheme')}<select value={preferences.board} onChange={(event) => update({ board: event.target.value as Preferences['board'] })}>
+          {boardThemes.map((theme) => <option key={theme} value={theme}>{t(themeLabels[theme])}</option>)}
         </select></label>
       </div>
       <label className="engine-enable"><input type="checkbox" checked={preferences.coordinates}
-        onChange={(event) => update({ coordinates: event.target.checked })} /> Board coordinates</label>
+        onChange={(event) => update({ coordinates: event.target.checked })} /> {t('boardCoordinates')}</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.animations}
-        onChange={(event) => update({ animations: event.target.checked })} /> Move animations</label>
+        onChange={(event) => update({ animations: event.target.checked })} /> {t('moveAnimations')}</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.moveClassifications}
-        onChange={(event) => update({ moveClassifications: event.target.checked })} /> Move classification indicators</label>
+        onChange={(event) => update({ moveClassifications: event.target.checked })} /> {t('showMoveGrades')}</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.boardClassifications} disabled={!preferences.moveClassifications}
-        onChange={(event) => update({ boardClassifications: event.target.checked })} /> Show classifications on the board</label>
+        onChange={(event) => update({ boardClassifications: event.target.checked })} /> {t('showBoardGrades')}</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.historyClassifications} disabled={!preferences.moveClassifications}
-        onChange={(event) => update({ historyClassifications: event.target.checked })} /> Show classifications in move history</label>
+        onChange={(event) => update({ historyClassifications: event.target.checked })} /> {t('showHistoryGrades')}</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.classificationAnimations}
         disabled={!preferences.moveClassifications || !preferences.animations}
-        onChange={(event) => update({ classificationAnimations: event.target.checked })} /> Animate board classifications</label>
-      <div className="appearance-preview" aria-label="Board theme preview">
+        onChange={(event) => update({ classificationAnimations: event.target.checked })} /> {t('animateBoardGrades')}</label>
+      <div className="appearance-preview" aria-label={t('boardThemePreview')}>
         <MoveBoard fen={DEFAULT_POSITION} orientation="w" enabled={false} onMove={() => {}} />
       </div>
       <div className="engine-actions"><button type="button" className="chess-button" onClick={() => update({
         workspace: defaultPreferences.workspace, board: defaultPreferences.board, coordinates: true, animations: true,
         moveClassifications: true, boardClassifications: true, historyClassifications: true, classificationAnimations: true,
-      })}>Restore appearance defaults</button></div>
+      })}>{t('restoreAppearance')}</button></div>
     </div>
   </section>
 }
 
 export function OfflineSettings() {
   const { preferences, update } = usePreferences()
+  const t = (key: Message) => message(preferences.language, key)
   return <section className="panel engine-panel">
     <header className="panel-header flex items-center">
-      <span className="tile-icon"><MousePointer2 size={18} aria-hidden="true" /></span><h2>Offline play</h2>
+      <span className="tile-icon"><MousePointer2 size={18} aria-hidden="true" /></span><h2>{t('offlinePlaySettings')}</h2>
     </header>
     <div className="engine-form">
       <label className="engine-enable"><input type="checkbox" checked={preferences.premove}
-        onChange={(event) => update({ premove: event.target.checked })} /> Allow premoves</label>
+        onChange={(event) => update({ premove: event.target.checked })} /> {t('allowPremoves')}</label>
     </div>
-    <p>Queue one move while Stockfish is thinking. It plays automatically if legal after Stockfish replies.</p>
+    <p>{t('premoveHelp')}</p>
   </section>
 }
 
 const brillianceDefaults: main.BrillianceSettings = { investmentCP: 150, nearBestCP: 35, rating: 1400, experience: 0 }
 
 export function AlgorithmSettings() {
+  const { preferences: { language } } = usePreferences()
+  const t = (key: Message) => message(language, key)
+  const formatNumber = new Intl.NumberFormat(language)
   const [settings, setSettings] = useState(brillianceDefaults)
   const [busy, setBusy] = useState(true)
-  const [notice, setNotice] = useState('')
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
@@ -91,44 +99,44 @@ export function AlgorithmSettings() {
   }, [])
   async function save(next: main.BrillianceSettings) {
     setBusy(true)
-    setNotice('')
+    setSaved(false)
     setError('')
     try {
       await SaveBrilliancePreferences(next)
       setSettings(next)
-      setNotice('Saved for new analyses.')
+      setSaved(true)
     } catch (cause) { setError(errorMessage(cause)) }
     finally { setBusy(false) }
   }
   return <section className="panel engine-panel">
     <header className="panel-header flex items-center">
-      <span className="tile-icon"><Cpu size={18} aria-hidden="true" /></span><h2>Brilliance detection</h2>
+      <span className="tile-icon"><Cpu size={18} aria-hidden="true" /></span><h2>{t('brillianceDetection')}</h2>
     </header>
-    <p>Set the evidence threshold and player level for new Stockfish reviews and comparisons.</p>
+    <p>{t('brillianceHelp')}</p>
     <form className="engine-form" onSubmit={(event) => { event.preventDefault(); void save(settings) }}>
       <div className="engine-fields">
-        <label>Minimum sacrifice (cp)<select value={settings.investmentCP} disabled={busy}
+        <label>{t('brillianceSacrifice')}<select value={settings.investmentCP} disabled={busy}
           onChange={(event) => setSettings({ ...settings, investmentCP: Number(event.target.value) })}>
           {[100, 150, 200, 250, 300].map((value) => <option key={value}>{value}</option>)}
         </select></label>
-        <label>Maximum loss vs best (cp)<select value={settings.nearBestCP} disabled={busy}
+        <label>{t('brillianceLoss')}<select value={settings.nearBestCP} disabled={busy}
           onChange={(event) => setSettings({ ...settings, nearBestCP: Number(event.target.value) })}>
           {[15, 25, 35, 50].map((value) => <option key={value}>{value}</option>)}
         </select></label>
-        <label>Estimated rating<select value={settings.rating} disabled={busy}
+        <label>{t('brillianceRating')}<select value={settings.rating} disabled={busy}
           onChange={(event) => setSettings({ ...settings, rating: Number(event.target.value) })}>
-          {Array.from({ length: 10 }, (_, index) => 800 + index * 200).map((value) => <option key={value}>{value}</option>)}
+          {Array.from({ length: 10 }, (_, index) => 800 + index * 200).map((value) => <option value={value} key={value}>{formatNumber.format(value)}</option>)}
         </select></label>
-        <label>Experience<select value={settings.experience} disabled={busy}
+        <label>{t('experience')}<select value={settings.experience} disabled={busy}
           onChange={(event) => setSettings({ ...settings, experience: Number(event.target.value) })}>
-          {['Learning', 'Club', 'Advanced'].map((value, index) => <option value={index} key={value}>{value}</option>)}
+          {(['openingLearning', 'openingClub', 'openingAdvanced'] as const).map((key, index) => <option value={index} key={key}>{t(key)}</option>)}
         </select></label>
       </div>
       <div className="engine-actions">
-        <button className="chess-button primary" disabled={busy}>Save preferences</button>
-        <button type="button" className="chess-button" disabled={busy} onClick={() => void save(brillianceDefaults)}>Restore defaults</button>
+        <button className="chess-button primary" disabled={busy}>{t('savePreferences')}</button>
+        <button type="button" className="chess-button" disabled={busy} onClick={() => void save(brillianceDefaults)}>{t('restoreDefaults')}</button>
       </div>
-      {notice && <p role="status">{notice}</p>}
+      {saved && <p role="status">{t('savedForNewAnalyses')}</p>}
       {error && <p className="chess-message error" role="alert">{error}</p>}
     </form>
   </section>

@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Playing style and workspace settings localization
+
+The global playing-style picker, appearance and offline play settings, and Brilliant detection settings now follow the saved English, Romanian or Russian interface language. Translated options submit the original style IDs, theme IDs and numeric preference values. The success message for saving analysis preferences renders in the active language.
+
+Chrome verified language changes, stored playing style after reload, and the analysis preferences form with a fixture-backed save at 390, 680, and 1440 pixels.
+
+Go tests with Stockfish 19, Go vet, 68 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Lessons and shared board accessibility localization
 
 English, Romanian and Russian cover the nine lesson sections, lesson navigation, rules, exercise instructions and explanations, and the check, mate and stalemate quiz. Lesson rendering resolves message keys through the saved language. Board accessibility labels also follow that language for piece names, keyboard guidance, legal destinations, checks, and move highlights. The positions, answers, and coordinates retain their original chess data.
