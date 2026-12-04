@@ -9,7 +9,7 @@ import { playerSide } from './playerSide'
 import { firstTrainingHint } from './trainingHint'
 import { trainingContinuation } from './parseTrainingLine'
 import { TrainingContinuation } from './TrainingContinuation'
-import { MoveClassification, classificationLabel } from './MoveClassification'
+import { MoveClassification, classificationLabel, classificationName } from './MoveClassification'
 import { usePreferences } from '../preferencesContext'
 
 function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.TrainingExercise; onAttempt: () => void }) {
@@ -159,7 +159,7 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
       {message && <p role="status">{!history && answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
       {revealed && !history && <>
         <p><strong>{exercise.san}</strong> · Played {exercise.played} ·{' '}
-          <span title={classificationLabel(exercise.class)}>{exercise.class}
+          <span title={classificationLabel(exercise.class, preferences.language)}>{classificationName(exercise.class, preferences.language)}
             {preferences.moveClassifications && <MoveClassification name={exercise.class} />}
           </span>
         </p>

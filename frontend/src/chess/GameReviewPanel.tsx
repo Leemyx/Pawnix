@@ -7,7 +7,8 @@ import { reviewMoments } from './reviewMoments'
 import { useStudyTask } from './useStudyTask'
 import { errorMessage, replaySAN } from './study'
 import { ContinuationDialog } from './ContinuationDialog'
-import { classificationLabel } from './MoveClassification'
+import { classificationLabel, classificationName } from './MoveClassification'
+import { usePreferences } from '../preferencesContext'
 
 type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }
 
@@ -67,6 +68,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
   stockfishReady: boolean
   autoStart?: boolean
 }) {
+  const { preferences: { language } } = usePreferences()
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [savedProgress, setSavedProgress] = useState<{ done: number; error?: string }>()
   const [continuation, setContinuation] = useState<{ moves: Move[]; title: string }>()
@@ -166,12 +168,12 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
           <select className="chess-field" value={ply} onChange={(event) => onJump(Number(event.target.value))}>
             <option value={0}>Starting position</option>
             {result.moves.map((review, index) => <option key={index} value={index + 1}>
-              {index + 1}. {review.Played?.SAN} · {review.Class}
+              {index + 1}. {review.Played?.SAN} · {classificationName(review.Class, language)}
             </option>)}
           </select>
         </label>
         {selected && best && played && <div className="review-evidence">
-          <strong>{classificationLabel(selected.Class) ?? selected.Class}</strong>
+          <strong>{classificationLabel(selected.Class, language) ?? selected.Class}</strong>
           {(bestReplay || playedReplay) && <div className="coordinate-actions">
             {bestReplay && <button className="chess-button" type="button"
               onClick={() => setContinuation({ moves: bestReplay, title: 'Stockfish recommendation' })}>Replay recommended line</button>}

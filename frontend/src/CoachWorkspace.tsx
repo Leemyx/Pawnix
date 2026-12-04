@@ -68,7 +68,7 @@ export function CoachWorkspace({ position }: { position?: CoachPosition }) {
       </section>
       <section className="panel engine-panel" aria-label="Offline Coach">
         <h2>Offline Coach</h2>
-        {reviewed && <p className="engine-summary">{classificationLabel(reviewed.classification)}</p>}
+        {reviewed && <p className="engine-summary">{classificationLabel(reviewed.classification, preferences.language)}</p>}
         <div className="engine-actions" aria-label="Suggested questions">
           {Object.entries(questions).map(([id, label]) =>
             <button key={id} type="button" className="chess-button" aria-pressed={question === id}

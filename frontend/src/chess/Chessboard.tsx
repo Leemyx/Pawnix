@@ -131,7 +131,7 @@ export function Chessboard({
         const target = legalTargets?.has(square)
         const teachingStart = teaching?.from === square
         const teachingEnd = teaching?.to === square
-        const classificationText = lastMove?.to === square && classification ? classificationLabel(classification) : undefined
+        const classificationText = lastMove?.to === square && classification ? classificationLabel(classification, preferences.language) : undefined
         const className = [
           'board-square', (Math.floor(index / 8) + index % 8) % 2 === 0 ? 'light-square' : 'dark-square',
           selected === square && 'selected-square', target && (piece ? 'legal-capture' : 'legal-square'),

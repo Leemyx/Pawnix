@@ -29,6 +29,7 @@ import {
 } from './study'
 
 function MoveList({ moves, ply, reviews, onJump }: { moves: Move[]; ply: number; reviews?: intelligence.Review[]; onJump: (ply: number) => void }) {
+  const { preferences: { language } } = usePreferences()
   const active = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => {
@@ -56,7 +57,7 @@ function MoveList({ moves, ply, reviews, onJump }: { moves: Move[]; ply: number;
     const move = moves[index - 1]
     const review = reviews?.[index - 1]
     const classification = review?.Played?.UCI === move.lan ? review?.Class : undefined
-    const label = classification && classificationLabel(classification)
+    const label = classification && classificationLabel(classification, language)
     return <button className="move-entry" type="button" aria-current={index === ply ? 'step' : undefined}
       aria-label={label ? move.san + ', ' + label : undefined} title={label || undefined}
       ref={index === ply ? active : undefined} onClick={() => onJump(index)}>
