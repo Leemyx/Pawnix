@@ -114,6 +114,8 @@ The run uses one thread, a 32 MiB hash, depth targets 8/12 and 14/18 for probing
 
 Completed-game review summarizes the move and its replay actions first. Analysis evidence expands to show evaluation scores, continuations and the reached search depths. Saved initial and targeted verification depths appear when present. A reached depth below the saved initial target is labeled provisional.
 
+For two centipawn scores, the shared classifier labels a loss of 111–215 centipawns Inaccuracy when the move retains at least 500 centipawns of advantage for the mover and meets any higher configured winning threshold. The review still records the raw loss for evidence and downstream metrics.
+
 ## Boundaries for later phases
 
 - Analysis Lab tracks the selected engine and its request ID together. Switching the position or engine cancels the prior search and verification. Stockfish compares the optional engine's root proposals together with its own leading move. Local variation rows and provisional dashed arrows appear together. The verified lines drive the evaluation bar and replace the provisional arrows with solid arrows.

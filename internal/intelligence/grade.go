@@ -99,6 +99,9 @@ func grade(color chess.Color, candidates []Candidate, played string, opts Option
 		r.Class = Good
 	case loss <= 110:
 		r.Class = Inaccuracy
+	case loss <= 215 && relative(color, r.Played.Score) >= max(500, opts.WinningCP):
+		// A modest loss in a position that remains clearly winning is less serious.
+		r.Class = Inaccuracy
 	case loss <= 215:
 		r.Class = Mistake
 	default:

@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Product Maturity 7.3, preserved winning advantage
+
+The shared classifier labels a moderate centipawn loss as Inaccuracy when the mover retains a clear winning advantage. Deterministic tests cover both colors, the advantage floor, a larger loss, and a surrendered win. Stockfish 19 calibration gives the queen promotion Good at reached depth 8 and Inaccuracy at reached depth 14. The knight promotion and stalemate are Missed Opportunity at both budgets.
+
+Go tests with Stockfish 19, Go vet, 66 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Product Maturity 7.3, endgame calibration
 
 The calibration set adds four legal endgame cases covering queen promotion, knight promotion that draws by insufficient material, stalemate, and king opposition. A direct Stockfish 19 check at depths 12 and 18 found mate in one instead of the stalemate move and preferred taking the opposition as Black at both depths. The queen promotion was preferred in the unrestricted search at depth 18.

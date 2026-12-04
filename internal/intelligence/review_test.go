@@ -43,6 +43,32 @@ func TestGradeBothPerspectivesAndDefensiveResource(t *testing.T) {
 	}
 }
 
+func TestGradePreservedWinningAdvantage(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		best, move int
+		want       Class
+	}{
+		{"clear advantage retained", 1011, 879, Inaccuracy},
+		{"below clear advantage", 631, 499, Mistake},
+		{"large loss despite advantage", 900, 600, Blunder},
+		{"win surrendered", 600, 0, MissedOpportunity},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			for _, color := range []chess.Color{chess.White, chess.Black} {
+				candidates := []Candidate{
+					{UCI: "best", Score: engine.Score{Kind: "cp", Value: relative(color, engine.Score{Value: test.best})}},
+					{UCI: "played", Score: engine.Score{Kind: "cp", Value: relative(color, engine.Score{Value: test.move})}},
+				}
+				result := grade(color, candidates, "played", DefaultOptions())
+				if result.Class != test.want || result.LossCP == nil || *result.LossCP != test.best-test.move {
+					t.Fatalf("%s: grade = %+v, want %s with raw loss %d", color, result, test.want, test.best-test.move)
+				}
+			}
+		})
+	}
+}
+
 func TestOrdinaryExchangeAndUnsoundSacrifice(t *testing.T) {
 	d := Detector{options: DefaultOptions()}
 	setup, err := chess.FEN("r6k/1b6/8/8/8/8/8/R5K1 w - - 0 1")
