@@ -68,7 +68,7 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
           setPromotion(undefined)
           setSelected(undefined)
           onMove(move)
-        }}>{move.san}</button>)}
+        }}>{move.promotion ? `${pieceNames[move.promotion]} (${move.san})` : move.san}</button>)}
     </div>}
     {premove && promotion && <div className="engine-actions" aria-label="Choose premove promotion">
       {premovePromotions.map((piece) => <button key={piece} type="button" className="chess-button" onClick={() => {

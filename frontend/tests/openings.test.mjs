@@ -5,11 +5,15 @@ import { identifyOpening, openingLines, openingPositions, openingPracticePly, op
 const uci = (san) => openingPositions(san.split(' ')).moves.map((move) => move.lan)
 
 test('all study variations are legal and deeper openings take priority', () => {
-  for (const line of openingLines) assert.equal(openingPositions(line.san).moves.length, line.san.length, line.name)
+  assert.equal(new Set(openingLines.map(({ id }) => id)).size, openingLines.length)
+  for (const line of openingLines) {
+    assert.equal(openingPositions(line.san).moves.length, line.san.length, line.name)
+    assert.equal(identifyOpening(line.san.slice(0, line.anchor))?.id, line.id, line.name)
+  }
   assert.equal(identifyOpening(uci('e4 c5')).id, 'sicilian')
   assert.equal(identifyOpening(uci('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6')).id, 'najdorf')
   assert.equal(identifyOpening(uci('c4 e6 d4 d5')).id, 'qg')
-  assert.equal(identifyOpening(uci('b3')), undefined)
+  assert.equal(identifyOpening(uci('b3 e5 Bb2')).id, 'nimzo-larsen')
   assert.equal(identifyOpening(uci('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6')).id, 'dragon')
   assert.equal(identifyOpening(uci('e4 e5 Nf3 Nc6 Bc4 Bc5 b4')).id, 'evans')
 })

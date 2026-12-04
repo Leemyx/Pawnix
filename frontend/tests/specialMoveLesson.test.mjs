@@ -20,6 +20,20 @@ test('the promotion exercise accepts all four legal pieces', () => {
   assert.deepEqual(options.map((move) => move.promotion).sort(), ['b', 'n', 'q', 'r'])
 })
 
+test('the promotion challenge requires a rook to avoid stalemate and force mate', () => {
+  const [, exercise] = promotionExercises
+  const board = new Chess(exercise.fen)
+  assert.equal(exercise.promotion, 'r')
+  board.move({ from: 'c7', to: exercise.target, promotion: 'q' })
+  assert.equal(board.isStalemate(), true)
+  board.undo()
+  board.move({ from: 'c7', to: exercise.target, promotion: exercise.promotion })
+  assert.deepEqual(board.moves(), ['Ka6'])
+  board.move('Ka6')
+  board.move('Ra8#')
+  assert.equal(board.isCheckmate(), true)
+})
+
 test('the en passant lesson follows a legal pawn advance and removes the pawn on the adjacent square', () => {
   const [exercise] = enPassantExercises
   const prior = new Chess('7k/3p4/8/4P3/8/8/8/K7 b - - 0 1')

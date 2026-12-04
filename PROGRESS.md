@@ -1,5 +1,15 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Promotion lesson and opening repertoire expansion
+
+The promotion lesson adds a second exercise in which a rook promotion keeps a forced mate and a queen promotion immediately stalemates. It reuses the shared promotion picker, now labeled with piece names as well as notation, and existing retry feedback.
+
+Opening Trainer adds 12 original study lines for a total of 35. The additions include the Petrov, Philidor, Queen's Gambit Accepted, Tarrasch Defense, Modern Benoni, and Accelerated Dragon. Each line includes a plan. Tests replay the whole catalog and check that opening detection identifies every line at its defining move.
+
+Chrome headless verified all 35 catalog options, Petrov practice, a rejected queen promotion with stalemate feedback, a successful rook promotion, and lesson restart at widths of 390, 680, and 1440 pixels.
+
+The Go suite with Stockfish 19, Go vet, 67 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Product Maturity 7.3, rook underpromotion
 
 Two calibration cases compare promotions from the same endgame position. At reached depths 8 and 14, Stockfish 19 found mate in two after promoting to a rook and scored the immediate stalemate after promoting to a queen as a draw. The application classified the moves as Best and Missed Opportunity, respectively.

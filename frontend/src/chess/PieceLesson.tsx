@@ -6,6 +6,7 @@ import { pieceNames } from './study'
 export type PieceExercise = {
   fen: string
   target: Square
+  promotion?: Move['promotion']
   instruction: string
   explanation: string
   resultArrow?: { from: Square; to: Square }
@@ -24,7 +25,8 @@ export function PieceLesson({ piece, rule, exercises }: {
   const name = pieceNames[piece]
 
   function tryMove(move: Move) {
-    if (move.piece === piece && move.to === exercise.target) setCompletedMove(move)
+    if (move.piece === piece && move.to === exercise.target &&
+        (!exercise.promotion || move.promotion === exercise.promotion)) setCompletedMove(move)
     else setRetry(new Chess(move.after).isStalemate()
       ? 'That move would leave the opposing king without a legal move while it is safe. This is stalemate. Try again.'
       : 'That move is legal. Try again to meet the exercise goal.')
