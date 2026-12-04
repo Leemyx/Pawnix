@@ -1,29 +1,32 @@
 import type { Move } from 'chess.js'
-import { colorName, pieceNames } from './study.ts'
+import { message, type Language, type Message } from '../localization.ts'
+import { boardPieceNames, promotionNames } from './pieceLabels.ts'
 
-export function describeTeachingMove(move: Move) {
-  const piece = colorName(move.color).toLowerCase() + ' ' + pieceNames[move.piece]
-  const captured = move.captured && colorName(move.color === 'w' ? 'b' : 'w').toLowerCase() + ' ' + pieceNames[move.captured]
-  let instruction = 'Move the ' + piece + ' from yellow to green.'
+export function describeTeachingMove(move: Move, language: Language = 'en') {
+  const t = (key: Message, parameters?: Record<string, string>) => message(language, key, parameters)
+  const piece = t(boardPieceNames[move.color][move.piece]).toLocaleLowerCase(language)
+  const opponent = move.color === 'w' ? 'b' : 'w'
+  const captured = move.captured && t(boardPieceNames[opponent][move.captured]).toLocaleLowerCase(language)
+  let instruction = t('teachMove', { piece })
   const notes: string[] = []
   if (move.isKingsideCastle() || move.isQueensideCastle()) {
-    notes.push('This is castling. Move the king two squares. The rook moves next to it automatically.')
+    notes.push(t('teachCastle'))
   } else if (move.isEnPassant()) {
-    notes.push('The green square is empty. Your pawn captures the ' + captured + ' beside its starting square.')
+    notes.push(t('teachEnPassant', { captured: captured ?? '' }))
   } else if (captured) {
-    instruction = 'Take the ' + captured + ' on green with the ' + piece + ' on yellow.'
+    instruction = t('teachCapture', { captured, piece })
   }
-  if (move.promotion) {
-    notes.push('When the pawn reaches green, choose a ' + pieceNames[move.promotion] + '.')
+  if (move.promotion && move.promotion in promotionNames) {
+    notes.push(t('teachPromotion', { piece: t(promotionNames[move.promotion as keyof typeof promotionNames]) }))
   }
   if (move.piece === 'n') {
-    notes.push('The knight jumps in an L shape and can jump over pieces.')
+    notes.push(t('teachKnight'))
     if (move.from[1] === (move.color === 'w' ? '1' : '8') && move.to[1] !== move.from[1]) {
-      notes.push('This brings the knight off the back row.')
+      notes.push(t('teachBackRow'))
     }
   }
-  if (move.san.endsWith('#')) notes.push('This is checkmate and wins the game.')
-  else if (move.san.endsWith('+')) notes.push('This attacks the other king and puts it in check.')
-  if (!notes.length && /^(d4|d5|e4|e5)$/.test(move.to)) notes.push('This puts the piece in the center of the board.')
+  if (move.san.endsWith('#')) notes.push(t('teachMate'))
+  else if (move.san.endsWith('+')) notes.push(t('teachCheck'))
+  if (!notes.length && /^(d4|d5|e4|e5)$/.test(move.to)) notes.push(t('teachCenter'))
   return { instruction, explanation: notes.join(' '), san: move.san }
 }

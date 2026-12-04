@@ -3,10 +3,10 @@ import { Chess, type Color, type Move, type Square } from 'chess.js'
 import { Chessboard, type BoardMove } from './Chessboard'
 import { premovePromotions, premoveTargets, type Premove } from './premove'
 import { pieceNames } from './study'
+import { promotionNames } from './pieceLabels'
 import { message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 
-const promotionNames = { q: 'promotionQueen', r: 'promotionRook', b: 'promotionBishop', n: 'promotionKnight' } as const
 
 export function MoveBoard({ fen, orientation, enabled, lastMove, classification, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
   fen: string

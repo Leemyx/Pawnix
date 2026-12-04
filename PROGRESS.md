@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Offline Coach localization
+
+The Offline Coach renders its questions, legal board-state guidance, board controls and Stockfish evidence controls in English, Romanian and Russian. Shared move demonstrations translate piece names and special-move instructions while preserving SAN. Backend evidence and task errors retain their original text.
+
+Chrome verified guided questions, replay of a fixture-backed Stockfish reply and language persistence after reload at 390, 680 and 1440 pixels. The frontend suite covers a Romanian underpromotion and a Russian en passant instruction.
+
+Go tests with Stockfish 19, Go vet, 69 frontend tests, TypeScript and the Windows x64 Wails build passed. The build reused the existing Wails bindings.
+
 ## 2026-12-04 — Analysis Lab layout and localization
 
 Analysis Lab keeps position navigation under the board. The side panel switches between engine, moves, saved-game review and comparison. An eligible saved game opens on review, while a free position opens on the engine. Hidden panels retain their existing analysis and review state while switching. Game and position actions are grouped in a disclosure below the board. At narrower widths the active panel follows the board in one column.

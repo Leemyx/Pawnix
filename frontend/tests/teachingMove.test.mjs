@@ -3,6 +3,19 @@ import { test } from 'node:test'
 import { Chess, SQUARES } from 'chess.js'
 import { arrowGeometry } from '../src/chess/arrowGeometry.ts'
 import { describeTeachingMove } from '../src/chess/teachingMove.ts'
+
+test('localizes special-move instructions and preserves SAN', () => {
+  const promotion = new Chess('7k/P7/8/8/8/8/8/K7 w - - 0 1').move('a8=R+')
+  const romanian = describeTeachingMove(promotion, 'ro')
+  assert.match(romanian.instruction, /pătratul galben/)
+  assert.match(romanian.explanation, /promovare \(turn\)/)
+  assert.equal(romanian.san, 'a8=R+')
+
+  const capture = new Chess('7k/8/8/3pP3/8/8/8/K7 w - d6 0 2').move('exd6')
+  const russian = describeTeachingMove(capture, 'ru')
+  assert.match(russian.explanation, /Зелёная клетка пуста/)
+  assert.equal(russian.san, 'exd6')
+})
 import { defaultPreferences, parsePreferences } from '../src/preferences.ts'
 
 test('teaching is enabled by default and the preference can persist off', () => {

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Color, Piece, Square } from 'chess.js'
+import { boardPieceNames } from './pieceLabels'
 import { message, type Message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 import { BoardArrows, type BoardArrow, type TeachingArrow } from './BoardArrows'
@@ -9,11 +10,6 @@ import { classificationLabel, MoveClassification } from './MoveClassification'
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
 const squares = Array.from({ length: 64 }, (_, index) => (files[index % 8] + (8 - Math.floor(index / 8))) as Square)
-const boardPieceNames = {
-  w: { p: 'boardWhitePawn', n: 'boardWhiteKnight', b: 'boardWhiteBishop', r: 'boardWhiteRook', q: 'boardWhiteQueen', k: 'boardWhiteKing' },
-  b: { p: 'boardBlackPawn', n: 'boardBlackKnight', b: 'boardBlackBishop', r: 'boardBlackRook', q: 'boardBlackQueen', k: 'boardBlackKing' },
-} as const
-
 export function PieceImage({ piece }: { piece: Piece }) {
   return <img className="chess-piece" src={assets['../assets/pieces/' + piece.color + piece.type.toUpperCase() + '.svg']} alt="" draggable={false} />
 }
