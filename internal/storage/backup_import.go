@@ -65,16 +65,8 @@ func (s *Store) RecoverBackupGames(ctx context.Context, path string) (ImportResu
 }
 
 func (s *Store) beginBackupRecovery(ctx context.Context, path string) (*sql.Tx, func(), error) {
-	currentInfo, err := os.Stat(s.path)
-	if err != nil {
+	if err := s.checkBackupSource(path); err != nil {
 		return nil, nil, err
-	}
-	backupInfo, err := os.Stat(path)
-	if err != nil {
-		return nil, nil, err
-	}
-	if os.SameFile(currentInfo, backupInfo) {
-		return nil, nil, errors.New("choose a backup file separate from the open library")
 	}
 	backup, err := openBackup(path)
 	if err != nil {
@@ -94,4 +86,19 @@ func (s *Store) beginBackupRecovery(ctx context.Context, path string) (*sql.Tx, 
 		return nil, nil, err
 	}
 	return read, closeBackup, nil
+}
+
+func (s *Store) checkBackupSource(path string) error {
+	currentInfo, err := os.Stat(s.path)
+	if err != nil {
+		return err
+	}
+	backupInfo, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if os.SameFile(currentInfo, backupInfo) {
+		return errors.New("choose a backup file separate from the open library")
+	}
+	return nil
 }

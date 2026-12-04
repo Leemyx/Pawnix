@@ -17,6 +17,8 @@ type App struct {
 	pubAPI        *pubapi.Client
 	store         *storage.Store
 	storageErr    error
+	restoreSafety string
+	restoreError  string
 	engine        *engine.Manager
 	patricia      *engine.Manager
 	lc0           *engine.Manager
@@ -47,5 +49,8 @@ func (app *App) StorageStatus() (storage.Status, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	return app.store.Status(ctx)
+	status, err := app.store.Status(ctx)
+	status.RestoreSafetyBackup = app.restoreSafety
+	status.RestoreError = app.restoreError
+	return status, err
 }

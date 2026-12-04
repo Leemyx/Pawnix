@@ -50,8 +50,10 @@ type Store struct {
 }
 
 type Status struct {
-	Path          string `json:"path"`
-	SchemaVersion int    `json:"schemaVersion"`
+	Path                string `json:"path"`
+	SchemaVersion       int    `json:"schemaVersion"`
+	RestoreSafetyBackup string `json:"restoreSafetyBackup,omitempty"`
+	RestoreError        string `json:"restoreError,omitempty"`
 }
 
 func OpenDefault(ctx context.Context) (*Store, error) {

@@ -84,6 +84,10 @@ func inspectBackup(ctx context.Context, tx *sql.Tx, path string) (BackupPreview,
 }
 
 func (s *Store) ExportBackup(ctx context.Context, destination string) error {
+	return exportBackup(ctx, s.db, destination, nil)
+}
+
+func exportBackup(ctx context.Context, db *sql.DB, destination string, validate func(string) error) error {
 	if !filepath.IsAbs(destination) {
 		return errors.New("choose an absolute path for the backup")
 	}
@@ -105,8 +109,13 @@ func (s *Store) ExportBackup(ctx context.Context, destination string) error {
 	if err := file.Close(); err != nil {
 		return err
 	}
-	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", file.Name()); err != nil {
+	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", file.Name()); err != nil {
 		return fmt.Errorf("create SQLite backup: %w", err)
+	}
+	if validate != nil {
+		if err := validate(file.Name()); err != nil {
+			return err
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return err

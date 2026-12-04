@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
-import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, RecoverBackupGames, RecoverBackupReviews, TrainingPlan } from '../wailsjs/go/main/App'
+import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, RecoverBackupGames, RecoverBackupReviews, StageDatabaseRestore, TrainingPlan } from '../wailsjs/go/main/App'
 import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
 import type { Section } from './navigation'
 import type { StorageState } from './storage'
 import { errorMessage } from './chess/study'
+import { Dialog } from './chess/NotationDialog'
+import { message } from './localization'
+import { usePreferences } from './preferencesContext'
 import pieceCopyright from './assets/pieces/COPYRIGHT.txt?raw'
 import pieceLicense from './assets/pieces/LICENSE.txt?raw'
 import chessLicense from '../node_modules/chess.js/LICENSE?raw'
@@ -81,13 +84,16 @@ export function Overview({ storage, revision }: { storage: StorageState; revisio
 }
 
 export function StoragePanel({ storage, details = false }: { storage: StorageState; details?: boolean }) {
+  const { preferences: { language } } = usePreferences()
   const label = { loading: 'Checking database', ready: 'Database ready', error: 'Database unavailable' }[storage.kind]
-  const [backupAction, setBackupAction] = useState<'export' | 'inspect' | 'recover' | 'reviews'>()
+  const [backupAction, setBackupAction] = useState<'export' | 'inspect' | 'recover' | 'reviews' | 'restore'>()
   const [backupPath, setBackupPath] = useState('')
   const [backupPreview, setBackupPreview] = useState<records.BackupPreview>()
   const [recoveredGames, setRecoveredGames] = useState<records.ImportResult>()
   const [recoveredReviews, setRecoveredReviews] = useState<records.RecoveredReviews>()
   const [backupError, setBackupError] = useState('')
+  const [restoreConfirmation, setRestoreConfirmation] = useState(false)
+  const [restoreQueued, setRestoreQueued] = useState(false)
 
   async function exportBackup() {
     setBackupAction('export')
@@ -127,6 +133,20 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
     finally { setBackupAction(undefined) }
   }
 
+  async function stageRestore(path: string) {
+    setBackupAction('restore')
+    setBackupError('')
+    try {
+      await StageDatabaseRestore(path)
+      setRestoreQueued(true)
+      setRestoreConfirmation(false)
+    } catch (cause: unknown) {
+      setBackupError(errorMessage(cause))
+    } finally {
+      setBackupAction(undefined)
+    }
+  }
+
   return (
     <section className="panel storage-panel" aria-labelledby="storage-heading">
       <header className="panel-header flex items-center">
@@ -139,6 +159,15 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
           {storage.kind === 'ready' && <span className="schema-version">Schema v{storage.status.schemaVersion}</span>}
         </div>
         {storage.kind === 'error' && <p className="storage-error">{storage.message}</p>}
+        {storage.kind === 'ready' && storage.status.restoreError &&
+          <p className="chess-message error" role="alert">{message(language, 'backupRestoreFailed')} {storage.status.restoreError}</p>}
+        {storage.kind === 'ready' && storage.status.restoreSafetyBackup && <>
+          {!storage.status.restoreError && <p role="status">{message(language, 'backupRestoreComplete')}</p>}
+          <dl className="database-location">
+            <dt>{message(language, 'backupRestoreSafety')}</dt>
+            <dd>{storage.status.restoreSafetyBackup}</dd>
+          </dl>
+        </>}
         {details && storage.kind === 'ready' && (
           <dl className="database-location">
             <dt>Database file</dt>
@@ -157,6 +186,7 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
         </div>
         <p className="card-note">Copy saved games, analyses, and training history to a SQLite file.</p>
         {backupPath && <dl className="database-location" role="status"><dt>Backup saved</dt><dd>{backupPath}</dd></dl>}
+        {restoreQueued && <p className="chess-message success" role="status">{message(language, 'backupRestoreQueued')}</p>}
         {backupPreview && <>
           <dl className="database-location" role="status">
             <dt>Backup passed SQLite integrity check</dt><dd>{backupPreview.path}</dd>
@@ -174,11 +204,30 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
             </div>
             <p className="card-note">Recover reviews for matching games in My Games. Existing analyses stay in your library.</p>
           </div>}
+          {storage.kind === 'ready' && !restoreQueued &&
+            <button className="chess-button" type="button" disabled={Boolean(backupAction)} onClick={() => {
+              setBackupError('')
+              setRestoreConfirmation(true)
+            }}>{message(language, 'backupRestoreFull')}</button>}
         </>}
         {recoveredGames && <p role="status">{recoveredGames.added} games recovered · {recoveredGames.duplicates} duplicates skipped. <a href="#games">Open My Games</a></p>}
         {recoveredReviews && <p role="status">{recoveredReviews.added} reviews recovered · {recoveredReviews.kept} existing analyses kept · {recoveredReviews.missing} games missing.</p>}
-        {backupError && <p className="chess-message error" role="alert">{backupError}</p>}
+        {backupError && !restoreConfirmation && <p className="chess-message error" role="alert">{backupError}</p>}
       </div>}
+      {restoreConfirmation && backupPreview &&
+        <Dialog title={message(language, 'backupRestoreFull')} onClose={() => { if (!backupAction) setRestoreConfirmation(false) }}>
+          <p>{message(language, 'backupRestoreWarning')}</p>
+          <p className="database-location">{backupPreview.path}</p>
+          {backupError && <p className="chess-message error" role="alert">{backupError}</p>}
+          <footer className="dialog-actions">
+            <button className="chess-button" type="button" autoFocus disabled={Boolean(backupAction)}
+              onClick={() => setRestoreConfirmation(false)}>{message(language, 'labCancel')}</button>
+            <button className="chess-button" type="button" disabled={Boolean(backupAction)}
+              onClick={() => void stageRestore(backupPreview.path)}>
+              {message(language, backupAction === 'restore' ? 'backupRestorePreparing' : 'backupRestoreConfirm')}
+            </button>
+          </footer>
+        </Dialog>}
       {details && <details className="third-party-notices">
         <summary>Third-party notices</summary>
         <h3>Chessnut pieces</h3>

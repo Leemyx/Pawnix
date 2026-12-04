@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"time"
@@ -8,6 +9,15 @@ import (
 	"chessnexus/internal/storage"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
+
+func (app *App) StageDatabaseRestore(path string) error {
+	if app.storageErr != nil {
+		return app.storageErr
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 2*time.Minute)
+	defer cancel()
+	return app.store.StageRestore(ctx, path)
+}
 
 func (app *App) PreviewDatabaseBackup() (*storage.BackupPreview, error) {
 	path, err := runtime.OpenFileDialog(app.ctx, runtime.OpenDialogOptions{

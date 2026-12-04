@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Restore the full database
+
+In **Settings → Storage**, inspect a backup, choose **Restore entire database**, and confirm. Close and reopen Chess Nexus to apply the restore. Startup saves a timestamped safety copy alongside the live database and restores the games, analyses, linked records and database settings in one transaction.
+
+Full restore accepts the current SQLite schema. Separate import and review recovery remain available. Preferences held outside SQLite are independent of database backups.
+
+Go tests with Stockfish 19, Go vet, all 69 frontend tests, TypeScript and the Windows x64 build passed. Storage tests exercised a disk-backed restore and rollback after a row failed a live constraint. Chrome verified the confirmation, cancellation, retry and startup messages with fixtures at 390, 680 and 1440 pixels.
+
 ## 2026-12-04 — Delete selected games
 
 My Games can remove a single game or several selected games from the current page after confirmation. The confirmation warns about saved analysis and linked records. The app refreshes the filtered library after success and offers a retry when the operation fails.

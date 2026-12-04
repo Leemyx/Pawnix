@@ -36,6 +36,17 @@ func run() error {
 		defer store.Close()
 	}
 
+	var restoreSafety, restoreError string
+	if store != nil {
+		restoreCtx, stopRestore := context.WithTimeout(context.Background(), 2*time.Minute)
+		var err error
+		restoreSafety, err = store.ApplyPendingRestore(restoreCtx)
+		stopRestore()
+		if err != nil {
+			restoreError = err.Error()
+			log.Printf("Restore local storage: %v", err)
+		}
+	}
 	manager := engine.New(loadEngineConfig(store))
 	defer manager.Close()
 	patriciaPrefs := loadPatriciaSettings(store)
@@ -50,7 +61,8 @@ func run() error {
 	}
 	maia := engine.NewMaia(maiaPrefs.Config, maiaPrefs.Enabled)
 	defer maia.Close()
-	app := &App{pubAPI: pubapi.New(), store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia}
+	app := &App{pubAPI: pubapi.New(), store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia,
+		restoreSafety: restoreSafety, restoreError: restoreError}
 	return wails.Run(&options.App{
 		Title:            "Chess Nexus",
 		Width:            1240,
