@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Localized opening catalog
+
+All 35 built-in opening names and study plans are available in English, Romanian and Russian. The same catalog translation is displayed in the variation picker, recommendations, repertoire, and results. Catalog IDs, moves and recognition anchors are shared across languages. User-authored variation names are displayed as entered. The frontend suite checks translation coverage and verifies that translated lines keep their original chess data.
+
+Chrome verified the catalog selector, an opening plan, and a saved repertoire entry after switching languages at 390, 680, and 1440 pixels. The Go suite with Stockfish 19, Go vet, 68 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Global language preference in lessons and opening practice
 
 Settings → General → Appearance continues to save the interface language locally. English, Romanian and Russian now cover top-level page descriptions, shared exercise feedback, both promotion exercises, the promotion chooser, and the primary controls, practice feedback and results summaries in Opening Trainer. Practice feedback stores the move or message key so it can render in the active language without changing the chess notation.

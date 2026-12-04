@@ -1,8 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { identifyOpening, openingLines, openingPositions, openingPracticePly, openingSide, recommendOpening, repertoireDeviation, summarizeOpenings } from '../src/chess/openings.ts'
+import { localizeOpening, openingTranslations } from '../src/chess/openingTranslations.ts'
 
 const uci = (san) => openingPositions(san.split(' ')).moves.map((move) => move.lan)
+
+test('the opening catalog has names and plans in all three interface languages', () => {
+  assert.deepEqual(Object.keys(openingTranslations).sort(), openingLines.map(({ id }) => id).sort())
+  for (const line of openingLines) {
+    assert.equal(localizeOpening(line, 'en'), line)
+    for (const language of ['ro', 'ru']) {
+      const translated = localizeOpening(line, language)
+      assert.ok(translated.name.trim() && translated.idea.trim(), line.id + ' ' + language)
+      assert.equal(translated.id, line.id)
+      assert.equal(translated.san, line.san)
+      assert.equal(translated.anchor, line.anchor)
+      assert.notEqual(translated.idea, line.idea)
+    }
+  }
+})
 
 test('all study variations are legal and deeper openings take priority', () => {
   assert.equal(new Set(openingLines.map(({ id }) => id)).size, openingLines.length)

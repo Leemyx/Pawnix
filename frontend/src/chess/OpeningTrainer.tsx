@@ -9,6 +9,7 @@ import { useStudyTask } from './useStudyTask'
 import { MoveClassification } from './MoveClassification'
 import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
+import { localizeOpening } from './openingTranslations'
 
 const repertoireKey = 'chess-nexus.repertoire.v1'
 type SavedLine = { id: string; name: string; san: string[] }
@@ -120,7 +121,8 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
   const [notation, setNotation] = useState('')
   const [name, setName] = useState('')
   const [lineError, setLineError] = useState('')
-  const lines = [...openingLines, ...repertoire.custom]
+  const localizedCatalog = useMemo(() => openingLines.map((item) => localizeOpening(item, language)), [language])
+  const lines = [...localizedCatalog, ...repertoire.custom]
   const line = lines.find((item) => item.id === selected) ?? lines[0]
   const stats = useMemo(() => summarizeOpenings(games ?? [], side), [games, side])
   const suggested = recommendOpening(side, level, stats)
@@ -214,7 +216,7 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
           </select></label>
           <label>{t('openingVariation')} <select value={line.id} onChange={(event) => chooseVariation(event.target.value)}>
             {(['b', 'w'] as const).map((color) => <optgroup key={color} label={t(color === 'b' ? 'openingBlackDefenses' : 'openingWhiteOpenings')}>
-              {openingLines.filter((item) => openingSide(item) === color).sort((a, b) => a.level - b.level)
+              {localizedCatalog.filter((item) => openingSide(item) === color).sort((a, b) => a.level - b.level)
                 .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </optgroup>)}
             {repertoire.custom.length > 0 && <optgroup label={t('openingCustom')}>
@@ -223,7 +225,7 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
           </select></label>
         </div>
       </div>
-      {suggested && <p>{t('openingSuggested')} <button className="chess-button" onClick={() => setSelected(suggested.id)}>{suggested.name}</button></p>}
+      {suggested && <p>{t('openingSuggested')} <button className="chess-button" onClick={() => setSelected(suggested.id)}>{localizeOpening(suggested, language).name}</button></p>}
       {'idea' in line && <p>{line.idea as string}</p>}
       <div className="engine-actions">
         <button className="chess-button" onClick={() => persist({ ...repertoire, [side]: saved
@@ -257,7 +259,7 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
       {games && <p>{message(language, 'openingSample', { player: subject, count: 40 })}</p>}
       {games && !stats.size && <p>{t('openingNoResults')}</p>}
       {[...stats].map(([id, row]) => <div key={id}>
-        <strong>{openingLines.find((item) => item.id === id)?.name ?? t('openingUnrecognized')}</strong>
+        <strong>{localizedCatalog.find((item) => item.id === id)?.name ?? t('openingUnrecognized')}</strong>
         <p>{message(language, 'openingRecord', { wins: row.wins, draws: row.draws, losses: row.losses })}</p>
       </div>)}
       {selectedStats && <DepartureList key={subject + '|' + side + '|' + line.id} line={line} games={selectedStats.games} ready={ready} />}
