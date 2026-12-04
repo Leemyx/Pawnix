@@ -104,7 +104,7 @@
 
 ### Analysis calibration
 
-The calibration cases in `internal/intelligence/calibration_test.go` load legal FEN and PGN positions. The dataset includes the Opera Game, Fool's Mate, and short test positions. The default test suite checks legality. To measure on Windows, set `CHESS_NEXUS_TEST_STOCKFISH` to a local Stockfish 19 executable and run:
+The calibration cases in `internal/intelligence/calibration_test.go` load legal FEN and PGN positions. The dataset includes the Opera Game, Fool's Mate, and short test positions. Its endgames cover queen promotion, knight promotion that draws by insufficient material, a stalemate trap, and king opposition. The default test suite checks legality. To measure on Windows, set `CHESS_NEXUS_TEST_STOCKFISH` to a local Stockfish 19 executable and run:
 
 ```powershell
 go test ./internal/intelligence -run TestStockfishCalibration -count=1 -v

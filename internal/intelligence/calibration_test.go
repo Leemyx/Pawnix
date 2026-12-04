@@ -29,6 +29,10 @@ var calibrationCases = []calibrationCase{
 	{name: "verified-opera-game-sacrifice", pgn: opera, ply: 30, played: "b3b8", want: Brilliant},
 	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Best},
 	{name: "white-defends-back-rank", fen: "k7/8/8/8/8/8/4R2P/4r1K1 w - - 0 1", played: "e2e1"},
+	{name: "queen-promotion", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8q"},
+	{name: "knight-promotion-gives-up-win", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8n"},
+	{name: "queen-move-stalemates", fen: "k7/2Q5/2K5/8/8/8/8/8 w - - 0 1", played: "c7b6"},
+	{name: "king-takes-opposition", fen: "4k3/8/8/4K3/4P3/8/8/8 b - - 0 1", played: "e8e7"},
 }
 
 func calibrationPosition(t *testing.T, sample calibrationCase) *chess.Position {

@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Product Maturity 7.3, endgame calibration
+
+The calibration set adds four legal endgame cases covering queen promotion, knight promotion that draws by insufficient material, stalemate, and king opposition. A direct Stockfish 19 check at depths 12 and 18 found mate in one instead of the stalemate move and preferred taking the opposition as Black at both depths. The queen promotion was preferred in the unrestricted search at depth 18.
+
+At the two application budgets, the classifier marked both drawing moves as Missed Opportunity. It labeled the winning queen promotion Good at reached depth 8 and Mistake at reached depth 14, even though both evaluations still favored White substantially. Investigate how centipawn differences in already-winning positions affect labels before adjusting classification thresholds.
+
+Go tests with Stockfish 19, Go vet, 66 frontend tests, TypeScript and the Windows x64 Wails build passed. The changes affect the calibration suite and documentation.
+
 ## 2026-12-03 — Product Maturity 7.3, saved review evidence
 
 Completed-game review presents the move classification and replay actions first. The Analysis evidence panel shows actual search depths, saved targets when available, scores and variations. Assessments below the saved initial depth target are marked provisional. Older reports remain readable without target metadata.
