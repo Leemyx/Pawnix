@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, FilePlus, LibraryBig, Search } from 'lucide-react'
-import { FilterGames } from '../../wailsjs/go/main/App'
+import { DeleteGames, FilterGames } from '../../wailsjs/go/main/App'
 import type { storage } from '../../wailsjs/go/models'
-import { NotationDialog } from './NotationDialog'
+import { Dialog, NotationDialog } from './NotationDialog'
+import { message } from '../localization'
+import { usePreferences } from '../preferencesContext'
 import { errorMessage } from './study'
 import { importMessage, storePGN } from './library'
 import { ChessComImport, type useChessComSync } from './ChessComImport'
@@ -15,6 +17,7 @@ const analysisLabels: Record<string, string> = {
 }
 
 export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComSync> }) {
+  const { preferences: { language } } = usePreferences()
   const [search, setSearch] = useState('')
   const [result, setResult] = useState('')
   const [filters, setFilters] = useState(defaultFilters)
@@ -25,12 +28,22 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
   const [importing, setImporting] = useState(false)
+  const [selectedGames, setSelectedGames] = useState<number[]>([])
+  const [deleteSelection, setDeleteSelection] = useState<number[]>()
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [deletedCount, setDeletedCount] = useState(0)
 
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(() => {
       FilterGames(search, result, offset, filters).then(
-        (data) => { if (active) setPage(data) },
+        (data) => {
+          if (active) {
+            setPage(data)
+            setSelectedGames([])
+          }
+        },
         (cause: unknown) => { if (active) setError(errorMessage(cause)) },
       ).finally(() => { if (active) setLoading(false) })
     }, search ? 140 : 0)
@@ -46,6 +59,26 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
     setFilters({ ...filters, [key]: value, ...(key === 'player' && !String(value).trim() ? { side: '' } : {}) })
     setOffset(0)
     refresh()
+  }
+
+  async function removeSelected() {
+    if (deleting || !deleteSelection?.length) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      const count = await DeleteGames(deleteSelection)
+      setDeletedCount(count)
+      setNotice('')
+      setSelectedGames([])
+      setDeleteSelection(undefined)
+      setOffset(0)
+      refresh()
+      setRevision((value) => value + 1)
+    } catch (cause) {
+      setDeleteError(errorMessage(cause))
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const filtered = search || result || Object.values(filters).some(Boolean)
@@ -99,12 +132,23 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
         </details>
         <ChessComImport state={chessCom} />
         {notice && <p className="chess-message success" role="status">{notice}</p>}
+        {deletedCount > 0 && <p className="chess-message success" role="status">{message(language, 'libraryDeleted', { count: deletedCount })}</p>}
         {error && <p className="chess-message error" role="alert">{error}</p>}
         {loading && <p className="library-loading" role="status">Loading games…</p>}
+        {!loading && !error && selectedGames.length > 0 &&
+          <button className="chess-button library-delete-action" type="button" onClick={() => { setDeleteError(''); setDeleteSelection(selectedGames) }}>
+            {message(language, 'libraryDeleteAction', { count: selectedGames.length })}
+          </button>}
         {!loading && !error && page && (page.games.length ? (
           <ul className="game-list">
             {page.games.map((game) => (
               <li key={game.id}>
+                <input type="checkbox" checked={selectedGames.includes(game.id)}
+                  aria-label={message(language, 'librarySelectGame', { white: game.white, black: game.black })}
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked
+                    setSelectedGames((ids) => checked ? [...ids, game.id] : ids.filter((id) => id !== game.id))
+                  }} />
                 <a className="game-row" href={'#analysis/' + game.id}>
                   <div className="game-player-line">
                     <span className="game-player"><span className="side-marker white-side" />{game.white === '?' ? 'Unknown White' : game.white}</span>
@@ -139,9 +183,22 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
           </div>
         )}
       </section>
+      {deleteSelection && <Dialog title={message(language, 'libraryDeleteTitle')} onClose={() => { if (!deleting) setDeleteSelection(undefined) }}>
+        <p>{message(language, 'libraryDeleteWarning', { count: deleteSelection.length })}</p>
+        {deleteError && <p className="chess-message error" role="alert">{message(language, 'libraryDeleteFailed')} {deleteError}</p>}
+        <footer className="dialog-actions">
+          <button className="chess-button" type="button" autoFocus disabled={deleting} onClick={() => setDeleteSelection(undefined)}>
+            {message(language, 'labCancel')}
+          </button>
+          <button className="chess-button" type="button" disabled={deleting} onClick={() => void removeSelected()}>
+            {message(language, deleting ? 'libraryDeleting' : 'libraryDeleteConfirm')}
+          </button>
+        </footer>
+      </Dialog>}
       {importing && <NotationDialog kind="PGN" onClose={() => setImporting(false)} onImport={async (text) => {
         const imported = await storePGN(text)
         setNotice(importMessage(imported.result))
+        setDeletedCount(0)
         setOffset(0)
         refresh()
         setRevision((revision) => revision + 1)

@@ -12,10 +12,11 @@ import (
 
 	"chessnexus/internal/engine"
 	"chessnexus/internal/intelligence"
+	"chessnexus/internal/storage"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const playerProfileSetting = "player_profile_v1"
+const playerProfileSetting = storage.PlayerProfileSetting
 
 type savedPlayerProfile struct {
 	Profile   intelligence.PlayerProfile
@@ -140,7 +141,7 @@ func (app *App) buildPlayerProfile(ctx context.Context, player string, publish f
 	if err != nil {
 		return intelligence.PlayerProfile{}, err
 	}
-	if err := app.store.SaveSetting(ctx, playerProfileSetting, string(data)); err != nil {
+	if err := app.store.SavePlayerProfile(ctx, string(data)); err != nil {
 		return intelligence.PlayerProfile{}, err
 	}
 	return report, nil

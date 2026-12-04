@@ -12,6 +12,28 @@ type ProfileGame struct {
 	Date string `json:"date"`
 }
 
+const PlayerProfileSetting = "player_profile_v1"
+
+// SavePlayerProfile rejects results if a game was removed during analysis.
+func (s *Store) SavePlayerProfile(ctx context.Context, value string) error {
+	result, err := s.db.ExecContext(ctx, `INSERT INTO settings (key, value)
+		SELECT ?, ? WHERE NOT EXISTS (
+			SELECT 1 FROM json_each(?, '$.Games') AS source
+			WHERE NOT EXISTS (SELECT 1 FROM games WHERE id = json_extract(source.value, '$.game.id')))
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, PlayerProfileSetting, value, value)
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return errors.New("a game was deleted during profile analysis")
+	}
+	return nil
+}
+
 func (s *Store) ProfileGames(ctx context.Context, player string) ([]ProfileGame, error) {
 	player = strings.TrimSpace(player)
 	if player == "" || len(player) > 100 || strings.ContainsAny(player, "\r\n\x00") {

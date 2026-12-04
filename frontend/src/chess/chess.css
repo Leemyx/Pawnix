@@ -361,6 +361,9 @@ button.evaluation-bar { cursor: pointer; }
 .library-empty p, .library-loading { color: var(--muted); font-size: 13px; }
 .library-loading { margin: 20px 0; }
 .game-list { margin-top: 15px; }
+.game-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.game-list > li > input { width: 18px; height: 18px; accent-color: var(--accent); }
+.library-delete-action { margin-top: 12px; }
 .game-list li + li { margin-top: 6px; }
 .game-row {
   display: grid;

@@ -30,6 +30,15 @@ func (app *App) ListGames(search, result string, offset int) (storage.GamePage, 
 	return app.store.ListGames(ctx, search, result, offset)
 }
 
+func (app *App) DeleteGames(ids []int64) (int, error) {
+	if app.storageErr != nil {
+		return 0, app.storageErr
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 10*time.Second)
+	defer cancel()
+	return app.store.DeleteGames(ctx, ids)
+}
+
 func (app *App) GamePGN(id int64) (string, error) {
 	if app.storageErr != nil {
 		return "", app.storageErr

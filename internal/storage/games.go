@@ -17,8 +17,12 @@ import (
 
 const MaxPGNBytes = 4 * 1024 * 1024
 const gamePageSize = 40
-const insertGame = `INSERT INTO games (fingerprint, pgn, white, black, event, played_on, search_text, result, plies, time_class)
- VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(fingerprint) DO NOTHING`
+
+// Both PGN import and backup recovery use the same ID allocation after deletions.
+const insertGame = `INSERT INTO games (id, fingerprint, pgn, white, black, event, played_on, search_text, result, plies, time_class)
+ VALUES (MAX(COALESCE((SELECT MAX(id) FROM games), 0),
+             COALESCE((SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'deleted_game_id_floor'), 0)) + 1,
+         ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(fingerprint) DO NOTHING`
 
 var uciMove = regexp.MustCompile(`^[a-h][1-8][a-h][1-8][qrbn]?$`)
 

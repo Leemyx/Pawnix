@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Delete selected games
+
+My Games can remove a single game or several selected games from the current page after confirmation. The confirmation warns about saved analysis and linked records. The app refreshes the filtered library after success and offers a retry when the operation fails.
+
+SQLite removes the games, review reports, checkpoints, metrics and linked records atomically. A stale selection rolls back the transaction. Saved profiles that reference a deleted game are invalidated, and future imports and backup recovery cannot reuse deleted game IDs.
+
+Go tests with Stockfish 19, Go vet, all 69 frontend tests, TypeScript and the Windows x64 Wails build passed. A fixture-backed Chrome check covered cancel, retry, single deletion, and bulk deletion at 390, 680 and 1440 pixels in Romanian, Russian and English respectively.
+
 ## 2026-12-04 — Windows CI
 
 Added a GitHub Actions workflow for pushes and pull requests targeting `main` and for manual runs. It builds the Windows x64 application with Wails 2.17.1, including binding generation, a lockfile-based desktop frontend install, and TypeScript compilation. The build supplies the embedded frontend for the Go test and vet steps. Frontend tests run with Node.js 24.
