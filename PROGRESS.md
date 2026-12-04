@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Product Maturity 7.3, rook underpromotion
+
+Two calibration cases compare promotions from the same endgame position. At reached depths 8 and 14, Stockfish 19 found mate in two after promoting to a rook and scored the immediate stalemate after promoting to a queen as a draw. The application classified the moves as Best and Missed Opportunity, respectively.
+
+An independent replay confirmed that queen promotion is immediate stalemate and that the only reply to rook promotion is followed by checkmate. The Go suite with Stockfish 19, Go vet, 66 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Product Maturity 7.3, Black back-rank defense
 
 Two calibration cases compare Black capturing the checking rook with retreating the king and exposing the defending rook. Stockfish 19 classified the capture Great at reached depths 12 and 18 and the retreat Blunder at reached depths 8 and 14.
