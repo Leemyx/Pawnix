@@ -104,13 +104,13 @@
 
 ### Analysis calibration
 
-The calibration cases in `internal/intelligence/calibration_test.go` load legal FEN and PGN positions. The dataset includes the Opera Game, Fool's Mate, and short test positions. Its endgames cover queen promotion, knight promotion that draws by insufficient material, a stalemate trap, and king opposition. The default test suite checks legality. To measure on Windows, set `CHESS_NEXUS_TEST_STOCKFISH` to a local Stockfish 19 executable and run:
+The calibration cases in `internal/intelligence/calibration_test.go` load legal FEN and PGN positions. The dataset includes the Opera Game, Fool's Mate, and short test positions. One middlegame position compares a safe queen retreat with an advance that leaves the queen open to capture. Its endgames cover queen promotion, knight promotion that draws by insufficient material, a stalemate trap, and king opposition. The default test suite checks legality. To measure on Windows, set `CHESS_NEXUS_TEST_STOCKFISH` to a local Stockfish 19 executable and run:
 
 ```powershell
 go test ./internal/intelligence -run TestStockfishCalibration -count=1 -v
 ```
 
-The run uses one thread, a 32 MiB hash, depth targets 8/12 and 14/18 for probing and verification, and time limits of 1.5 and 5 seconds per corresponding search. The report records reached depth and White-perspective scores for the played and preferred moves. Mate scores use their own scale. Tests pin the classification for selected forced mates and the verified Opera Game sacrifice. For the remaining cases, the logged results help compare search settings. This small set cannot establish general-purpose classification thresholds.
+The run uses one thread, a 32 MiB hash, depth targets 8/12 and 14/18 for probing and verification, and time limits of 1.5 and 5 seconds per corresponding search. The report records reached depth and White-perspective scores for the played and preferred moves. Mate scores use their own scale. Tests pin the classification for selected forced mates. The Opera Game calibration accepts Best with the expected mate in two if the search finishes below the Brilliant depth requirement. The dedicated brilliance integration test still requires verified Brilliant. For the remaining cases, the logged results help compare search settings. This small set cannot establish general-purpose classification thresholds.
 
 Completed-game review summarizes the move and its replay actions first. Analysis evidence expands to show evaluation scores, continuations and the reached search depths. Saved initial and targeted verification depths appear when present. A reached depth below the saved initial target is labeled provisional.
 

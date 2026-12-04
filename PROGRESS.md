@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Product Maturity 7.3, queen safety in the middlegame
+
+Two calibration cases share a middlegame position with an extra White rook. At reached depths 8 and 14, the queen retreat retained a White advantage of 660 and 806 centipawns and received Inaccuracy and Best. Advancing the queen exposed it to a knight capture and gave Black a 200 and 244 centipawn advantage. The classifier called the latter Missed Opportunity at both budgets, exposing a case where that label takes precedence over a swing to a clearly worse position.
+
+The Opera Game calibration now accepts the expected mate in two with a Best grade when reached depth falls below the Brilliant requirement. The dedicated Brilliant integration test retains its strict verification assertion.
+
+The serial Go suite with Stockfish 19, Go vet, 66 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Product Maturity 7.3, preserved winning advantage
 
 The shared classifier labels a moderate centipawn loss as Inaccuracy when the mover retains a clear winning advantage. Deterministic tests cover both colors, the advantage floor, a larger loss, and a surrendered win. Stockfish 19 calibration gives the queen promotion Good at reached depth 8 and Inaccuracy at reached depth 14. The knight promotion and stalemate are Missed Opportunity at both budgets.
