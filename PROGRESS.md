@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Analysis Lab layout and localization
+
+Analysis Lab keeps position navigation under the board. The side panel switches between engine, moves, saved-game review and comparison. An eligible saved game opens on review, while a free position opens on the engine. Hidden panels retain their existing analysis and review state while switching. Game and position actions are grouped in a disclosure below the board. At narrower widths the active panel follows the board in one column.
+
+The panel selector, board toolbar, replay controls, game-tool actions and engine controls follow the saved language. Some board explanations, review evidence, comparison copy and backend messages still use English.
+
+Chrome verified the layout at 390, 680 and 1440 pixels, including saved-review defaults, panel switching, replay, import dialog access and localized engine controls. Go tests with Stockfish 19, Go vet, 68 frontend tests, TypeScript and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Playing style and workspace settings localization
 
 The global playing-style picker, appearance and offline play settings, and Brilliant detection settings now follow the saved English, Romanian or Russian interface language. Translated options submit the original style IDs, theme IDs and numeric preference values. The success message for saving analysis preferences renders in the active language.

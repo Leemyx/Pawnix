@@ -5,6 +5,42 @@
   align-items: start;
 }
 .analysis-side { min-width: 0; display: grid; gap: 16px; }
+.analysis-workbench { grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); }
+.analysis-board-column, .analysis-inspector { min-width: 0; display: grid; gap: 12px; }
+.analysis-board-stage .board-status strong { flex: 0 1 auto; }
+.analysis-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.analysis-views .chess-button { flex: 1 1 auto; justify-content: center; background: transparent; border-color: transparent; }
+.analysis-views .chess-button[aria-pressed="true"] { background: #49365f; color: #fff; border-color: #7b60a1; }
+.analysis-replay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 10px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 0 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.analysis-replay .move-navigation { padding: 0; border-top: 0; }
+.analysis-replay .chess-icon-button { min-width: 36px; }
+.analysis-board-stage .teaching-controls { margin: 12px 0 0; }
+.analysis-board-stage .teaching-instruction { margin-top: 8px; }
+.analysis-tools > summary { cursor: pointer; font-weight: 650; }
+.analysis-tools[open] > summary { margin-bottom: 12px; }
+.analysis-inspector .move-list { max-height: min(55vh, 470px); }
+@media (max-width: 960px) {
+  .analysis-workbench { grid-template-columns: minmax(0, 1fr); }
+}
 .coordinate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .board-panel {
   min-width: 0;
