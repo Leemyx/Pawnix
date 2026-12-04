@@ -76,7 +76,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     setMatch(createOfflineMatch({ id: crypto.randomUUID(), color, training, adaptive: adaptive && !source,
       level: adaptive ? adaptiveTier : level, baseMs, incrementMs },
       { White: color === 'w' ? name : 'Stockfish', Black: color === 'b' ? name : 'Stockfish',
-        Event: source ? 'Offline position replay' : 'Offline vs Stockfish', Site: 'Chess Nexus',
+        Event: source ? 'Offline position replay' : 'Offline vs Stockfish', Site: 'Pawnix',
         Date: pgnDate, TimeControl: baseMs ? baseMs / 1000 + '+' + incrementMs / 1000 : '-' }, stamp, source))
   }
 

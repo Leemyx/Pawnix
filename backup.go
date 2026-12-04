@@ -21,7 +21,7 @@ func (app *App) StageDatabaseRestore(path string) error {
 
 func (app *App) PreviewDatabaseBackup() (*storage.BackupPreview, error) {
 	path, err := runtime.OpenFileDialog(app.ctx, runtime.OpenDialogOptions{
-		Title:   "Inspect Chess Nexus backup",
+		Title:   "Inspect Pawnix backup",
 		Filters: []runtime.FileFilter{{DisplayName: "SQLite database", Pattern: "*.db"}},
 	})
 	if err != nil || path == "" {
@@ -53,8 +53,8 @@ func (app *App) ExportDatabaseBackup() (string, error) {
 		return "", app.storageErr
 	}
 	path, err := runtime.SaveFileDialog(app.ctx, runtime.SaveDialogOptions{
-		Title:           "Save Chess Nexus backup",
-		DefaultFilename: "ChessNexus-backup-" + time.Now().Format("2006-01-02-150405") + ".db",
+		Title:           "Save Pawnix backup",
+		DefaultFilename: "Pawnix-backup-" + time.Now().Format("2006-01-02-150405") + ".db",
 		Filters:         []runtime.FileFilter{{DisplayName: "SQLite database", Pattern: "*.db"}},
 	})
 	if err != nil || path == "" {

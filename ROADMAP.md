@@ -1,4 +1,4 @@
-# Chess Nexus roadmap
+# Pawnix roadmap
 
 | Phase | Scope | Status |
 | --- | --- | --- |

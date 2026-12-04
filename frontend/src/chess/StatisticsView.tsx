@@ -273,6 +273,6 @@ export function StatisticsView({ username, contact, importRevision }: { username
       {openingError && <p className="chess-message error" role="alert">{openingError}</p>}
     </div>
     <PracticeInsights player={filter.player} />
-    <p className="card-note">Chess Nexus is an independent application. Public rating data is provided by Chess.com.</p>
+    <p className="card-note">Pawnix is an independent application. Public rating data is provided by Chess.com.</p>
   </div>
 }

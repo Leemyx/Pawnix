@@ -1,8 +1,8 @@
-# Chess Nexus progress
+# Pawnix progress
 
 ## 2026-12-04 — Restore the full database
 
-In **Settings → Storage**, inspect a backup, choose **Restore entire database**, and confirm. Close and reopen Chess Nexus to apply the restore. Startup saves a timestamped safety copy alongside the live database and restores the games, analyses, linked records and database settings in one transaction.
+In **Settings → Storage**, inspect a backup, choose **Restore entire database**, and confirm. Close and reopen Pawnix to apply the restore. Startup saves a timestamped safety copy alongside the live database and restores the games, analyses, linked records and database settings in one transaction.
 
 Full restore accepts the current SQLite schema. Separate import and review recovery remain available. Preferences held outside SQLite are independent of database backups.
 
@@ -482,7 +482,7 @@ Mistake Replay and Daily Training select the side from the saved Player Profile 
 
 ## 2026-11-30 — Live Qwen 3.5 9B verification
 
-The loaded Qwen 3.5 9B model initially returned a selection Chess Nexus rejected, and the offline evidence appeared. The structured-selection request now disables thinking for Qwen 3.5. Two live explanations through the Chess Nexus backend used Stockfish 19 evidence and returned valid selections in 2.7 and 1.2 seconds for the reply and plan questions. These are single-run timings. [Qwen 3.5 model settings](https://lmstudio.ai/models/unsloth/qwen3.5-9b)
+The loaded Qwen 3.5 9B model initially returned a selection Pawnix rejected, and the offline evidence appeared. The structured-selection request now disables thinking for Qwen 3.5. Two live explanations through the Pawnix backend used Stockfish 19 evidence and returned valid selections in 2.7 and 1.2 seconds for the reply and plan questions. These are single-run timings. [Qwen 3.5 model settings](https://lmstudio.ai/models/unsloth/qwen3.5-9b)
 
 ## 2026-11-30 — Phase 6
 
@@ -635,8 +635,8 @@ Phase 2 adds the interactive board, chess rules, and local PGN/FEN import. Stock
 ### Windows launch
 
 ```powershell
-Set-Location 'C:\Personal\ProjectAI\Chess'
-.\build\bin\ChessNexus.exe
+# Run from the repository root.
+.\build\bin\Pawnix.exe
 ```
 
 To install the pinned CLI into the project and rebuild from source, run the following in PowerShell from the repository root.
@@ -645,7 +645,7 @@ To install the pinned CLI into the project and rebuild from source, run the foll
 $env:GOBIN = Join-Path $PWD '.tools'
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 .\.tools\wails.exe build -platform windows/amd64
-.\build\bin\ChessNexus.exe
+.\build\bin\Pawnix.exe
 ```
 
 ### Overview artwork

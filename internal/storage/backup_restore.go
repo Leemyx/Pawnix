@@ -44,7 +44,7 @@ func (s *Store) ApplyPendingRestore(ctx context.Context) (string, error) {
 	if err := os.Rename(pending, claimed); err != nil {
 		return "", fmt.Errorf("claim pending restore: %w", err)
 	}
-	safety := filepath.Join(filepath.Dir(s.path), "ChessNexus-before-restore-"+stamp+".db")
+	safety := filepath.Join(filepath.Dir(s.path), "Pawnix-before-restore-"+stamp+".db")
 	if err := s.ExportBackup(ctx, safety); err != nil {
 		return "", fmt.Errorf("create safety backup before restoring: %w", err)
 	}

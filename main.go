@@ -64,7 +64,7 @@ func run() error {
 	app := &App{pubAPI: pubapi.New(), store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia,
 		restoreSafety: restoreSafety, restoreError: restoreError}
 	return wails.Run(&options.App{
-		Title:            "Chess Nexus",
+		Title:            "Pawnix",
 		Width:            1240,
 		Height:           800,
 		MinWidth:         640,

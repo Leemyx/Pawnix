@@ -30,7 +30,7 @@ func TestCompletedArchivesAndConditionalRequests(t *testing.T) {
 	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		url := r.URL.String()
 		requests = append(requests, url)
-		if r.UserAgent() != "ChessNexus/1.0 (contact: fixture@example.org)" {
+		if r.UserAgent() != "Pawnix/1.0 (contact: fixture@example.org)" {
 			t.Fatalf("user agent = %q", r.UserAgent())
 		}
 		if len(requests) > 3 {
@@ -94,7 +94,7 @@ func TestRateLimitAndUntrustedArchive(t *testing.T) {
 func TestRatingsUsePublicCategoriesOnly(t *testing.T) {
 	c := New()
 	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
-		if r.URL.String() != endpoint+"demo/stats" || r.UserAgent() != "ChessNexus/1.0" {
+		if r.URL.String() != endpoint+"demo/stats" || r.UserAgent() != "Pawnix/1.0" {
 			t.Fatal("unexpected ratings request", r.URL)
 		}
 		return fixtureResponse(http.StatusOK, map[string]any{

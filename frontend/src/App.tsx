@@ -96,9 +96,9 @@ export function App() {
     <div className="shell grid" data-workspace={preferences.workspace} data-board={preferences.board} data-motion={preferences.animations}>
       <button className="skip-content" type="button" onClick={() => main.current?.focus()}>{t('skipContent')}</button>
       <aside className="sidebar flex flex-col" aria-label="Sidebar">
-        <a className="brand flex items-center" href="#overview" aria-label="Chess Nexus overview">
+        <a className="brand flex items-center" href="#overview" aria-label="Pawnix overview">
           <span className="brand-mark" aria-hidden="true">♞</span>
-          <span className="brand-name">Chess<span> Nexus</span></span>
+          <span className="brand-name">Pawn<span>ix</span></span>
         </a>
         <nav className="navigation" aria-label={t('mainNavigation')}>
           {navigation.map((group) => (

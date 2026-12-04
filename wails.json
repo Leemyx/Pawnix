@@ -1,10 +1,10 @@
 {
   "$schema": "https://wails.io/schemas/config.v2.json",
-  "name": "Chess Nexus",
-  "outputfilename": "ChessNexus",
+  "name": "Pawnix",
+  "outputfilename": "Pawnix",
   "info": {
-    "companyName": "Chess Nexus",
-    "productName": "Chess Nexus",
+    "companyName": "Pawnix",
+    "productName": "Pawnix",
     "productVersion": "0.2.0",
     "comments": "Local chess workspace"
   },

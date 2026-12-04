@@ -1,8 +1,8 @@
-# Chess Nexus — AGENTS.md
+# Pawnix — AGENTS.md
 
 ## 1. Product Vision
 
-Chess Nexus is a free, offline-first desktop application for chess analysis, game management, and local play.
+Pawnix is a free, offline-first desktop application for chess analysis, game management, and local play.
 
 Provide reliable analysis of chess positions and completed games, with evidence that users can inspect on the board.
 
@@ -233,7 +233,7 @@ Clearly distinguish verified results from assumptions.
 
 ## 14. Fair Play
 
-Chess Nexus is intended for local play and analysis of completed games.
+Pawnix is intended for local play and analysis of completed games.
 
 Do not implement unauthorized real-time assistance during competitive online games.
 

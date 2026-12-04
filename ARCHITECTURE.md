@@ -1,4 +1,4 @@
-# Chess Nexus architecture
+# Pawnix architecture
 
 ## Phase 1
 
@@ -43,7 +43,7 @@
 ## Multi-engine stage 3
 
 - **Patricia** — A separate instance of the existing UCI worker validates the Patricia identity and required options. It accepts Patricia's MultiPV field order and normalizes score perspective. Patricia 5.1 ignores `searchmoves`, so its adapter rejects restricted searches. Its MultiPV lines supply attacking candidates for later ranking. Stockfish supplies objective evaluations and restricted verification.
-- **Setup and resources** — A separate SQLite settings entry stores enabled state, executable path, and resource limits. The default is disabled. The Balanced preset uses up to 2 threads, 64 MiB of hash, 3 lines, and a 1.5-second limit at depth 14. Disabling the engine cancels pending work and closes its process. The configured executable supplies the embedded networks and identifies the cached results along with its UCI name and search settings. Chess Nexus uses a separately installed CPU executable. [Patricia 5.1 release](https://github.com/Adam-Kulju/Patricia/releases/tag/5.1) · [MIT license](https://raw.githubusercontent.com/Adam-Kulju/Patricia/5.1/LICENSE)
+- **Setup and resources** — A separate SQLite settings entry stores enabled state, executable path, and resource limits. The default is disabled. The Balanced preset uses up to 2 threads, 64 MiB of hash, 3 lines, and a 1.5-second limit at depth 14. Disabling the engine cancels pending work and closes its process. The configured executable supplies the embedded networks and identifies the cached results along with its UCI name and search settings. Pawnix uses a separately installed CPU executable. [Patricia 5.1 release](https://github.com/Adam-Kulju/Patricia/releases/tag/5.1) · [MIT license](https://raw.githubusercontent.com/Adam-Kulju/Patricia/5.1/LICENSE)
 
 ## Multi-engine stage 4
 
@@ -58,7 +58,7 @@
 ## Multi-engine stage 6
 
 - **Maia** — A separate optional UCI worker uses the installed Lc0 executable with a Maia v1 rating model. Models cover Lichess target ratings from 1100 through 1900 in steps of 100. The adapter uses one node and one line for prediction. Cache identity includes the network and rating. Analysis Lab shows the predicted move separately from Stockfish evaluation. The UCI integration exposes one prediction per position. [Maia instructions](https://github.com/CSSLab/maia-chess#how-to-run-maia)
-- **Model distribution** — Chess Nexus loads separately installed official weights. Test downloads remain in the ignored development directory. Maia's repository is GPL-3.0. The upstream discussion refers to upstream licenses for model redistribution. [Official release](https://github.com/CSSLab/maia-chess/releases/tag/v1.0) · [License discussion](https://github.com/CSSLab/maia-chess/issues/76)
+- **Model distribution** — Pawnix loads separately installed official weights. Test downloads remain in the ignored development directory. Maia's repository is GPL-3.0. The upstream discussion refers to upstream licenses for model redistribution. [Official release](https://github.com/CSSLab/maia-chess/releases/tag/v1.0) · [License discussion](https://github.com/CSSLab/maia-chess/issues/76)
 
 ## Multi-engine stage 7
 

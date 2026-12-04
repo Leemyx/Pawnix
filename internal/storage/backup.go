@@ -66,7 +66,7 @@ func inspectBackup(ctx context.Context, tx *sql.Tx, path string) (BackupPreview,
 		return BackupPreview{}, err
 	}
 	if tables != 8 {
-		return BackupPreview{}, errors.New("this file is missing Chess Nexus database tables")
+		return BackupPreview{}, errors.New("this file is missing Pawnix database tables")
 	}
 	var integrity string
 	if err := tx.QueryRowContext(ctx, "PRAGMA quick_check(1)").Scan(&integrity); err != nil {

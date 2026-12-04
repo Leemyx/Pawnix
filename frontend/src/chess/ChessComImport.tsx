@@ -71,7 +71,7 @@ export function ChessComImport({ state }: { state: ReturnType<typeof useChessCom
           onChange={(event) => setDraft({ ...draft, automatic: event.target.checked })} /> Sync every 12 hours while open</label>
         <button className="chess-button primary" disabled={state.busy}>{state.busy ? 'Importing…' : 'Sync completed games'}</button>
       </form>
-      <small>Chess Nexus is an independent app. Chess.com provides the public game archives.</small>
+      <small>Pawnix is an independent app. Chess.com provides the public game archives.</small>
       {state.message && <p className="chess-message success" role="status">{state.message}</p>}
       {state.error && <p className="chess-message error" role="alert">{state.error}</p>}
     </details>

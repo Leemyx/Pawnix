@@ -106,9 +106,9 @@ func userAgent(contact string) (string, error) {
 		return "", errors.New("invalid PubAPI contact")
 	}
 	if contact == "" {
-		return "ChessNexus/1.0", nil
+		return "Pawnix/1.0", nil
 	}
-	return "ChessNexus/1.0 (contact: " + contact + ")", nil
+	return "Pawnix/1.0 (contact: " + contact + ")", nil
 }
 
 func (c *Client) CompletedGames(ctx context.Context, username, contact string, limit int) ([]storage.GameInput, error) {
