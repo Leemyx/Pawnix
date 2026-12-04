@@ -19,6 +19,7 @@ type calibrationCase struct {
 }
 
 const middlegameExtraRook = "r2q2k1/ppp2ppp/2np1n2/4p3/3QP3/2NP1N2/PPP2PPP/R4RK1 w - - 0 1"
+const blackBackRankCheck = "4R1k1/4r2p/8/2B5/8/8/5P2/K7 b - - 0 1"
 
 var calibrationCases = []calibrationCase{
 	{name: "quiet-development", pgn: "1. d4 d5 2. Nf3 *", ply: 2, played: "g1f3"},
@@ -33,6 +34,8 @@ var calibrationCases = []calibrationCase{
 	{name: "queen-advance-hangs-queen", fen: middlegameExtraRook, played: "d4d5", want: Blunder},
 	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Best},
 	{name: "white-defends-back-rank", fen: "k7/8/8/8/8/8/4R2P/4r1K1 w - - 0 1", played: "e2e1"},
+	{name: "black-captures-checking-rook", fen: blackBackRankCheck, played: "e7e8", want: Great},
+	{name: "black-retreat-leaves-rook-exposed", fen: blackBackRankCheck, played: "g8f7", want: Blunder},
 	{name: "queen-promotion", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8q"},
 	{name: "knight-promotion-gives-up-win", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8n"},
 	{name: "queen-move-stalemates", fen: "k7/2Q5/2K5/8/8/8/8/8 w - - 0 1", played: "c7b6"},

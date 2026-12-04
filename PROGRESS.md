@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Product Maturity 7.3, Black back-rank defense
+
+Two calibration cases compare Black capturing the checking rook with retreating the king and exposing the defending rook. Stockfish 19 classified the capture Great at reached depths 12 and 18 and the retreat Blunder at reached depths 8 and 14.
+
+The serial Go suite with Stockfish 19, Go vet, 66 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Product Maturity 7.3, winning-to-losing move grades
 
 The shared classifier now reserves Missed Opportunity for a surrendered win within the defensible evaluation range. A move that drops below −160 centipawns from a winning alternative is a Blunder. The same floor applies when the best move forces mate and the played move leaves a clear centipawn disadvantage. Regression coverage includes both colors, the floor boundary, and the queen blunder in the two-budget Stockfish calibration.
