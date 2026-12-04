@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Color, Piece, Square } from 'chess.js'
-import { colorName, pieceNames } from './study'
+import { message, type Message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 import { BoardArrows, type BoardArrow, type TeachingArrow } from './BoardArrows'
 import type { BoardMove } from './arrowGeometry'
@@ -9,6 +9,10 @@ import { classificationLabel, MoveClassification } from './MoveClassification'
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
 const squares = Array.from({ length: 64 }, (_, index) => (files[index % 8] + (8 - Math.floor(index / 8))) as Square)
+const boardPieceNames = {
+  w: { p: 'boardWhitePawn', n: 'boardWhiteKnight', b: 'boardWhiteBishop', r: 'boardWhiteRook', q: 'boardWhiteQueen', k: 'boardWhiteKing' },
+  b: { p: 'boardBlackPawn', n: 'boardBlackKnight', b: 'boardBlackBishop', r: 'boardBlackRook', q: 'boardBlackQueen', k: 'boardBlackKing' },
+} as const
 
 export function PieceImage({ piece }: { piece: Piece }) {
   return <img className="chess-piece" src={assets['../assets/pieces/' + piece.color + piece.type.toUpperCase() + '.svg']} alt="" draggable={false} />
@@ -41,6 +45,7 @@ export function Chessboard({
   checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
+  const t = (key: Message) => message(preferences.language, key)
   const showCoordinates = coordinates ?? preferences.coordinates
   const keyboardHelpId = useId()
   const board = useRef<HTMLDivElement>(null)
@@ -117,12 +122,12 @@ export function Chessboard({
 
   const ghostPiece = ghost && pieces.get(ghost.from)
   return (
-    <div className="chessboard" ref={board} role="group" aria-label={colorName(orientation) + ' facing chessboard'}
+    <div className="chessboard" ref={board} role="group" aria-label={t(orientation === 'w' ? 'boardWhiteFacing' : 'boardBlackFacing')}
       aria-describedby={keyboardHelpId}
       onPointerMove={movePointer} onPointerUp={(event) => finishPointer(event, false)}
       onPointerCancel={(event) => finishPointer(event, true)} onLostPointerCapture={(event) => finishPointer(event, true)}>
       <span className="board-keyboard-help" id={keyboardHelpId}>
-        Use the arrow keys to move between squares.{onSelect && ' Press Enter or Space to select the focused square.'}
+        {t('boardArrowKeys')}{onSelect && ' ' + t('boardSelectKey')}
       </span>
       <div className="board-squares">
       {order.map((square, index) => {
@@ -140,12 +145,14 @@ export function Chessboard({
           canDrag && 'movable-square',
           teachingStart && 'teaching-start', teachingEnd && 'teaching-end',
         ].filter(Boolean).join(' ')
-        const label = square + (piece ? ', ' + colorName(piece.color) + ' ' + pieceNames[piece.type] : ', empty') +
-          (target ? piece ? ', legal capture' : ', legal destination' : '') +
-          (checkedKing === square ? ', in check' : '') +
-          (lastMove?.from === square ? ', last move started here' : lastMove?.to === square ? ', last move ended here' : '') +
-          (teachingStart ? ', suggested starting square' : teachingEnd ? ', suggested destination square' : '') +
-          (classificationText ? ', ' + classificationText : '')
+        const label = [
+          square, t(piece ? boardPieceNames[piece.color][piece.type] : 'boardEmpty'),
+          target && t(piece ? 'boardCapture' : 'boardDestination'),
+          checkedKing === square && t('boardInCheck'),
+          lastMove?.from === square ? t('boardMoveStart') : lastMove?.to === square && t('boardMoveEnd'),
+          teachingStart ? t('boardSuggestedStart') : teachingEnd && t('boardSuggestedEnd'),
+          classificationText,
+        ].filter(Boolean).join(', ')
         return (
           <button
             className={className} key={square} data-square={square} type="button"

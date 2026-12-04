@@ -9,48 +9,48 @@ import { rookMateExercises, queenMateExercises } from './endgameExercises'
 import { knightDevelopmentExercises, bishopDevelopmentExercises } from './openingExercises'
 
 const lessons = [
-  { piece: 'n', name: 'Knight', exercises: knightExercises,
-    rule: 'A knight moves two squares in one direction and one square sideways. It can jump over pieces.' },
-  { piece: 'q', name: 'Queen', exercises: queenExercises,
-    rule: 'A queen moves along a row, a column, or a diagonal until a piece blocks its path.' },
-  { piece: 'k', name: 'King', exercises: kingExercises,
-    rule: 'A king moves one square in any direction, as long as the destination is safe.' },
-  { piece: 'p', name: 'Pawn', exercises: pawnExercises,
-    rule: 'A pawn moves straight toward the other side of the board and captures one square diagonally forward.' },
+  { piece: 'n', name: 'lessonChoiceKnight', exercises: knightExercises,
+    rule: 'lessonChoiceKnightRule' },
+  { piece: 'q', name: 'lessonChoiceQueen', exercises: queenExercises,
+    rule: 'lessonChoiceQueenRule' },
+  { piece: 'k', name: 'lessonChoiceKing', exercises: kingExercises,
+    rule: 'lessonChoiceKingRule' },
+  { piece: 'p', name: 'lessonChoicePawn', exercises: pawnExercises,
+    rule: 'lessonChoicePawnRule' },
 ] as const
 
 const specialLessons = [
-  { piece: 'k', name: 'Castling', exercises: castlingExercises,
-    rule: 'Castling requires an unmoved king and rook, a clear path between them, and a king that starts, crosses, and lands on safe squares.' },
-  { piece: 'p', name: 'Promotion', exercises: promotionExercises,
-    rule: { message: 'promotionRule' } },
-  { piece: 'p', name: 'En passant', exercises: enPassantExercises,
-    rule: 'If an enemy pawn advances two squares and lands beside yours, you can capture it as if it had advanced one square.' },
+  { piece: 'k', name: 'lessonChoiceCastling', exercises: castlingExercises,
+    rule: 'lessonChoiceCastlingRule' },
+  { piece: 'p', name: 'promotion', exercises: promotionExercises,
+    rule: 'promotionRule' },
+  { piece: 'p', name: 'lessonChoiceEnPassant', exercises: enPassantExercises,
+    rule: 'lessonChoiceEnPassantRule' },
 ] as const
 
 const tacticalLessons = [
-  { piece: 'n', name: 'Knight fork', exercises: forkExercises,
-    rule: 'A fork happens when one piece attacks two targets at once.' },
-  { piece: 'r', name: 'Back-rank mate', exercises: backRankExercises,
-    rule: 'A rook can checkmate along the last row when the king has no way out.' },
-  { piece: 'b', name: 'Pin to the king', exercises: pinExercises,
-    rule: 'A pin to the king happens when a piece cannot move away without exposing its king to check.' },
-  { piece: 'r', name: 'Skewer', exercises: skewerExercises,
-    rule: 'In a skewer, the piece in front moves away and exposes the piece behind it.' },
+  { piece: 'n', name: 'lessonChoiceFork', exercises: forkExercises,
+    rule: 'lessonChoiceForkRule' },
+  { piece: 'r', name: 'lessonChoiceBackRank', exercises: backRankExercises,
+    rule: 'lessonChoiceBackRankRule' },
+  { piece: 'b', name: 'lessonChoicePin', exercises: pinExercises,
+    rule: 'lessonChoicePinRule' },
+  { piece: 'r', name: 'lessonChoiceSkewer', exercises: skewerExercises,
+    rule: 'lessonChoiceSkewerRule' },
 ] as const
 
 const endgameLessons = [
-  { piece: 'r', name: 'King and rook', exercises: rookMateExercises,
-    rule: 'To mate with a king and rook, the rook checks along the edge while your king guards the escape squares.' },
-  { piece: 'q', name: 'King and queen', exercises: queenMateExercises,
-    rule: 'Checkmate requires the opposing king to be in check with no legal reply. With no check and no legal move, the position is stalemate.' },
+  { piece: 'r', name: 'lessonChoiceRookMate', exercises: rookMateExercises,
+    rule: 'lessonChoiceRookMateRule' },
+  { piece: 'q', name: 'lessonChoiceQueenMate', exercises: queenMateExercises,
+    rule: 'lessonChoiceQueenMateRule' },
 ] as const
 
 const openingLessons = [
-  { piece: 'n', name: 'Develop a knight', exercises: knightDevelopmentExercises,
-    rule: 'Developing a piece means moving it from its starting square to a place where it can help.' },
-  { piece: 'b', name: 'Develop a bishop', exercises: bishopDevelopmentExercises,
-    rule: 'An open diagonal helps your bishop reach across the board.' },
+  { piece: 'n', name: 'lessonChoiceDevelopKnight', exercises: knightDevelopmentExercises,
+    rule: 'lessonChoiceDevelopKnightRule' },
+  { piece: 'b', name: 'lessonChoiceDevelopBishop', exercises: bishopDevelopmentExercises,
+    rule: 'lessonChoiceDevelopBishopRule' },
 ] as const
 
 const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons, endgames: endgameLessons, openings: openingLessons }
@@ -62,11 +62,11 @@ export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lesson
   const { piece, name, rule, exercises } = choices[index]
 
   return <div className="analysis-side">
-    <div className="coordinate-actions" role="group" aria-label="Choose a lesson">
+    <div className="coordinate-actions" role="group" aria-label={message(language, 'lessonChoose')}>
       {choices.map((lesson, position) =>
         <button key={lesson.name} className="chess-button" type="button"
           aria-pressed={position === index} onClick={() => setIndex(position)}>
-          {lesson.name === 'Promotion' ? message(language, 'promotion') : lesson.name}
+          {message(language, lesson.name)}
         </button>)}
     </div>
     <PieceLesson key={name} piece={piece} rule={rule} exercises={exercises} />

@@ -1,5 +1,11 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Lessons and shared board accessibility localization
+
+English, Romanian and Russian cover the nine lesson sections, lesson navigation, rules, exercise instructions and explanations, and the check, mate and stalemate quiz. Lesson rendering resolves message keys through the saved language. Board accessibility labels also follow that language for piece names, keyboard guidance, legal destinations, checks, and move highlights. The positions, answers, and coordinates retain their original chess data.
+
+Chrome verified Settings language persistence, lesson navigation, the rook exercise and check/stalemate feedback at 390, 680, and 1440 pixels in each language. Go tests with Stockfish 19, Go vet, 68 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Localized repertoire review and move classifications
 
 Opening Trainer localizes the first departure comparison, Stockfish review controls, evaluation loss and recommended line. Shared move classifications have localized names and explanations in badge tooltips, board accessibility labels, move history, saved reviews, training and Coach. Classification identifiers, Stockfish scores and move notation are preserved. Backend task errors continue to use their original messages.

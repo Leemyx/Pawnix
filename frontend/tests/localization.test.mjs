@@ -33,4 +33,6 @@ test('interpolates localized step numbers and keeps chess coordinates verbatim',
   assert.equal(message('ru', 'exerciseStep', { current: 2, total: 3 }), 'Упражнение 2 из 3')
   assert.equal(message('ro', 'openingDepartureMoves', { actual: 'd3', expected: 'c3' }), 'Jucat: d3 · În variantă: c3')
   assert.equal(message('ru', 'openingBestLine', { line: 'Nf3 O-O' }), 'Лучший вариант: Nf3 O-O')
+  assert.match(message('ro', 'lessonRookFilePrompt'), /d7/)
+  assert.match(message('ru', 'lessonCheckCheckEscape'), /b8/)
 })

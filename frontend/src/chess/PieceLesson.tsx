@@ -4,20 +4,18 @@ import { MoveBoard } from './MoveBoard'
 import { message, type Message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 
-type LessonText = string | { message: Message }
-
 export type PieceExercise = {
   fen: string
   target: Square
   promotion?: Move['promotion']
-  instruction: LessonText
-  explanation: LessonText
+  instruction: Message
+  explanation: Message
   resultArrow?: { from: Square; to: Square }
 }
 
 export function PieceLesson({ piece, rule, exercises }: {
   piece: PieceSymbol
-  rule: LessonText
+  rule: Message
   exercises: readonly PieceExercise[]
 }) {
   const [step, setStep] = useState(0)
@@ -26,7 +24,7 @@ export function PieceLesson({ piece, rule, exercises }: {
   const exercise = exercises[step]
   const finished = Boolean(completedMove) && step === exercises.length - 1
   const { preferences: { language } } = usePreferences()
-  const copy = (text: LessonText) => typeof text === 'string' ? text : message(language, text.message)
+  const copy = (key: Message) => message(language, key)
 
   function tryMove(move: Move) {
     if (move.piece === piece && move.to === exercise.target &&

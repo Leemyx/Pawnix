@@ -21,20 +21,20 @@ export const settingsSections = ['general', 'analysis', 'engines', 'coach', 'sto
 const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'lessonsSummary' }
 
 export const lessonGroups = [
-  { label: 'Board and rules', items: [
-    { id: 'coordinates', label: 'Board Coordinates', summary: 'Find squares by letter and number.' },
-    { id: 'rook', label: 'Rook Lesson', summary: 'Move and capture along rows and columns.' },
-    { id: 'bishop', label: 'Bishop Lesson', summary: 'Move and capture along diagonals.' },
-    { id: 'pieces', label: 'More Piece Lessons', summary: 'Practice with the knight, queen, king, and pawn.' },
-    { id: 'special-moves', label: 'Special Moves', summary: 'Practice castling, promotion, and en passant.' },
-    { id: 'check-lesson', label: 'Check, Mate & Stalemate', summary: 'Spot when a king is in danger and when a game ends.' },
+  { label: 'lessonBoardGroupTitle', items: [
+    { id: 'coordinates', label: 'lessonCoordinatesTitle', summary: 'lessonCoordinatesTitleSummary' },
+    { id: 'rook', label: 'lessonRookTitle', summary: 'lessonRookTitleSummary' },
+    { id: 'bishop', label: 'lessonBishopTitle', summary: 'lessonBishopTitleSummary' },
+    { id: 'pieces', label: 'lessonPiecesTitle', summary: 'lessonPiecesTitleSummary' },
+    { id: 'special-moves', label: 'lessonSpecialTitle', summary: 'lessonSpecialTitleSummary' },
+    { id: 'check-lesson', label: 'lessonCheckTitle', summary: 'lessonCheckTitleSummary' },
   ] },
-  { label: 'Tactics', items: [
-    { id: 'tactics-lessons', label: 'Basic Tactics', summary: 'Practice forks, pins, skewers, and back-rank checkmates.' },
+  { label: 'lessonTacticsGroupTitle', items: [
+    { id: 'tactics-lessons', label: 'lessonTacticsTitle', summary: 'lessonTacticsTitleSummary' },
   ] },
-  { label: 'Openings and endgames', items: [
-    { id: 'opening-principles', label: 'Opening Principles', summary: 'Develop pieces, control the center, and prepare to castle.' },
-    { id: 'rook-mate-lesson', label: 'Rook and Queen Endgames', summary: 'Checkmate with your king and a rook or queen.' },
+  { label: 'lessonOpeningGroupTitle', items: [
+    { id: 'opening-principles', label: 'lessonOpeningTitle', summary: 'lessonOpeningTitleSummary' },
+    { id: 'rook-mate-lesson', label: 'lessonEndgamesTitle', summary: 'lessonEndgamesTitleSummary' },
   ] },
 ] as const
 
