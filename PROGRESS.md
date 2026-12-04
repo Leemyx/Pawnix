@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Windows CI
+
+Added a GitHub Actions workflow for pushes and pull requests targeting `main` and for manual runs. It builds the Windows x64 application with Wails 2.17.1, including binding generation, a lockfile-based desktop frontend install, and TypeScript compilation. The build supplies the embedded frontend for the Go test and vet steps. Frontend tests run with Node.js 24.
+
+Updated `AGENTS.md` to focus future increments on local storage, game management, engine analysis, and Windows reliability. The repository has no configured remote, so the hosted workflow still needs its first run.
+
+Verified the complete build and test sequence on Windows from a Git archive with no generated bindings, built frontend, or installed JavaScript dependencies. The Wails build, Go tests without external engines, Go vet, and all 69 frontend tests passed.
+
 ## 2026-12-04 — Offline Coach localization
 
 The Offline Coach renders its questions, legal board-state guidance, board controls and Stockfish evidence controls in English, Romanian and Russian. Shared move demonstrations translate piece names and special-move instructions while preserving SAN. Backend evidence and task errors retain their original text.

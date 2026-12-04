@@ -1,0 +1,42 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Wails CLI
+        run: |
+          $env:GOBIN = Join-Path $PWD '.tools'
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+      # The build generates bindings and frontend/dist, which are absent from a clean checkout.
+      - name: Build Windows x64
+        run: .\.tools\wails.exe build -platform windows/amd64
+      - name: Test Go
+        run: go test ./...
+      - name: Vet Go
+        run: go vet ./...
+      - name: Test frontend
+        working-directory: frontend
+        run: npm test
