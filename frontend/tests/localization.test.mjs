@@ -3,7 +3,7 @@ import test from 'node:test'
 import { catalogs, languages, message } from '../src/localization.ts'
 import { parsePreferences } from '../src/preferences.ts'
 
-test('navigation catalogs cover all English message keys', () => {
+test('translation catalogs cover all English message keys', () => {
   const expected = Object.keys(catalogs.en).sort()
   for (const language of languages) {
     assert.deepEqual(Object.keys(catalogs[language]).sort(), expected)
@@ -29,4 +29,6 @@ test('interpolates localized step numbers and keeps chess coordinates verbatim',
   assert.equal(message('ro', 'setupStep', { current: 2, total: 8 }), 'Pasul 2 din 8')
   assert.equal(message('ru', 'findSquare', { square: 'h8' }), 'Найдите клетку h8')
   assert.equal(message('unknown', 'setupStep', { current: 1, total: 8 }), 'Step 1 of 8')
+  assert.equal(message('ro', 'openingRepertoireMove', { move: 'Nf3' }), 'Mutarea din repertoriu este Nf3.')
+  assert.equal(message('ru', 'exerciseStep', { current: 2, total: 3 }), 'Упражнение 2 из 3')
 })

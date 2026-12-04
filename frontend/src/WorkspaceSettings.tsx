@@ -24,10 +24,11 @@ export function AppearanceSettings() {
   const { preferences, update } = usePreferences()
   return <section className="panel engine-panel">
     <header className="panel-header flex items-center">
-      <span className="tile-icon"><Paintbrush size={18} aria-hidden="true" /></span><h2>Appearance</h2>
+      <span className="tile-icon"><Paintbrush size={18} aria-hidden="true" /></span><h2>{message(preferences.language, 'appearance')}</h2>
     </header>
     <div className="appearance-controls engine-form">
       <LanguageSelect />
+      <p>{message(preferences.language, 'languageHelp')}</p>
       <div className="engine-fields">
         <label>App theme<select value={preferences.workspace} onChange={(event) => update({ workspace: event.target.value as Preferences['workspace'] })}>
           {workspaceThemes.map((theme) => <option key={theme} value={theme}>{labels[theme]}</option>)}

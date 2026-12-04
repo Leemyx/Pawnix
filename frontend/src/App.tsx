@@ -141,7 +141,7 @@ export function App() {
           <div className={'content section-' + section.id}>
             {section.id !== 'overview' && <div className="page-heading">
               <h1>{t(section.id)}</h1>
-              {section.id !== 'welcome' && <p>{section.summary ?? 'Configure local engines and storage.'}</p>}
+              {section.id !== 'welcome' && <p>{t(section.summary ?? 'settingsSummary')}</p>}
             </div>}
             {section.id === 'welcome' && <Onboarding state={onboarding} change={updateOnboarding} engineStatus={engine.status}
               engineError={engine.error} acceptEngine={engine.accept} chessCom={chessCom}

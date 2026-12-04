@@ -1,5 +1,13 @@
 # Chess Nexus progress
 
+## 2026-12-04 — Global language preference in lessons and opening practice
+
+Settings → General → Appearance continues to save the interface language locally. English, Romanian and Russian now cover top-level page descriptions, shared exercise feedback, both promotion exercises, the promotion chooser, and the primary controls, practice feedback and results summaries in Opening Trainer. Practice feedback stores the move or message key so it can render in the active language without changing the chess notation.
+
+Opening names and plans, older lesson instructions, and portions of other workspaces still use their existing English copy.
+
+Chrome verified selection in Settings and persistence after reload, promotion feedback, and opening practice in all three languages at 390, 680, and 1440 pixels. The Go suite with Stockfish 19, Go vet, 67 frontend tests, TypeScript, and the Windows x64 Wails build passed.
+
 ## 2026-12-04 — Promotion lesson and opening repertoire expansion
 
 The promotion lesson adds a second exercise in which a rook promotion keeps a forced mate and a queen promotion immediately stalemates. It reuses the shared promotion picker, now labeled with piece names as well as notation, and existing retry feedback.

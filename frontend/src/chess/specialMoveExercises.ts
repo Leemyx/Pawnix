@@ -19,15 +19,15 @@ export const promotionExercises: readonly PieceExercise[] = [
   {
     fen: '7k/3P4/8/8/8/8/8/K7 w - - 0 1',
     target: 'd8',
-    instruction: 'Move the white pawn to the far edge on d8. Choose the piece it will become.',
-    explanation: 'The pawn reached the far edge and became the piece you chose. A pawn can become a queen, rook, bishop, or knight.',
+    instruction: { message: 'promotionStart' },
+    explanation: { message: 'promotionStartResult' },
   },
   {
     fen: '8/k1P5/2K5/8/8/8/8/8 w - - 0 1',
     target: 'c8',
     promotion: 'r',
-    instruction: 'Promote the white pawn on c8. Which piece keeps a win without leaving the black king in stalemate?',
-    explanation: 'The rook leaves the black king one legal move, to a6. The rook can then move to a8 for checkmate. A queen would cover a6 too, causing an immediate draw.',
+    instruction: { message: 'promotionChallenge' },
+    explanation: { message: 'promotionChallengeResult' },
   },
 ]
 

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { message } from '../localization'
+import { usePreferences } from '../preferencesContext'
 import { PieceLesson } from './PieceLesson'
 import { knightExercises, queenExercises, kingExercises, pawnExercises } from './basicPieceExercises'
 import { castlingExercises, promotionExercises, enPassantExercises } from './specialMoveExercises'
@@ -21,7 +23,7 @@ const specialLessons = [
   { piece: 'k', name: 'Castling', exercises: castlingExercises,
     rule: 'Castling requires an unmoved king and rook, a clear path between them, and a king that starts, crosses, and lands on safe squares.' },
   { piece: 'p', name: 'Promotion', exercises: promotionExercises,
-    rule: 'When a pawn reaches the last row, it becomes a queen, rook, bishop, or knight of your choice.' },
+    rule: { message: 'promotionRule' } },
   { piece: 'p', name: 'En passant', exercises: enPassantExercises,
     rule: 'If an enemy pawn advances two squares and lands beside yours, you can capture it as if it had advanced one square.' },
 ] as const
@@ -54,6 +56,7 @@ const openingLessons = [
 const lessonGroups = { pieces: lessons, special: specialLessons, tactics: tacticalLessons, endgames: endgameLessons, openings: openingLessons }
 
 export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lessonGroups }) {
+  const { preferences: { language } } = usePreferences()
   const [index, setIndex] = useState(0)
   const choices = lessonGroups[group]
   const { piece, name, rule, exercises } = choices[index]
@@ -63,7 +66,7 @@ export function PieceLessons({ group = 'pieces' }: { group?: keyof typeof lesson
       {choices.map((lesson, position) =>
         <button key={lesson.name} className="chess-button" type="button"
           aria-pressed={position === index} onClick={() => setIndex(position)}>
-          {lesson.name}
+          {lesson.name === 'Promotion' ? message(language, 'promotion') : lesson.name}
         </button>)}
     </div>
     <PieceLesson key={name} piece={piece} rule={rule} exercises={exercises} />

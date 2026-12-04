@@ -3,6 +3,10 @@ import { Chess, type Color, type Move, type Square } from 'chess.js'
 import { Chessboard, type BoardMove } from './Chessboard'
 import { premovePromotions, premoveTargets, type Premove } from './premove'
 import { pieceNames } from './study'
+import { message } from '../localization'
+import { usePreferences } from '../preferencesContext'
+
+const promotionNames = { q: 'promotionQueen', r: 'promotionRook', b: 'promotionBishop', n: 'promotionKnight' } as const
 
 export function MoveBoard({ fen, orientation, enabled, lastMove, classification, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
   fen: string
@@ -17,6 +21,7 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
   onPremove?: (move: Premove) => void
   onMove: (move: Move) => void
 }) {
+  const { preferences: { language } } = usePreferences()
   const chess = useMemo(() => new Chess(fen), [fen])
   const pieces = new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : []))
   const checkedKing = chess.isCheck()
@@ -62,13 +67,14 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
         if (selected && targets.has(square)) choose(selected, square)
         else { setPromotion(undefined); setSelected(movable.has(square) ? square : undefined) }
       } : undefined} />
-    {enabled && promotion && <div className="engine-actions" aria-label="Choose promotion">
+    {enabled && promotion && <div className="engine-actions" aria-label={message(language, 'choosePromotion')}>
       {moves.filter((move) => move.from === promotion.from && move.to === promotion.to).map((move) =>
         <button key={move.lan} className="chess-button" onClick={() => {
           setPromotion(undefined)
           setSelected(undefined)
           onMove(move)
-        }}>{move.promotion ? `${pieceNames[move.promotion]} (${move.san})` : move.san}</button>)}
+        }}>{move.promotion && move.promotion in promotionNames
+          ? `${message(language, promotionNames[move.promotion as keyof typeof promotionNames])} (${move.san})` : move.san}</button>)}
     </div>}
     {premove && promotion && <div className="engine-actions" aria-label="Choose premove promotion">
       {premovePromotions.map((piece) => <button key={piece} type="button" className="chess-button" onClick={() => {

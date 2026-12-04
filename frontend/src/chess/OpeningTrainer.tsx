@@ -8,6 +8,7 @@ import { errorMessage, importPGN } from './study'
 import { useStudyTask } from './useStudyTask'
 import { MoveClassification } from './MoveClassification'
 import { usePreferences } from '../preferencesContext'
+import { message, type Message } from '../localization'
 
 const repertoireKey = 'chess-nexus.repertoire.v1'
 type SavedLine = { id: string; name: string; san: string[] }
@@ -28,17 +29,19 @@ function loadRepertoire(): Repertoire {
 }
 
 function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
+  const { preferences: { language } } = usePreferences()
+  const t = (key: Message) => message(language, key)
   const { moves, positions } = useMemo(() => openingPositions(line.san), [line.san])
   const [practice, setPractice] = useState(false)
   const [ply, setPly] = useState(0)
-  const [feedback, setFeedback] = useState('')
+  const [attempt, setAttempt] = useState('')
   const [revealed, setRevealed] = useState(false)
   const next = moves[ply]
   const done = ply === moves.length
 
   function switchMode() {
     setPly(practice ? 0 : openingPracticePly(moves, 0, side))
-    setFeedback('')
+    setAttempt('')
     setRevealed(false)
     setPractice(!practice)
   }
@@ -47,28 +50,30 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
     <MoveBoard key={ply} fen={positions[ply]} orientation={side} enabled={practice && !done}
       lastMove={moves[ply - 1]} hint={practice && revealed ? next : undefined} onMove={(played) => {
         if (played.lan !== next?.lan) {
-          setFeedback(played.san + ' is outside this variation.')
+          setAttempt(played.san)
           return
         }
-        setFeedback('')
+        setAttempt('')
         setRevealed(false)
         setPly(openingPracticePly(moves, ply + 1, side))
       }} />
     <div className="engine-actions">
-      <button className="chess-button primary" onClick={switchMode}>{practice ? 'Study variation' : 'Practice variation'}</button>
+      <button className="chess-button primary" onClick={switchMode}>{t(practice ? 'openingReview' : 'openingPractice')}</button>
       {practice ? <>
         <button className="chess-button" disabled={done} onClick={() => {
           setRevealed(true)
-          setFeedback('The repertoire move is ' + next.san + '.')
-        }}>Show move</button>
-        <button className="chess-button" onClick={() => { setPly(openingPracticePly(moves, 0, side)); setFeedback(''); setRevealed(false) }}>Restart</button>
+          setAttempt('')
+        }}>{t('openingShow')}</button>
+        <button className="chess-button" onClick={() => { setPly(openingPracticePly(moves, 0, side)); setAttempt(''); setRevealed(false) }}>{t('openingRestart')}</button>
       </> : <>
-        <button className="chess-button" disabled={ply === 0} onClick={() => setPly(ply - 1)}>Previous</button>
-        <button className="chess-button" disabled={done} onClick={() => setPly(ply + 1)}>Next</button>
+        <button className="chess-button" disabled={ply === 0} onClick={() => setPly(ply - 1)}>{t('openingPrevious')}</button>
+        <button className="chess-button" disabled={done} onClick={() => setPly(ply + 1)}>{t('openingNext')}</button>
       </>}
     </div>
     <p>{moves.slice(0, practice ? ply : moves.length).map((move, index) => (index % 2 === 0 ? (index / 2 + 1) + '. ' : '') + move.san).join(' ')}</p>
-    {practice && <p role="status">{done ? 'Variation completed.' : feedback || 'Play your repertoire move.'}</p>}
+    {practice && <p role="status">{done ? t('openingComplete') : attempt
+      ? message(language, 'openingOutside', { move: attempt })
+      : revealed ? message(language, 'openingRepertoireMove', { move: next.san }) : t('openingPlay')}</p>}
   </div>
 }
 
@@ -100,6 +105,8 @@ function DepartureList({ line, games, ready }: { line: SavedLine; games: { game:
 }
 
 export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string; ready: boolean }) {
+  const { preferences: { language } } = usePreferences()
+  const t = (key: Message) => message(language, key)
   const [side, setSide] = useState<Color>('b')
   const [level, setLevel] = useState(1)
   const [selected, setSelected] = useState('caro')
@@ -196,62 +203,62 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
 
   return <div className="settings-stack openings-layout">
     <section className="panel engine-panel opening-study">
-      <h2>Opening study</h2>
+      <h2>{t('openingStudy')}</h2>
       <div className="engine-form">
         <div className="engine-fields">
-          <label>Repertoire side <select value={side} onChange={(event) => chooseSide(event.target.value as Color)}>
-            <option value="b">Black</option><option value="w">White</option>
+          <label>{t('openingSide')} <select value={side} onChange={(event) => chooseSide(event.target.value as Color)}>
+            <option value="b">{t('openingBlack')}</option><option value="w">{t('openingWhite')}</option>
           </select></label>
-          <label>Experience <select value={level} onChange={(event) => setLevel(Number(event.target.value))}>
-            <option value={1}>Learning</option><option value={2}>Club</option><option value={3}>Advanced</option>
+          <label>{t('experience')} <select value={level} onChange={(event) => setLevel(Number(event.target.value))}>
+            <option value={1}>{t('openingLearning')}</option><option value={2}>{t('openingClub')}</option><option value={3}>{t('openingAdvanced')}</option>
           </select></label>
-          <label>Variation <select value={line.id} onChange={(event) => chooseVariation(event.target.value)}>
-            {(['b', 'w'] as const).map((color) => <optgroup key={color} label={color === 'b' ? 'Black defenses' : 'White openings'}>
+          <label>{t('openingVariation')} <select value={line.id} onChange={(event) => chooseVariation(event.target.value)}>
+            {(['b', 'w'] as const).map((color) => <optgroup key={color} label={t(color === 'b' ? 'openingBlackDefenses' : 'openingWhiteOpenings')}>
               {openingLines.filter((item) => openingSide(item) === color).sort((a, b) => a.level - b.level)
                 .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </optgroup>)}
-            {repertoire.custom.length > 0 && <optgroup label="Custom variations">
+            {repertoire.custom.length > 0 && <optgroup label={t('openingCustom')}>
               {repertoire.custom.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </optgroup>}
           </select></label>
         </div>
       </div>
-      {suggested && <p>Suggested study <button className="chess-button" onClick={() => setSelected(suggested.id)}>{suggested.name}</button></p>}
+      {suggested && <p>{t('openingSuggested')} <button className="chess-button" onClick={() => setSelected(suggested.id)}>{suggested.name}</button></p>}
       {'idea' in line && <p>{line.idea as string}</p>}
       <div className="engine-actions">
         <button className="chess-button" onClick={() => persist({ ...repertoire, [side]: saved
-          ? repertoire[side].filter((id) => id !== line.id) : [...repertoire[side], line.id] })}>{saved ? 'Remove from repertoire' : 'Save to repertoire'}</button>
+          ? repertoire[side].filter((id) => id !== line.id) : [...repertoire[side], line.id] })}>{t(saved ? 'openingRemove' : 'openingSave')}</button>
       </div>
       <OpeningBoard key={line.id + '|' + side} line={line} side={side} />
     </section>
     <section className="panel engine-panel">
-      <h2>{side === 'w' ? 'White' : 'Black'} repertoire</h2>
+      <h2>{message(language, 'openingRepertoire', { side: t(side === 'w' ? 'openingWhite' : 'openingBlack') })}</h2>
       {lines.filter((item) => repertoire[side].includes(item.id)).map((item) =>
         <button className="chess-button" key={item.id} onClick={() => setSelected(item.id)}>{item.name}</button>)}
       <details>
-        <summary>Add your own variation</summary>
+        <summary>{t('openingAddCustom')}</summary>
         <div className="engine-form">
-          <label>Name <input value={name} maxLength={70} onChange={(event) => setName(event.target.value)} /></label>
-          <label>PGN movetext <textarea className="chess-field" value={notation} maxLength={4000} rows={3}
+          <label>{t('openingName')} <input value={name} maxLength={70} onChange={(event) => setName(event.target.value)} /></label>
+          <label>{t('openingPGN')} <textarea className="chess-field" value={notation} maxLength={4000} rows={3}
             onChange={(event) => setNotation(event.target.value)} /></label>
-          <div className="engine-actions"><button className="chess-button" onClick={addLine}>Save variation</button></div>
+          <div className="engine-actions"><button className="chess-button" onClick={addLine}>{t('openingSaveVariation')}</button></div>
         </div>
       </details>
       {lineError && <p role="alert">{lineError}</p>}
     </section>
     <section className="panel engine-panel">
-      <h2>Your opening results</h2>
+      <h2>{t('openingResults')}</h2>
       <form className="engine-form" onSubmit={(event) => { event.preventDefault(); setSubject(player.trim()); setRevision((value) => value + 1) }}>
-        <label>Player from My Games <input maxLength={100} value={player} onChange={(event) => setPlayer(event.target.value)} /></label>
-        <div className="engine-actions"><button className="chess-button" disabled={!player.trim() || loading}>Load results</button></div>
+        <label>{t('openingPlayer')} <input maxLength={100} value={player} onChange={(event) => setPlayer(event.target.value)} /></label>
+        <div className="engine-actions"><button className="chess-button" disabled={!player.trim() || loading}>{t('openingLoad')}</button></div>
       </form>
-      {loading && <p role="status">Finding opening positions…</p>}
+      {loading && <p role="status">{t('openingFinding')}</p>}
       {error && <p role="alert">{error}</p>}
-      {games && <p>{subject} · Up to 40 recent completed games across both colors. Positions outside the catalog are listed as unrecognized.</p>}
-      {games && !stats.size && <p>No completed games for this side in the sample.</p>}
+      {games && <p>{message(language, 'openingSample', { player: subject, count: 40 })}</p>}
+      {games && !stats.size && <p>{t('openingNoResults')}</p>}
       {[...stats].map(([id, row]) => <div key={id}>
-        <strong>{openingLines.find((item) => item.id === id)?.name ?? 'Unrecognized'}</strong>
-        <p>{row.wins} won · {row.draws} drawn · {row.losses} lost</p>
+        <strong>{openingLines.find((item) => item.id === id)?.name ?? t('openingUnrecognized')}</strong>
+        <p>{message(language, 'openingRecord', { wins: row.wins, draws: row.draws, losses: row.losses })}</p>
       </div>)}
       {selectedStats && <DepartureList key={subject + '|' + side + '|' + line.id} line={line} games={selectedStats.games} ready={ready} />}
     </section>

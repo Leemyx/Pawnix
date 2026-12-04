@@ -9,7 +9,7 @@ export type Section = {
   id: Message
   label: string
   icon: LucideIcon
-  summary?: string
+  summary?: Message
   planned?: string
 }
 
@@ -18,7 +18,7 @@ export const settings: Section = { id: 'settings', label: 'Settings', icon: Sett
 const welcome: Section = { id: 'welcome', label: 'Get started', icon: Sparkles }
 export const settingsSections = ['general', 'analysis', 'engines', 'coach', 'storage'] as const
 
-const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'Learn chess step by step on the board.' }
+const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'lessonsSummary' }
 
 export const lessonGroups = [
   { label: 'Board and rules', items: [
@@ -46,26 +46,26 @@ export const navigation: { label: Message; sections: Section[] }[] = [
     label: 'workspace',
     sections: [
       overview,
-      { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'Import, find, and reopen games stored on this device.' },
-      { id: 'analysis', label: 'Analysis Lab', icon: FlaskConical, summary: 'Play through games and explore positions on the board.' },
-      { id: 'coach', label: 'Coach', icon: Sparkles, summary: 'Explore a position with guided questions and a practice board.' },
+      { id: 'games', label: 'My Games', icon: LibraryBig, summary: 'gamesSummary' },
+      { id: 'analysis', label: 'Analysis Lab', icon: FlaskConical, summary: 'analysisSummary' },
+      { id: 'coach', label: 'Coach', icon: Sparkles, summary: 'coachSummary' },
     ],
   },
   {
     label: 'trainingGroup',
     sections: [
       lessons,
-      { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'Revisit verified mistakes from completed games.' },
-      { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'Practice selected styles from your completed games.' },
-      { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'Play offline against Stockfish.' },
-      { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'Study opening ideas and practice your repertoire.' },
+      { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'replaySummary' },
+      { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'trainingSummary' },
+      { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'playSummary' },
+      { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'openingsSummary' },
     ],
   },
   {
     label: 'manage',
     sections: [
-      { id: 'profile', label: 'Player Profile', icon: UserRound, summary: 'Find recurring weaknesses in your completed games.' },
-      { id: 'statistics', label: 'Statistics', icon: ChartNoAxesCombined, summary: 'Track results, ratings and Stockfish-reviewed moves.' },
+      { id: 'profile', label: 'Player Profile', icon: UserRound, summary: 'profileSummary' },
+      { id: 'statistics', label: 'Statistics', icon: ChartNoAxesCombined, summary: 'statisticsSummary' },
       settings,
     ],
   },
