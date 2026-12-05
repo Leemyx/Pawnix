@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color, type Move } from 'chess.js'
 import { ExplainVerifiedMoveOffline } from '../wailsjs/go/main/App'
-import type { coach } from '../wailsjs/go/models'
+import type { coach, intelligence } from '../wailsjs/go/models'
 import { MoveBoard } from './chess/MoveBoard'
 import { TeachingInstruction } from './chess/TeachingInstruction'
 import { message, type Message } from './localization'
@@ -14,7 +14,7 @@ export type CoachPosition = {
   orientation: Color
   line: Move[]
   comparisonMove?: string
-  reviewed?: { move: Move; classification: string }
+  reviewed?: { move: Move; classification: string; review?: intelligence.Review }
 }
 
 const questions = {
@@ -59,7 +59,7 @@ export function CoachWorkspace({ position }: { position?: CoachPosition }) {
       <section className="board-panel" aria-label={t('coachBoard')}>
         <div className="board-status"><strong>{t(chess.turn() === 'w' ? 'coachWhiteToMove' : 'coachBlackToMove')}</strong></div>
         <MoveBoard key={fen} fen={fen} orientation={initial.orientation} enabled={!chess.isCheckmate() && !chess.isStalemate()}
-          lastMove={lastMove ?? reviewed?.move}
+          lastMove={lastMove ?? reviewed?.move} classificationReview={reviewed?.review}
           classification={preferences.moveClassifications && preferences.boardClassifications ? reviewed?.classification : undefined}
           teaching={hint} onMove={(move) => setMoves([...moves, move])} />
         <div className="board-controls">
@@ -69,7 +69,7 @@ export function CoachWorkspace({ position }: { position?: CoachPosition }) {
       </section>
       <section className="panel engine-panel" aria-label={t('coachOffline')}>
         <h2>{t('coachOffline')}</h2>
-        {reviewed && <p className="engine-summary">{classificationLabel(reviewed.classification, preferences.language)}</p>}
+        {reviewed && <p className="engine-summary">{classificationLabel(reviewed.classification, preferences.language, reviewed.review)}</p>}
         <div className="engine-actions" aria-label={t('coachQuestions')}>
           {Object.entries(questions).map(([id, label]) =>
             <button key={id} type="button" className="chess-button" aria-pressed={question === id}

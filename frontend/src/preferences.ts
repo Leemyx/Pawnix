@@ -9,6 +9,7 @@ export type Preferences = {
   board: typeof boardThemes[number]
   coordinates: boolean
   animations: boolean
+  liveClassifications: boolean
   premove: boolean
   visualTeaching: boolean
   moveClassifications: boolean
@@ -18,7 +19,7 @@ export type Preferences = {
 }
 
 export const defaultPreferences: Preferences = {
-  language: 'en',
+  language: 'en', liveClassifications: false,
   workspace: 'graphite', board: 'violet', coordinates: true, animations: true, premove: false, visualTeaching: true,
   moveClassifications: true, boardClassifications: true, historyClassifications: true,
   classificationAnimations: true,
@@ -36,6 +37,7 @@ export function parsePreferences(saved: string | null): Preferences {
       board: boardThemes.includes(data.board!) ? data.board! : defaultPreferences.board,
       coordinates: typeof data.coordinates === 'boolean' ? data.coordinates : defaultPreferences.coordinates,
       animations: typeof data.animations === 'boolean' ? data.animations : defaultPreferences.animations,
+      liveClassifications: data.liveClassifications === true,
       premove: typeof data.premove === 'boolean' ? data.premove : defaultPreferences.premove,
       visualTeaching: typeof data.visualTeaching === 'boolean' ? data.visualTeaching : defaultPreferences.visualTeaching,
       moveClassifications: typeof data.moveClassifications === 'boolean' ? data.moveClassifications : defaultPreferences.moveClassifications,

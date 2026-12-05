@@ -73,6 +73,8 @@ export function OfflineSettings() {
       <span className="tile-icon"><MousePointer2 size={18} aria-hidden="true" /></span><h2>{t('offlinePlaySettings')}</h2>
     </header>
     <div className="engine-form">
+      <label className="engine-enable"><input type="checkbox" checked={preferences.liveClassifications}
+        onChange={(event) => update({ liveClassifications: event.target.checked })} /> {t('liveGrades')}</label>
       <label className="engine-enable"><input type="checkbox" checked={preferences.premove}
         onChange={(event) => update({ premove: event.target.checked })} /> {t('allowPremoves')}</label>
     </div>

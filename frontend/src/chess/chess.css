@@ -98,6 +98,7 @@
   margin-inline-start: .4em;
 }
 .move-classification svg { width: 100%; height: 100%; fill: currentColor; font-size: 15px; font-weight: 800; }
+.provisional-grade { outline: 1px dashed currentColor; outline-offset: -1px; }
 .board-classification {
   width: 40%;
   align-self: start;

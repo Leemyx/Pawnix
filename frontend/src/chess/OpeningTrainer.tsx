@@ -96,7 +96,7 @@ function DepartureList({ line, games, ready }: { line: SavedLine; games: { game:
           ({ game: game.id, fen: deviation.fen, move: deviation.move,
             review: await ReviewStudyMove(id, deviation.fen, deviation.move) }))}>{t('openingCheck')}</button>}
         {verified && <p role="status">{classificationName(verified.Class, preferences.language)}
-          {preferences.moveClassifications && <MoveClassification name={verified.Class} />}
+          {preferences.moveClassifications && <MoveClassification name={verified.Class} review={verified} />}
           {verified.LossCP != null ? ' · ' + t('openingLoss', { loss: verified.LossCP }) : ''}
           {verified.Best ? ' · ' + t('openingBestLine', { line: verified.Best.Variation.join(' ') }) : ''}</p>}
       </li>

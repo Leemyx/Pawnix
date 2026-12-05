@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color, type Move, type Square } from 'chess.js'
 import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
-  Download, FilePlus, History, RotateCcw, Save, Undo2,
+  Download, FilePlus, RotateCcw, Save, Undo2,
 } from 'lucide-react'
 import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
@@ -17,8 +17,8 @@ import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
 import { candidateColorRank, describeVariation, keepEngineAlternatives, presentArrows } from './enginePresentation'
 import { TeachingInstruction } from './TeachingInstruction'
-import { classificationLabel, MoveClassification } from './MoveClassification'
 import type { intelligence } from '../../wailsjs/go/models'
+import { MoveList } from './MoveList'
 import { ContinuationDialog } from './ContinuationDialog'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
 import type { PlayingStyle } from './playingStyle'
@@ -31,63 +31,6 @@ import {
 
 const analysisViews = { engine: 'labEngine', moves: 'labMoves', review: 'labReview', compare: 'labCompare' } as const
 type AnalysisView = keyof typeof analysisViews
-
-function MoveList({ moves, ply, reviews, onJump, visible }: {
-  moves: Move[]; ply: number; reviews?: intelligence.Review[]; onJump: (ply: number) => void; visible: boolean
-}) {
-  const { preferences: { language } } = usePreferences()
-  const t = (key: Message) => message(language, key)
-  const active = useRef<HTMLButtonElement>(null)
-  const list = useRef<HTMLDivElement>(null)
-  const rows = useMemo(() => {
-    const numbers = new Map<string, { white?: number; black?: number }>()
-    moves.forEach((move, index) => {
-      const number = move.before.split(' ')[5]
-      const row = numbers.get(number) ?? {}
-      if (move.color === 'w') row.white = index + 1
-      else row.black = index + 1
-      numbers.set(number, row)
-    })
-    return Array.from(numbers)
-  }, [moves])
-
-  useEffect(() => {
-    if (!visible || !list.current || !active.current) return
-    const container = list.current.getBoundingClientRect()
-    const button = active.current.getBoundingClientRect()
-    if (button.bottom > container.bottom) list.current.scrollTop += button.bottom - container.bottom + 4
-    if (button.top < container.top) list.current.scrollTop += button.top - container.top - 4
-  }, [ply, visible])
-
-  function entry(index?: number) {
-    if (index === undefined) return <span className="move-blank">…</span>
-    const move = moves[index - 1]
-    const review = reviews?.[index - 1]
-    const classification = review?.Played?.UCI === move.lan ? review?.Class : undefined
-    const label = classification && classificationLabel(classification, language)
-    return <button className="move-entry" type="button" aria-current={index === ply ? 'step' : undefined}
-      aria-label={label ? move.san + ', ' + label : undefined} title={label || undefined}
-      ref={index === ply ? active : undefined} onClick={() => onJump(index)}>
-      {move.san}{classification && <MoveClassification name={classification} />}
-    </button>
-  }
-
-  return (
-    <section className="panel move-panel" aria-label={t('labHistory')}>
-      <header className="move-heading">
-        <History size={17} aria-hidden="true" /><h2>{t('labHistory')}</h2>
-      </header>
-      <div ref={list} className="move-list" aria-label={t('labRecordedMoves')}>
-        {rows.length === 0 && <p>{t('labEmptyHistory')}</p>}
-        {rows.map(([number, row]) => (
-          <div className="move-row" key={number}>
-            <span className="move-number">{number}.</span>{entry(row.white)}{entry(row.black)}
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
 
 function MoveNavigation({ ply, total, loading, onJump }: { ply: number; total: number; loading: boolean; onJump: (ply: number) => void }) {
   const { preferences: { language } } = usePreferences()
@@ -154,7 +97,18 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
   const savedReview = reviewTask.result?.gameId === gameId && study === savedStudy ? reviewTask.result?.review : undefined
-  const playedReview = savedReview?.moves[ply - 1]
+  const sessionReviews = useRef(new WeakMap<Move, intelligence.Review>())
+  const [reviewRevision, setReviewRevision] = useState(0)
+  const currentMove = study.moves[ply - 1]
+  const rememberReview = useCallback((result: intelligence.Review) => {
+    if (currentMove && currentMove.lan === result.Played?.UCI && sessionReviews.current.get(currentMove) !== result) {
+      sessionReviews.current.set(currentMove, result)
+      setReviewRevision(value => value + 1)
+    }
+  }, [currentMove])
+  const moveReviews = useMemo(() => study.moves.map((move, index) =>
+    savedReview?.moves[index] ?? sessionReviews.current.get(move)), [study.moves, savedReview, reviewRevision])
+  const playedReview = moveReviews[ply - 1]
   const moveClass = playedReview?.Played?.UCI === study.moves[ply - 1]?.lan ? playedReview?.Class : undefined
   const reviewScore = savedReview?.moves[ply - 1]?.Played?.Score ?? (ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined)
   const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy, engineStatus, engineName)
@@ -200,7 +154,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const coloredLines = lines.map((line) => ({ ...line, colorRank: candidateColorRank(line.rank, bestRank) }))
   const { arrows, provisional } = presentArrows(coloredLines, showArrows, engineName === 'Stockfish' || Boolean(rawLines),
     preferences.visualTeaching ? undefined : selectedRank)
-  const comparisonKey = [gameId, ply, fen, engineName].join('|')
+  const comparisonKey = [gameId, ply, fen, currentMove?.before, currentMove?.lan, engineName].join('|')
   const comparisonMove = comparisonArrow?.key === comparisonKey && active
     ? legal.find((move) => move.lan === comparisonArrow.uci) : undefined
   const reviewedBest = savedReview?.moves[ply]?.Best
@@ -353,7 +307,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                 toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
               <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
                 movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-                classification={preferences.moveClassifications && preferences.boardClassifications ? moveClass : undefined}
+                classificationReview={playedReview} classification={preferences.moveClassifications && preferences.boardClassifications ? moveClass : undefined}
                 arrows={preferences.visualTeaching ? teachingArrows : boardArrows}
                 provisionalArrows={!preferences.visualTeaching && !comparisonMove && arrows.length > 0 && provisional}
                 teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, colorRank: teachingColorRank }}
@@ -386,7 +340,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                 fen, orientation,
                 line: lines.find((line) => line.uci === bestUci)?.replay ??
                   (reviewedMove && reviewedBest ? replaySAN(fen, reviewedMove.lan, reviewedBest.Variation) ?? [reviewedMove] : []),
-                reviewed: moveClass ? { move: study.moves[ply - 1], classification: moveClass } : undefined,
+                reviewed: moveClass ? { move: study.moves[ply - 1], classification: moveClass, review: playedReview } : undefined,
               })}>{t('labCoach')}</button>
               {!loading && !status.result && !reviewTask.busy && liveTeachingMove && recommendedLine &&
                 <button type="button" className="chess-button" onClick={() => setContinuation(recommendedLine.replay)}>
@@ -430,7 +384,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
           </div>
           <div hidden={view !== 'moves'}>
             <MoveList moves={study.moves} ply={ply} onJump={jump} visible={view === 'moves'}
-              reviews={preferences.moveClassifications && preferences.historyClassifications ? savedReview?.moves : undefined} />
+              reviews={preferences.moveClassifications && preferences.historyClassifications ? moveReviews : undefined} />
           </div>
           <div hidden={view !== 'engine'}>
             <EnginePanel status={engineStatus} analysis={analysis} lines={coloredLines} perspective={perspective}
@@ -460,7 +414,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
           <div hidden={view !== 'compare'}>
             {canCompare && <ComparisonPanel key={comparisonKey} fen={fen}
               ready={legal.length > 0 || ply > 0} positionBusy={analysis.busy} style={playingStyle} perspective={perspective}
-              previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)}
+              cachedReview={playedReview} onReviewed={rememberReview} previous={study.moves[ply - 1]} onArrow={(uci) => setComparisonArrow(uci ? { key: comparisonKey, uci } : undefined)}
               onCoach={(uci) => {
                 const move = legal.find((candidate) => candidate.lan === uci)
                 if (move) onCoach({ fen, orientation, line: [move], comparisonMove: uci })

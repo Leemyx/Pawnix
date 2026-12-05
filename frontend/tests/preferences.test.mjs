@@ -10,6 +10,12 @@ test('classification preferences preserve independent board, history and animati
     ...defaultPreferences, moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,
   })
 })
+test('live offline classification requires an explicit boolean opt-in', () => {
+  for (const saved of [null, '{}', '{"liveClassifications":"true"}', '{"liveClassifications":false}']) {
+    assert.equal(parsePreferences(saved).liveClassifications, false)
+  }
+  assert.equal(parsePreferences('{"liveClassifications":true}').liveClassifications, true)
+})
 import { premoveTargets, resolvePremove } from '../src/chess/premove.ts'
 
 test('preferences preserve saved themes and reject invalid fields independently', () => {

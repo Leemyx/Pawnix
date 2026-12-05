@@ -1,3 +1,4 @@
+import type { intelligence } from '../../wailsjs/go/models'
 import type { CSSProperties } from 'react'
 import { message, type Language } from '../localization'
 import { usePreferences } from '../preferencesContext'
@@ -26,20 +27,24 @@ export function classificationName(name: string, language: Language) {
   return info ? message(language, info[2]) : name
 }
 
-export function classificationLabel(name: string, language: Language) {
+export function classificationLabel(name: string, language: Language, review?: intelligence.Review, provisional = false) {
   const info = classificationInfo(name)
-  return info ? message(language, info[2]) + '. ' + message(language, info[3]) : undefined
+  if (!info) return undefined
+  const evidence = review?.Played?.Verification?.Compensation ||
+    (review?.Best && review.Played?.UCI === review.Best.UCI ? message(language, 'gradePreferred') :
+      review?.Best?.Variation?.length ? message(language, 'openingBestLine', { line: review.Best.Variation.join(' ') }) : '')
+  return [provisional && message(language, 'gradeProvisional'), message(language, info[2]) + '.', message(language, info[3]), evidence].filter(Boolean).join(' ')
 }
 
-export function MoveClassification({ name, style, onBoard = false, animate = false }: {
-  name: string; style?: CSSProperties; onBoard?: boolean; animate?: boolean
+export function MoveClassification({ name, style, onBoard = false, animate = false, provisional = false, review }: {
+  name: string; style?: CSSProperties; onBoard?: boolean; animate?: boolean; provisional?: boolean; review?: intelligence.Review
 }) {
   const { preferences: { language } } = usePreferences()
   const info = classificationInfo(name)
   if (!info) return null
   const [symbol, color] = info
-  return <span aria-hidden="true" title={classificationLabel(name, language)} style={{ ...style, backgroundColor: color }}
-    className={'move-classification' + (onBoard ? ' board-classification' : '') + (animate ? ' classification-entrance' : '')}>
+  return <span aria-hidden="true" title={classificationLabel(name, language, review, provisional)} style={{ ...style, backgroundColor: color }}
+    className={'move-classification' + (onBoard ? ' board-classification' : '') + (provisional ? ' provisional-grade' : '') + (animate ? ' classification-entrance' : '')}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       {symbol === 'book' ? <path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v13"
         fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />

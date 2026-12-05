@@ -173,7 +173,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
           </select>
         </label>
         {selected && best && played && <div className="review-evidence">
-          <strong>{classificationLabel(selected.Class, language) ?? selected.Class}</strong>
+          <strong>{classificationLabel(selected.Class, language, selected) ?? selected.Class}</strong>
           {(bestReplay || playedReplay) && <div className="coordinate-actions">
             {bestReplay && <button className="chess-button" type="button"
               onClick={() => setContinuation({ moves: bestReplay, title: 'Stockfish recommendation' })}>Replay recommended line</button>}

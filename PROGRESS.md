@@ -1,5 +1,11 @@
 # Pawnix progress
 
+## 2026-12-05 — Move classification indicators
+
+Analysis Lab, move history and Coach reuse completed comparison reviews. The shared board opens evidence from a badge click or Alt+Enter on its destination square and replays a legal recommended continuation when available. Offline play adds an opt-in live review under Offline play settings. The opponent and requested hints take priority. History and the board use the same reviews, with dashed provisional badges until the completed game review is available.
+
+Windows x64 Wails packaging reused the compiled TypeScript frontend and existing bindings. Go tests with Stockfish 19, Go vet and 70 frontend tests passed. The Battery Saver regression checks the depth and time limits passed to move review. Chrome fixture checks at 390, 680 and 1440 pixels covered both orientations, all supported badges, history navigation, castling, en passant, promotion, reduced motion and the evidence dialog. Delayed replies exercised pending and cancelled offline reviews and hidden training answers. Physical battery consumption and desktop WebView interaction were not measured.
+
 ## 2026-12-04 — Restore the full database
 
 In **Settings → Storage**, inspect a backup, choose **Restore entire database**, and confirm. Close and reopen Pawnix to apply the restore. Startup saves a timestamped safety copy alongside the live database and restores the games, analyses, linked records and database settings in one transaction.

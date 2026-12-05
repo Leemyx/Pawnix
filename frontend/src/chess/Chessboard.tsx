@@ -5,7 +5,10 @@ import { message, type Message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 import { BoardArrows, type BoardArrow, type TeachingArrow } from './BoardArrows'
 import type { BoardMove } from './arrowGeometry'
-import { classificationLabel, MoveClassification } from './MoveClassification'
+import { Dialog } from './NotationDialog'
+import { ContinuationDialog } from './ContinuationDialog'
+import { replaySAN } from './study'
+import { classificationName, classificationLabel, MoveClassification } from './MoveClassification'
 
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
@@ -22,7 +25,9 @@ type Props = {
   selected?: Square
   legalTargets?: ReadonlySet<Square>
   movable?: ReadonlySet<Square>
-  lastMove?: BoardMove
+  lastMove?: BoardMove & { before?: string }
+  classificationReview?: import('../../wailsjs/go/models').intelligence.Review
+  provisionalGrade?: boolean
   classification?: string
   queuedMove?: BoardMove
   animation?: BoardMove
@@ -37,7 +42,7 @@ type Props = {
 }
 
 export function Chessboard({
-  pieces, orientation, selected, legalTargets, movable, lastMove, classification, queuedMove, animation,
+  pieces, orientation, selected, legalTargets, movable, lastMove, classification, classificationReview, provisionalGrade, queuedMove, animation,
   checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
@@ -45,6 +50,11 @@ export function Chessboard({
   const showCoordinates = coordinates ?? preferences.coordinates
   const keyboardHelpId = useId()
   const board = useRef<HTMLDivElement>(null)
+  const [inspected, setInspected] = useState<{ move: BoardMove; name: string; replay: boolean }>()
+  const showDetails = inspected && lastMove === inspected.move && classification === inspected.name
+  const best = classificationReview?.Best
+  const alternative = showDetails && lastMove.before && best && best.UCI !== classificationReview?.Played?.UCI
+    ? replaySAN(lastMove.before, best.UCI, best.Variation ?? []) : undefined
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
   const [ghost, setGhost] = useState<{ from: Square; x: number; y: number }>()
@@ -132,7 +142,7 @@ export function Chessboard({
         const target = legalTargets?.has(square)
         const teachingStart = teaching?.from === square
         const teachingEnd = teaching?.to === square
-        const classificationText = lastMove?.to === square && classification ? classificationLabel(classification, preferences.language) : undefined
+        const classificationText = lastMove?.to === square && classification ? classificationLabel(classification, preferences.language, classificationReview, provisionalGrade) : undefined
         const className = [
           'board-square', (Math.floor(index / 8) + index % 8) % 2 === 0 ? 'light-square' : 'dark-square',
           selected === square && 'selected-square', target && (piece ? 'legal-capture' : 'legal-square'),
@@ -153,10 +163,25 @@ export function Chessboard({
           <button
             className={className} key={square} data-square={square} type="button"
             aria-label={label} title={classificationText} aria-pressed={selected === square} tabIndex={focused === square ? 0 : -1}
-            onFocus={() => setFocused(square)} onKeyDown={(event) => navigateSquare(event, index)}
+            onFocus={() => setFocused(square)} aria-keyshortcuts={classificationText ? 'Alt+Enter' : undefined}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.altKey && classificationText && lastMove && classification) {
+                event.preventDefault()
+                setInspected({ move: lastMove, name: classification, replay: false })
+              } else navigateSquare(event, index)
+            }}
             onPointerDown={(event) => startPointer(event, square, canDrag)}
             onClick={(event) => {
-              if (event.detail === 0 || !suppressClick.current) onSelect?.(square)
+              if (event.detail && suppressClick.current) return
+              if (event.detail && classificationText && lastMove && classification) {
+                const badge = board.current?.querySelector('.board-classification')?.getBoundingClientRect()
+                if (badge && event.clientX >= badge.left && event.clientX <= badge.right &&
+                    event.clientY >= badge.top && event.clientY <= badge.bottom) {
+                  setInspected({ move: lastMove, name: classification, replay: false })
+                  return
+                }
+              }
+              onSelect?.(square)
             }}
           >
             {showCoordinates && index % 8 === 0 && <span className="rank-label" aria-hidden="true">{square[1]}</span>}
@@ -175,10 +200,18 @@ export function Chessboard({
             <PieceImage piece={piece} />
           </span>
         })}
-        {lastMove && classification && <MoveClassification key={lastMove.from + lastMove.to + classification} name={classification} onBoard
+        {lastMove && classification && <MoveClassification key={lastMove.from + lastMove.to + classification} name={classification} review={classificationReview} onBoard provisional={provisionalGrade}
           animate={preferences.animations && preferences.classificationAnimations}
           style={{ gridColumn: order.indexOf(lastMove.to) % 8 + 1, gridRow: Math.floor(order.indexOf(lastMove.to) / 8) + 1 }} />}
       </div>
+      {showDetails && (inspected.replay && alternative
+        ? <ContinuationDialog moves={alternative} orientation={orientation} title={t('labContinuation')} onClose={() => setInspected(undefined)} />
+        : <Dialog title={classificationName(inspected.name, preferences.language)} onClose={() => setInspected(undefined)}>
+            <p>{classificationLabel(inspected.name, preferences.language, classificationReview, provisionalGrade)}</p>
+            {alternative && <button type="button" className="chess-button" onClick={() => setInspected({ ...inspected, replay: true })}>
+              {t('labContinuation')}
+            </button>}
+          </Dialog>)}
       {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
         <PieceImage piece={ghostPiece} />
       </span>}

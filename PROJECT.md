@@ -14,6 +14,10 @@ Use Stockfish as the objective verifier. Present legal variations in SAN, show c
 
 Use deterministic evidence for move classifications. Examine the best reply, alternatives, compensation and search stability before classifying a sacrifice. Precision averages 100 × exp(−centipawn loss / 150) over comparable moves. Show sample sizes when reporting statistics.
 
+Move indicators use the recorded review for the displayed move. Hover over the destination square or click its badge to inspect the explanation. With keyboard focus on that square, press Alt+Enter. A different recommended move can be replayed when its saved continuation is legal. Board, history and animation preferences are under Appearance.
+
+Enable live grading under Offline play settings. While the player is thinking, Pawnix checks the engine reply and then the preceding player move. A dashed badge marks a provisional live review. Playing quickly, requesting a hint or leaving the game can interrupt the check. The completed game review supplies final grades.
+
 ## Local engines
 
 Stockfish can run on its own. Optional Patricia candidates emphasize attacking play. Lc0 requires compatible local weights and a supported backend. Maia uses Lc0 with a rating-specific network. Use Stockfish to verify stylistic alternatives. Base cache identity on the position, engine and effective configuration.

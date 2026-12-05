@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chess, type Color, type Move } from 'chess.js'
-import { OfflineMove, SaveGames } from '../../wailsjs/go/main/App'
+import { message } from '../localization'
+import type { intelligence } from '../../wailsjs/go/models'
+import { MoveList } from './MoveList'
+import { CancelStudyTask, OfflineMove, ReviewStudyMove, SaveGames } from '../../wailsjs/go/main/App'
 import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { MoveBoard } from './MoveBoard'
 import { adaptiveLevel, applyOfflineMove, createOfflineMatch, finishOfflineMatch, flagOfflineMatch, pauseOfflineMatch, remaining, type OfflineMatch } from './offlineMatch'
@@ -56,9 +59,46 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const botTurn = ongoing && match.turn !== match.color
   const botEligible = active && ready && botTurn && match?.startedAt !== null
 
+  const [grades, setGrades] = useState<Record<number, intelligence.Review>>({})
+  const [gradeStatus, setGradeStatus] = useState<{ match: string; ply: number; failed: boolean }>()
+  const liveEnabled = preferences.liveClassifications && preferences.moveClassifications &&
+    (preferences.boardClassifications || preferences.historyClassifications)
+  const liveWindow = active && ready && ongoing && !botTurn && liveEnabled && !hintRequested
+  useEffect(() => {
+    if (!liveWindow || !match || !ply) return
+    let current = true
+    let id = ''
+    async function classify(game: OfflineMatch) {
+      // Review the visible reply first, then the player's preceding move while the engine is idle.
+      for (const index of [ply - 1, ply - 2]) {
+        const played = game.study.moves[index]
+        if (!played || grades[index] || !current) continue
+        id = crypto.randomUUID()
+        setGradeStatus({ match: game.id, ply: index + 1, failed: false })
+        try {
+          const result = await ReviewStudyMove(id, played.before, played.lan)
+          if (!current) return
+          if (result.Played?.UCI !== played.lan || !result.Class) throw new Error()
+          setGrades(previous => ({ ...previous, [index]: result }))
+        } catch {
+          if (current) setGradeStatus({ match: game.id, ply: index + 1, failed: true })
+          return
+        }
+      }
+      if (current) setGradeStatus(undefined)
+    }
+    void classify(match)
+    return () => {
+      current = false
+      if (id) void CancelStudyTask(id).catch(() => {})
+    }
+  }, [liveWindow, match?.id, ply])
+
   function start(source?: Study) {
     task.cancel()
     review.cancel()
+    setGrades({})
+    setGradeStatus(undefined)
     setCursor(undefined)
     setEngineError('')
     setSaveError('')
@@ -189,7 +229,8 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const shownMove = match?.study.moves[shown - 1]
   const reviewedMove = !ongoing && currentGame && review.result?.gameId === currentGame
     ? review.result.review.moves[shown - 1] : undefined
-  const classification = shownMove && reviewedMove?.Played?.UCI === shownMove.lan ? reviewedMove.Class : undefined
+  const shownReview = reviewedMove ?? (!ongoing || liveEnabled ? grades[shown - 1] : undefined)
+  const classification = shownMove && shownReview?.Played?.UCI === shownMove.lan ? shownReview.Class : undefined
   const boardHint = playable ? hint : reviewedHint
 
   return <div className="settings-stack play-layout">
@@ -228,7 +269,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
         </div>)}
       </div>}
       <MoveBoard key={match.id + '|' + shown} fen={displayFen} orientation={match.color}
-        enabled={Boolean(playable)} lastMove={shownMove}
+        enabled={Boolean(playable)} lastMove={shownMove} classificationReview={shownReview} provisionalGrade={!reviewedMove}
         classification={preferences.moveClassifications && preferences.boardClassifications ? classification : undefined}
         premoveColor={canQueue ? match.color : undefined} queuedMove={canQueue ? queued : undefined}
         onPremove={(next) => { setPremoveMessage(''); setQueued(next) }}
@@ -253,6 +294,8 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
           {saveError && <button className="chess-button" onClick={() => setSaveRetry((n) => n + 1)}>Retry save</button>}
         </>}
       </div>
+      {liveWindow && gradeStatus?.match === match.id && gradeStatus.ply === shown && !classification &&
+        <p role="status">{message(preferences.language, gradeStatus.failed ? 'gradeUnavailable' : 'gradePending')}</p>}
       {task.busy && ongoing && <p role="status">{botTurn ? 'Stockfish is thinking…' : 'Checking a hint…'}</p>}
       {ongoing && (canQueue || premoveMessage) && <p role="status">{queued && canQueue
         ? 'Premove queued · ' + queued.from + '–' + queued.to + (queued.promotion ? '=' + queued.promotion.toUpperCase() : '')
@@ -260,6 +303,11 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
       {(saveError || ongoing && (task.error || engineError)) && <p role="alert">{saveError || task.error || engineError}</p>}
       {awaitingSave && <p role="status">Saving completed game…</p>}
     </section>}
+    {match && (!ongoing || liveEnabled) && <MoveList moves={match.study.moves} ply={shown} visible={active} provisional={!currentGame || !review.result}
+      onJump={next => setCursor(next === ply ? undefined : next)}
+      reviews={preferences.moveClassifications && preferences.historyClassifications
+        ? match.study.moves.map((_, index) => review.result?.gameId === currentGame && currentGame
+          ? review.result?.review.moves[index] ?? grades[index] : grades[index]) : undefined} />}
     {active && currentGame && match && ply > 0 && <GameReviewPanel key={currentGame} gameId={currentGame} gameMoves={match.study.moves} ply={shown}
       onJump={setCursor} perspective={match.color} orientation={match.color} task={review} stockfishReady={ready} autoStart />}
   </div>

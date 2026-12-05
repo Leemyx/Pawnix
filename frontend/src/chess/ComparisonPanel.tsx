@@ -6,7 +6,7 @@ import { type coach, intelligence } from '../../wailsjs/go/models'
 import { formatScore } from './enginePresentation'
 import { errorMessage } from './study'
 import { useStudyTask } from './useStudyTask'
-import { MoveClassification } from './MoveClassification'
+import { MoveClassification, classificationName } from './MoveClassification'
 import { usePreferences } from '../preferencesContext'
 
 const styles = ['Best', 'Aggressive', 'Hyper Aggressive', 'Defensive', 'Positional', 'Tactical', 'Brilliant', 'Human-like', 'Endgame', 'Custom']
@@ -28,13 +28,15 @@ const questions = {
 type StudyResult = { comparison: intelligence.Comparison } | { review: intelligence.Review }
 type CoachMode = 'offline' | 'advanced'
 
-export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, previous, onArrow, onCoach }: {
+export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, previous, cachedReview, onReviewed, onArrow, onCoach }: {
   fen: string
   ready: boolean
   positionBusy: boolean
   style: string
   perspective: Color
   previous?: { before: string; lan: string; san: string }
+  cachedReview?: intelligence.Review
+  onReviewed: (review: intelligence.Review) => void
   onArrow: (uci?: string) => void
   onCoach: (uci: string) => void
 }) {
@@ -76,7 +78,11 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
   }
 
   const comparison = task.result && 'comparison' in task.result ? task.result.comparison : undefined
-  const review = task.result && 'review' in task.result ? task.result.review : undefined
+  const freshReview = task.result && 'review' in task.result ? task.result.review : undefined
+  const review = freshReview ?? cachedReview
+  useEffect(() => {
+    if (freshReview) onReviewed(freshReview)
+  }, [freshReview, onReviewed])
   function showExplanation(move: string) {
     if (explanation.result?.move !== move || explanation.result.focus !== focus || explanation.result.mode !== mode) return null
     const result = explanation.result.result
@@ -128,7 +134,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
       <div className="engine-actions">
         <button type="button" className="chess-button primary" disabled={!ready || task.busy || positionBusy || !Number.isInteger(profile.lossBudgetCP)}
           onClick={() => start(async (id) => ({ comparison: await CompareStudyPosition(id, fen, new intelligence.StyleProfile(profile)) }))}>Compare engines</button>
-        {previous && <button type="button" className="chess-button" disabled={!ready || task.busy || positionBusy}
+        {previous && !freshReview && <button type="button" className="chess-button" disabled={!ready || task.busy || positionBusy}
           onClick={() => start(async (id) => ({ review: await ReviewStudyMove(id, previous.before, previous.lan) }))}>Review {previous.san}</button>}
         {task.busy && <button type="button" className="chess-button" onClick={task.cancel}>Cancel</button>}
       </div>
@@ -173,11 +179,11 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
       {explanation.error && <p role="alert">{explanation.error}</p>}
       {review && <>
         <p className="engine-summary" role="status">
-          {review.Class}{preferences.moveClassifications && <MoveClassification name={review.Class} />}
+          {classificationName(review.Class, preferences.language)}{preferences.moveClassifications && <MoveClassification name={review.Class} review={review} />}
           {review.Played?.Brilliance ? ' · Brilliance ' + review.Played.Brilliance : ''}
           {review.Best?.SAN ? ' · Best ' + review.Best.SAN : ''}
         </p>
-        {previous && review.Played && review.Best && <button type="button" className="chess-button" disabled={explanation.busy}
+        {previous && freshReview && review.Played && review.Best && <button type="button" className="chess-button" disabled={explanation.busy}
           onClick={() => void explanation.run(async (id) => ({
             move: 'review', focus, mode, result: await explainReview(id, previous.before, previous.lan, focus),
           }))}>Explain {previous.san}</button>}

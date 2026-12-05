@@ -3,6 +3,8 @@ package main
 import (
 	"testing"
 	"time"
+
+	"chessnexus/internal/engine"
 )
 
 func TestStudyTaskCancellationAndReplacement(t *testing.T) {
@@ -39,5 +41,14 @@ func TestPositionSearchDoesNotCancelGameReview(t *testing.T) {
 	defer done()
 	if _, err := app.StartEngineAnalysis("Stockfish", "", 0, 0); err == nil || ctx.Err() != nil {
 		t.Fatalf("position search interrupted review: %v / %v", err, ctx.Err())
+	}
+}
+
+func TestMoveReviewRespectsBatterySaverBudget(t *testing.T) {
+	app := App{ctx: t.Context()}
+	config := engine.Profiles()[0]
+	options := app.studyOptions(config)
+	if config.Profile != "Battery Saver" || options.VerifyDepth > config.Depth || options.ProbeDepth > config.Depth || options.ProbeMS > config.TimeMS || options.VerifyMS > config.TimeMS {
+		t.Fatalf("move review exceeded battery profile: %+v, %+v", config, options)
 	}
 }
