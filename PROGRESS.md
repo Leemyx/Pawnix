@@ -1,5 +1,9 @@
 # Pawnix progress
 
+## 2026-12-05 — Classification visibility follow-up
+
+Analysis Lab can request a played-move review directly below the board. Opening Trainer shows the verified departure on a board, and Training can show the original classified move after the solution is revealed. The 70 frontend tests, targeted Go tests and Windows x64 build passed. Chrome verified the Training badge after reveal at 390, 680 and 1440 pixels.
+
 ## 2026-12-05 — Move classification indicators
 
 Analysis Lab, move history and Coach reuse completed comparison reviews. The shared board opens evidence from a badge click or Alt+Enter on its destination square and replays a legal recommended continuation when available. Offline play adds an opt-in live review under Offline play settings. The opponent and requested hints take priority. History and the board use the same reviews, with dashed provisional badges until the completed game review is available.

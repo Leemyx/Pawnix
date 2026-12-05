@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { CancelStudyTask, GenerateTrainingExercise, ListGames, NextTrainingReview, PlayerProfile, ReplayTrainingReply, SubmitTrainingMove, TrainingPlan, TrainingStats } from '../../wailsjs/go/main/App'
 import type { intelligence, storage } from '../../wailsjs/go/models'
+import { message as translate } from '../localization'
+import { MoveBoard } from './MoveBoard'
 import { Chessboard } from './Chessboard'
 import { errorMessage, pieceNames } from './study'
 import { useStudyTask } from './useStudyTask'
@@ -101,6 +103,8 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
   }
 
   const solution = history ? undefined : legal.find((move) => move.lan === exercise.solution)
+  const reviewedMove = revealed && !history
+    ? legal.find(move => move.san === exercise.played || move.lan === exercise.played) : undefined
   const hintText = !revealed && hint && solution
     ? hint === 1 ? firstTrainingHint(exercise.fen, exercise.played, solution)
       : hint === 2 ? 'Look for a move with your ' + pieceNames[solution.piece] + '.'
@@ -158,6 +162,11 @@ function ExerciseBoard({ exercise, onAttempt }: { exercise: intelligence.Trainin
       {busy && <p role="status">Checking with Stockfish or saving your review…</p>}
       {message && <p role="status">{!history && answer ? legal.find((move) => move.lan === answer)?.san + ' · ' : ''}{message}</p>}
       {revealed && !history && <>
+        {reviewedMove && preferences.moveClassifications && preferences.boardClassifications &&
+          <details><summary>{translate(preferences.language, 'reviewLastMove')}</summary>
+            <MoveBoard fen={reviewedMove.after} orientation={orientation} enabled={false}
+              lastMove={reviewedMove} classification={exercise.class} onMove={() => {}} />
+          </details>}
         <p><strong>{exercise.san}</strong> · Played {exercise.played} ·{' '}
           <span title={classificationLabel(exercise.class, preferences.language)}>{classificationName(exercise.class, preferences.language)}
             {preferences.moveClassifications && <MoveClassification name={exercise.class} />}

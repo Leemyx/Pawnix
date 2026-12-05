@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DEFAULT_POSITION, type Color } from 'chess.js'
+import { Chess, DEFAULT_POSITION, type Color } from 'chess.js'
 import { OpeningGames, PlayerProfile, ReviewStudyMove } from '../../wailsjs/go/main/App'
 import type { intelligence } from '../../wailsjs/go/models'
 import { MoveBoard } from './MoveBoard'
@@ -89,12 +89,17 @@ function DepartureList({ line, games, ready }: { line: SavedLine; games: { game:
       const deviation = repertoireDeviation(game, line.id)
       const verified = deviation && task.result?.game === game.id &&
         task.result.fen === deviation.fen && task.result.move === deviation.move ? task.result.review : undefined
+      const played = verified && deviation
+        ? new Chess(deviation.fen).moves({ verbose: true }).find(move => move.lan === deviation.move) : undefined
       return <li key={game.id}>
         <a href={'#analysis/' + game.id + '/' + (deviation?.ply ?? ply)}>{t('openingDepartureGame', { id: game.id })}</a>
         {' · ' + (deviation ? t('openingDepartureMoves', deviation) : t('openingNoDeparture'))}
         {deviation && <button className="chess-button" disabled={task.busy || !ready} onClick={() => void task.run(async (id) =>
           ({ game: game.id, fen: deviation.fen, move: deviation.move,
             review: await ReviewStudyMove(id, deviation.fen, deviation.move) }))}>{t('openingCheck')}</button>}
+        {played && verified && preferences.moveClassifications && preferences.boardClassifications &&
+          <div className="training-board-wrap"><MoveBoard fen={played.after} orientation={played.color}
+            enabled={false} lastMove={played} classification={verified.Class} classificationReview={verified} onMove={() => {}} /></div>}
         {verified && <p role="status">{classificationName(verified.Class, preferences.language)}
           {preferences.moveClassifications && <MoveClassification name={verified.Class} review={verified} />}
           {verified.LossCP != null ? ' · ' + t('openingLoss', { loss: verified.LossCP }) : ''}

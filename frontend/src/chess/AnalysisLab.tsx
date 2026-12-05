@@ -4,7 +4,7 @@ import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
   Download, FilePlus, RotateCcw, Save, Undo2,
 } from 'lucide-react'
-import { ExportPGN, GamePGN, RankVerifiedAnalysis, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
+import { ExportPGN, GamePGN, RankVerifiedAnalysis, ReviewStudyMove, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
@@ -18,6 +18,7 @@ import { ComparisonPanel } from './ComparisonPanel'
 import { candidateColorRank, describeVariation, keepEngineAlternatives, presentArrows } from './enginePresentation'
 import { TeachingInstruction } from './TeachingInstruction'
 import type { intelligence } from '../../wailsjs/go/models'
+import { useStudyTask } from './useStudyTask'
 import { MoveList } from './MoveList'
 import { ContinuationDialog } from './ContinuationDialog'
 import { type AnalysisEngine, usePositionAnalysis } from './useEngine'
@@ -106,12 +107,20 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
       setReviewRevision(value => value + 1)
     }
   }, [currentMove])
+  const moveReviewTask = useStudyTask<{ move: Move; result: intelligence.Review }>()
+  useEffect(() => () => moveReviewTask.cancel(), [active, currentMove])
+  useEffect(() => {
+    if (active && moveReviewTask.result?.move === currentMove) {
+      const result = moveReviewTask.result
+      if (result) rememberReview(result.result)
+    }
+  }, [active, currentMove, moveReviewTask.result, rememberReview])
   const moveReviews = useMemo(() => study.moves.map((move, index) =>
     savedReview?.moves[index] ?? sessionReviews.current.get(move)), [study.moves, savedReview, reviewRevision])
   const playedReview = moveReviews[ply - 1]
   const moveClass = playedReview?.Played?.UCI === study.moves[ply - 1]?.lan ? playedReview?.Class : undefined
   const reviewScore = savedReview?.moves[ply - 1]?.Played?.Score ?? (ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined)
-  const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy, engineStatus, engineName)
+  const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy && !moveReviewTask.busy, engineStatus, engineName)
   const nativeLines = analysis.result?.lines
   const analysisId = analysis.result?.id
   const completed = analysis.result?.state === 'complete'
@@ -286,7 +295,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const matchTitle = players.some((player) => player && player !== '?') ? players.map((player) => !player || player === '?' ? 'Unknown' : player).join(' vs ') : ''
 
   const canReview = active && !loading && Boolean(gameId && study === savedStudy && study.result !== '*' && study.moves.length)
-  const canCompare = active && !loading && !reviewTask.busy
+  const canCompare = active && !loading && !reviewTask.busy && !moveReviewTask.busy
   const availableViews: AnalysisView[] = canReview ? ['engine', 'moves', 'review', 'compare'] : ['engine', 'moves', 'compare']
   const requestedView = panelChoice?.gameId === gameId ? panelChoice?.panel : undefined
   const view = requestedView && availableViews.includes(requestedView) && (requestedView !== 'compare' || canCompare)
@@ -315,6 +324,13 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             </div>
             <MoveNavigation ply={ply} total={study.moves.length} loading={loading} onJump={jump} />
             <div className="board-controls">
+              {currentMove && !moveClass && preferences.moveClassifications && !loading &&
+                (moveReviewTask.busy ? <button type="button" className="chess-button" onClick={moveReviewTask.cancel}>
+                  {t('openingCancelCheck')}
+                </button> : <button type="button" className="chess-button" disabled={!stockfishReady || reviewTask.busy}
+                  onClick={() => void moveReviewTask.run(async id => ({
+                    move: currentMove, result: await ReviewStudyMove(id, currentMove.before, currentMove.lan),
+                  }))}>{t('reviewLastMove')}</button>)}
               <button type="button" className="chess-button" onClick={() => {
                 setAnimation(undefined)
                 setOrientation(orientation === 'w' ? 'b' : 'w')
@@ -347,6 +363,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                   {t('labContinuation')}
                 </button>}
             </div>
+            {moveReviewTask.busy && <p role="status">{t('gradePending')}</p>}
+            {moveReviewTask.error && !moveClass && <p role="status">{t('gradeUnavailable')}</p>}
             {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove}
               showBestArrow={showBestArrow} best={isTeachingBest} />}
           </section>
