@@ -1,9 +1,10 @@
+import { MoveFeedbackToast } from './MoveClassification'
 import { useEffect, useRef, useState } from 'react'
 import { Chess, type Color, type Move } from 'chess.js'
 import { message } from '../localization'
 import type { intelligence } from '../../wailsjs/go/models'
 import { MoveList } from './MoveList'
-import { CancelStudyTask, OfflineMove, ReviewStudyMove, SaveGames } from '../../wailsjs/go/main/App'
+import { CancelStudyTask, OfflineMove, ReviewStudyMoveWithHistory, SaveGames } from '../../wailsjs/go/main/App'
 import { GameReviewPanel, useGameReview } from './GameReviewPanel'
 import { MoveBoard } from './MoveBoard'
 import { adaptiveLevel, applyOfflineMove, createOfflineMatch, finishOfflineMatch, flagOfflineMatch, pauseOfflineMatch, remaining, type OfflineMatch } from './offlineMatch'
@@ -76,7 +77,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
         id = crypto.randomUUID()
         setGradeStatus({ match: game.id, ply: index + 1, failed: false })
         try {
-          const result = await ReviewStudyMove(id, played.before, played.lan)
+          const result = await ReviewStudyMoveWithHistory(id, played.before, played.lan, game.study.initialFen, game.study.moves.slice(0, index).map((move) => move.lan))
           if (!current) return
           if (result.Played?.UCI !== played.lan || !result.Class) throw new Error()
           setGrades(previous => ({ ...previous, [index]: result }))
@@ -87,9 +88,10 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
       }
       if (current) setGradeStatus(undefined)
     }
-    void classify(match)
+    const timer = window.setTimeout(() => { void classify(match) }, 150)
     return () => {
       current = false
+      window.clearTimeout(timer)
       if (id) void CancelStudyTask(id).catch(() => {})
     }
   }, [liveWindow, match?.id, ply])
@@ -275,6 +277,9 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
         onPremove={(next) => { setPremoveMessage(''); setQueued(next) }}
         hint={boardHint ? { from: boardHint.slice(0, 2) as Move['from'], to: boardHint.slice(2, 4) as Move['to'] } : undefined}
         onMove={(answer) => { task.cancel(); setHintRequested(false); setPremoveMessage(''); move(answer) }} />
+      {liveEnabled && ongoing && <div className="move-feedback-slot">
+        {shown === ply && shownReview && <MoveFeedbackToast review={shownReview} />}
+      </div>}
       <div className="engine-actions">
         {ongoing && <>
           <button className="chess-button" onClick={() => endMatch(match.color === 'w' ? '0-1' : '1-0', 'You resigned')}>Resign</button>

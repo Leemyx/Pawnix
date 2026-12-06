@@ -4,7 +4,7 @@ import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
   Download, FilePlus, RotateCcw, Save, Undo2,
 } from 'lucide-react'
-import { ExportPGN, GamePGN, RankVerifiedAnalysis, ReviewStudyMove, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
+import { ExportPGN, GamePGN, RankVerifiedAnalysis, ReviewStudyMoveWithHistory, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
@@ -98,6 +98,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
   const savedReview = reviewTask.result?.gameId === gameId && study === savedStudy ? reviewTask.result?.review : undefined
+  const requestedMoves = useRef(new WeakSet<Move>())
   const sessionReviews = useRef(new WeakMap<Move, intelligence.Review>())
   const [reviewRevision, setReviewRevision] = useState(0)
   const currentMove = study.moves[ply - 1]
@@ -108,7 +109,10 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
     }
   }, [currentMove])
   const moveReviewTask = useStudyTask<{ move: Move; result: intelligence.Review }>()
-  useEffect(() => () => moveReviewTask.cancel(), [active, currentMove])
+  useEffect(() => () => {
+    if (currentMove && !sessionReviews.current.has(currentMove)) requestedMoves.current.delete(currentMove)
+    moveReviewTask.cancel()
+  }, [active, currentMove])
   useEffect(() => {
     if (active && moveReviewTask.result?.move === currentMove) {
       const result = moveReviewTask.result
@@ -119,8 +123,23 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
     savedReview?.moves[index] ?? sessionReviews.current.get(move)), [study.moves, savedReview, reviewRevision])
   const playedReview = moveReviews[ply - 1]
   const moveClass = playedReview?.Played?.UCI === study.moves[ply - 1]?.lan ? playedReview?.Class : undefined
-  const reviewScore = savedReview?.moves[ply - 1]?.Played?.Score ?? (ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined)
-  const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy && !moveReviewTask.busy, engineStatus, engineName)
+  const analyzedScore = playedReview?.Played?.Score
+  const reviewScore = analyzedScore?.kind ? analyzedScore : ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined
+  const queuedGrade = Boolean(active && !loading && stockfishReady && preferences.moveClassifications &&
+    !reviewTask.busy && currentMove && !moveClass && !requestedMoves.current.has(currentMove))
+  function classify(move: Move) {
+    requestedMoves.current.add(move)
+    const history = study.moves.slice(0, ply - 1).map(item => item.lan)
+    void moveReviewTask.run(async id => ({
+      move, result: await ReviewStudyMoveWithHistory(id, move.before, move.lan, study.initialFen, history),
+    }))
+  }
+  useEffect(() => {
+    if (!queuedGrade || !currentMove || moveReviewTask.busy) return
+    const timer = window.setTimeout(() => classify(currentMove), 240)
+    return () => window.clearTimeout(timer)
+  }, [queuedGrade, currentMove, moveReviewTask.busy])
+  const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy && !queuedGrade && !moveReviewTask.busy, engineStatus, engineName)
   const nativeLines = analysis.result?.lines
   const analysisId = analysis.result?.id
   const completed = analysis.result?.state === 'complete'
@@ -316,7 +335,10 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                 toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />
               <Chessboard pieces={pieces} orientation={orientation} selected={selected} legalTargets={targets}
                 movable={loading ? undefined : movable} lastMove={study.moves[ply - 1]} animation={animation} checkedKing={checkedKing}
-                classificationReview={playedReview} classification={preferences.moveClassifications && preferences.boardClassifications ? moveClass : undefined}
+                classificationReview={playedReview} gradeEntrance={!savedReview}
+                provisionalGrade={queuedGrade || moveReviewTask.busy || playedReview?.Confidence === 'provisional'}
+                classification={preferences.moveClassifications && preferences.boardClassifications
+                  ? moveClass ?? (queuedGrade || moveReviewTask.busy ? 'Unclassified' : undefined) : undefined}
                 arrows={preferences.visualTeaching ? teachingArrows : boardArrows}
                 provisionalArrows={!preferences.visualTeaching && !comparisonMove && arrows.length > 0 && provisional}
                 teaching={teachingMove && { from: teachingMove.from, to: teachingMove.to, colorRank: teachingColorRank }}
@@ -324,13 +346,11 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             </div>
             <MoveNavigation ply={ply} total={study.moves.length} loading={loading} onJump={jump} />
             <div className="board-controls">
-              {currentMove && !moveClass && preferences.moveClassifications && !loading &&
+              {currentMove && (!moveClass || moveClass === 'Unclassified') && preferences.moveClassifications && !loading &&
                 (moveReviewTask.busy ? <button type="button" className="chess-button" onClick={moveReviewTask.cancel}>
                   {t('openingCancelCheck')}
                 </button> : <button type="button" className="chess-button" disabled={!stockfishReady || reviewTask.busy}
-                  onClick={() => void moveReviewTask.run(async id => ({
-                    move: currentMove, result: await ReviewStudyMove(id, currentMove.before, currentMove.lan),
-                  }))}>{t('reviewLastMove')}</button>)}
+                  onClick={() => classify(currentMove)}>{t('reviewLastMove')}</button>)}
               <button type="button" className="chess-button" onClick={() => {
                 setAnimation(undefined)
                 setOrientation(orientation === 'w' ? 'b' : 'w')
@@ -363,8 +383,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                   {t('labContinuation')}
                 </button>}
             </div>
-            {moveReviewTask.busy && <p role="status">{t('gradePending')}</p>}
-            {moveReviewTask.error && !moveClass && <p role="status">{t('gradeUnavailable')}</p>}
+            {(queuedGrade || moveReviewTask.busy) && <p role="status">{t('gradePending')}</p>}
+            {moveReviewTask.error && !moveClass && !queuedGrade && <p role="status">{t('gradeUnavailable')} {moveReviewTask.error}</p>}
             {preferences.visualTeaching && !status.result && <TeachingInstruction move={teachingMove} waiting={waitingForTeachingMove}
               showBestArrow={showBestArrow} best={isTeachingBest} />}
           </section>

@@ -84,6 +84,8 @@ func (app *App) buildPlayerProfile(ctx context.Context, player string, publish f
 		return intelligence.PlayerProfile{}, errors.New("set up Stockfish to analyze the player profile")
 	}
 	opts := intelligence.DefaultOptions()
+	settings, _ := app.BrilliancePreferences()
+	opts.Thresholds = settings.ExpectedPoints
 	opts.ProbeDepth = min(12, max(8, status.Config.Depth))
 	opts.VerifyDepth = opts.ProbeDepth + 1
 	opts.ProbeMS = min(600, status.Config.TimeMS)
@@ -153,11 +155,11 @@ func profileEngineKey(status engine.Status, opts intelligence.Options) ([32]byte
 		return [32]byte{}, fmt.Errorf("check Stockfish executable: %w", err)
 	}
 	data, err := json.Marshal(struct {
-		Name, Path     string
-		Size, Modified int64
-		Config         engine.Config
-		Options        intelligence.Options
-	}{status.Name, status.Path, file.Size(), file.ModTime().UnixNano(), status.Config, opts})
+		Name, Path, Algorithm string
+		Size, Modified        int64
+		Config                engine.Config
+		Options               intelligence.Options
+	}{status.Name, status.Path, intelligence.ClassificationVersion, file.Size(), file.ModTime().UnixNano(), status.Config, opts})
 	if err != nil {
 		return [32]byte{}, err
 	}

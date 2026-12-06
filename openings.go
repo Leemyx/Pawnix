@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"chessnexus/internal/intelligence"
 	"github.com/corentings/chess/v2"
 )
 
@@ -53,4 +54,8 @@ func (app *App) OpeningGames(player string) ([]OpeningGame, error) {
 		results = append(results, OpeningGame{ID: record.ID, Side: record.Side, Result: string(game.Outcome()), Moves: prefix})
 	}
 	return results, ctx.Err()
+}
+
+func (app *App) OpeningMove(fen, played string) (*intelligence.Review, error) {
+	return intelligence.OpeningMove(fen, played)
 }

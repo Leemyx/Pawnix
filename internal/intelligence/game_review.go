@@ -68,12 +68,16 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 		if i < len(saved) {
 			review = saved[i]
 		} else {
-			review, err = d.review(ctx, pos, played)
+			reviewContext := withGameHistory(ctx, positions, moves, i)
+			if i > 0 {
+				reviewContext = context.WithValue(reviewContext, priorMovePointsKey{}, result.Moves[i-1].ExpectedPoints)
+			}
+			review, err = d.review(reviewContext, pos, played)
 			if err != nil {
 				return GameReview{}, fmt.Errorf("half-move %d: %w", i+1, err)
 			}
 		}
-		if review.Played == nil || review.Played.UCI != played || review.Best == nil {
+		if review.Played == nil || review.Played.UCI != played || (review.Best == nil && review.Class != Forced && review.Class != Unclassified) {
 			return GameReview{}, fmt.Errorf("half-move %d: missing Stockfish evidence", i+1)
 		}
 		if i >= len(saved) && checkpoint != nil {

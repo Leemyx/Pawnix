@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,10 +90,10 @@ func TestScoresAndCoherentVariations(t *testing.T) {
 		input string
 		score Score
 	}{
-		{false, "cp -86", Score{"cp", -86}},
-		{true, "cp -86", Score{"cp", 86}},
-		{true, "mate 2", Score{"mate", -2}},
-		{true, "mate -3", Score{"mate", 3}},
+		{false, "cp -86", Score{Kind: "cp", Value: -86}},
+		{true, "cp -86", Score{Kind: "cp", Value: 86}},
+		{true, "mate 2", Score{Kind: "mate", Value: -2}},
+		{true, "mate -3", Score{Kind: "mate", Value: 3}},
 	} {
 		line, ok := parseInfo("info depth 8 score "+test.input+" nodes 20 pv e7e8n", test.black)
 		if !ok || line.Score != test.score || line.Moves[0] != "e7e8n" {
@@ -311,6 +312,40 @@ func waitResult(t *testing.T, m *Manager, id int, expected string) Analysis {
 	return result
 }
 
+func TestCanceledSearchFinishesReadyHandshake(t *testing.T) {
+	reader, writer := io.Pipe()
+	t.Cleanup(func() { reader.Close(); writer.Close() })
+	settings, stop := context.WithTimeout(context.Background(), 3*time.Second)
+	defer stop()
+	ctx, cancel := context.WithCancel(settings)
+	defer cancel()
+	lines := make(chan string, 1)
+	p := process{stdin: writer, lines: lines}
+	result := make(chan error, 1)
+	go func() {
+		_, err := p.search(ctx, settings, "position startpos", false, 1, Config{}, "", nil)
+		writer.Close()
+		result <- err
+	}()
+	scanner := bufio.NewScanner(reader)
+	for _, want := range []string{"ucinewgame", "isready"} {
+		if !scanner.Scan() || scanner.Text() != want {
+			t.Fatalf("expected %q, got %q", want, scanner.Text())
+		}
+	}
+	cancel()
+	lines <- "readyok"
+	if scanner.Scan() {
+		t.Fatalf("canceled search sent %q", scanner.Text())
+	}
+	if err := <-result; err != nil {
+		t.Fatalf("canceled job invalidated a ready process: %v", err)
+	}
+	if len(lines) != 0 {
+		t.Fatal("readyok was left for the next job")
+	}
+}
+
 func TestManagerCacheCancellationAndReplacement(t *testing.T) {
 	m := fixture(t)
 	first := waitResult(t, m, analyze(t, m, initial, 20), "complete")
@@ -405,7 +440,7 @@ func TestRealStockfish(t *testing.T) {
 		{"8/8/8/8/8/5kq1/8/7K b - - 0 1", "g3g2", -1},
 	} {
 		result := waitResult(t, m, analyze(t, m, test.fen, 20), "complete")
-		if line := result.Lines[0]; line.Score != (Score{"mate", test.value}) || line.Moves[0] != test.move {
+		if line := result.Lines[0]; line.Score.Kind != "mate" || line.Score.Value != test.value || line.Moves[0] != test.move {
 			t.Fatalf("mate in one for %s: %+v", test.fen, line)
 		}
 	}
@@ -413,5 +448,22 @@ func TestRealStockfish(t *testing.T) {
 	only := waitResult(t, m, analyze(t, m, "7k/8/6K1/8/8/8/8/7R b - - 0 1", 1), "complete")
 	if len(only.Lines) != 1 || only.Lines[0].Moves[0] != "h8g8" {
 		t.Fatalf("forced reply: %+v", only)
+	}
+}
+
+func TestParseWDLNormalizesToWhite(t *testing.T) {
+	const info = "info depth 15 multipv 1 score cp 40 wdl 110 860 30 pv e7e5"
+	for _, test := range []struct {
+		black            bool
+		win, loss, value int
+	}{{false, 110, 30, 40}, {true, 30, 110, -40}} {
+		line, ok := parseInfo(info, test.black)
+		if !ok || line.Score.WDL == nil || line.Score.Value != test.value ||
+			*line.Score.WDL != (WDL{Win: test.win, Draw: 860, Loss: test.loss}) {
+			t.Fatalf("black=%t: %+v", test.black, line)
+		}
+	}
+	if _, ok := parseInfo("info depth 15 score cp 40 lowerbound wdl 110 860 30 pv e7e5", true); ok {
+		t.Fatal("accepted a lower bound as an exact line")
 	}
 }

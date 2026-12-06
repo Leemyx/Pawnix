@@ -8,7 +8,8 @@ import type { BoardMove } from './arrowGeometry'
 import { Dialog } from './NotationDialog'
 import { ContinuationDialog } from './ContinuationDialog'
 import { replaySAN } from './study'
-import { classificationName, classificationLabel, MoveClassification } from './MoveClassification'
+import { classificationName, classificationLabel, BoardMoveIndicator, MoveExplanationPanel } from './MoveClassification'
+import { boardIndicatorPosition, consumeClassificationAnimation } from './classificationPresentation'
 
 const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
 const files = 'abcdefgh'
@@ -25,9 +26,10 @@ type Props = {
   selected?: Square
   legalTargets?: ReadonlySet<Square>
   movable?: ReadonlySet<Square>
-  lastMove?: BoardMove & { before?: string }
+  lastMove?: BoardMove & { before?: string; promotion?: string }
   classificationReview?: import('../../wailsjs/go/models').intelligence.Review
   provisionalGrade?: boolean
+  gradeEntrance?: boolean
   classification?: string
   queuedMove?: BoardMove
   animation?: BoardMove
@@ -42,7 +44,7 @@ type Props = {
 }
 
 export function Chessboard({
-  pieces, orientation, selected, legalTargets, movable, lastMove, classification, classificationReview, provisionalGrade, queuedMove, animation,
+  pieces, orientation, selected, legalTargets, movable, lastMove, classification, classificationReview, provisionalGrade, gradeEntrance = true, queuedMove, animation,
   checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
@@ -59,6 +61,19 @@ export function Chessboard({
   const suppressClick = useRef(false)
   const [ghost, setGhost] = useState<{ from: Square; x: number; y: number }>()
   const [focused, setFocused] = useState<Square>('e2')
+  const lastMoveKey = lastMove && [lastMove.before, lastMove.from, lastMove.to, lastMove.promotion].join('|')
+  const previousGrade = useRef<{ move?: string; review: typeof classificationReview }>(undefined)
+  useLayoutEffect(() => {
+    const previous = previousGrade.current
+    previousGrade.current = { move: lastMoveKey, review: classificationReview }
+    if (!gradeEntrance || !lastMoveKey || previous?.move !== lastMoveKey || !classificationReview ||
+      previous.review === classificationReview || !classification || classification === 'Unclassified' ||
+      !preferences.animations || !preferences.classificationAnimations) return
+    const entrance = consumeClassificationAnimation(classificationReview, preferences.classificationAnimationMode,
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (entrance) board.current?.querySelector('.board-classification')?.classList.add(entrance)
+  }, [lastMoveKey, classificationReview, classification, gradeEntrance, preferences.animations,
+    preferences.classificationAnimations, preferences.classificationAnimationMode])
   const order = orientation === 'w' ? squares : [...squares].reverse()
 
   useLayoutEffect(() => {
@@ -200,14 +215,15 @@ export function Chessboard({
             <PieceImage piece={piece} />
           </span>
         })}
-        {lastMove && classification && <MoveClassification key={lastMove.from + lastMove.to + classification} name={classification} review={classificationReview} onBoard provisional={provisionalGrade}
-          animate={preferences.animations && preferences.classificationAnimations}
-          style={{ gridColumn: order.indexOf(lastMove.to) % 8 + 1, gridRow: Math.floor(order.indexOf(lastMove.to) / 8) + 1 }} />}
+        {lastMove && classification && <BoardMoveIndicator key={lastMove.from + lastMove.to + classification} name={classification} review={classificationReview} provisional={provisionalGrade}
+          style={boardIndicatorPosition(order, lastMove.to)} />}
       </div>
       {showDetails && (inspected.replay && alternative
         ? <ContinuationDialog moves={alternative} orientation={orientation} title={t('labContinuation')} onClose={() => setInspected(undefined)} />
         : <Dialog title={classificationName(inspected.name, preferences.language)} onClose={() => setInspected(undefined)}>
-            <p>{classificationLabel(inspected.name, preferences.language, classificationReview, provisionalGrade)}</p>
+            {classificationReview && !provisionalGrade
+              ? <MoveExplanationPanel review={classificationReview} />
+              : <p>{classificationLabel(inspected.name, preferences.language, classificationReview, provisionalGrade)}</p>}
             {alternative && <button type="button" className="chess-button" onClick={() => setInspected({ ...inspected, replay: true })}>
               {t('labContinuation')}
             </button>}

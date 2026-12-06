@@ -122,7 +122,7 @@ func reviewSignature(pgn string, status engine.Status, options intelligence.Opti
 	}
 	// Advance Version when changes to the verifier make saved evidence incompatible.
 	data, err := json.Marshal(struct {
-		Version int
+		Version string
 		PGN     [32]byte
 		Engine  string
 		Path    string
@@ -130,7 +130,7 @@ func reviewSignature(pgn string, status engine.Status, options intelligence.Opti
 		MTime   int64
 		Config  engine.Config
 		Options intelligence.Options
-	}{Version: 1, PGN: sha256.Sum256([]byte(pgn)), Engine: status.Name, Path: status.Path,
+	}{Version: intelligence.ClassificationVersion, PGN: sha256.Sum256([]byte(pgn)), Engine: status.Name, Path: status.Path,
 		Size: file.Size(), MTime: file.ModTime().UnixNano(), Config: status.Config, Options: options})
 	if err != nil {
 		return "", err

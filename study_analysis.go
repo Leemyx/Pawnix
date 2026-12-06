@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -65,8 +66,10 @@ func (app *App) studyOptions(config engine.Config) intelligence.Options {
 	settings, _ := app.BrilliancePreferences()
 	opts.InvestmentCP, opts.NearBestCP = settings.InvestmentCP, settings.NearBestCP
 	opts.Rating, opts.Experience = settings.Rating, settings.Experience
-	opts.ProbeDepth = max(1, min(config.Depth-2, 14))
-	opts.VerifyDepth = max(opts.ProbeDepth+1, config.Depth)
+	opts.Thresholds = settings.ExpectedPoints
+	opts.CandidateLines = min(3, max(2, config.MultiPV))
+	opts.VerifyDepth = max(2, config.Depth)
+	opts.ProbeDepth = max(1, opts.VerifyDepth-2)
 	opts.ProbeMS = min(1500, config.TimeMS)
 	opts.VerifyMS = config.TimeMS
 	return opts
@@ -101,16 +104,58 @@ func (app *App) CompareStudyPosition(id, fen string, profile intelligence.StyleP
 }
 
 func (app *App) ReviewStudyMove(id, fen, played string) (intelligence.Review, error) {
-	ctx, done, err := app.beginStudyTask(id)
+	return app.reviewStudyMove(id, fen, played, "", nil)
+}
+
+func (app *App) ReviewStudyMoveWithHistory(id, fen, played, initial string, history []string) (intelligence.Review, error) {
+	return app.reviewStudyMove(id, fen, played, initial, history)
+}
+
+func (app *App) reviewStudyMove(id, fen, played, initial string, history []string) (intelligence.Review, error) {
+	ctx, done, err := app.startStudyTask(id, 2*time.Minute, initial != "")
 	if err != nil {
 		return intelligence.Review{}, err
 	}
 	defer done()
-	detector, err := app.studyDetector()
+	status := app.engine.Status()
+	options := app.studyOptions(status.Config)
+	detector, err := intelligence.NewDetector(app.engine, options)
 	if err != nil {
 		return intelligence.Review{}, err
 	}
-	result, err := detector.ReviewPosition(ctx, fen, played)
+	payload, _ := json.Marshal(struct {
+		FEN, Played, Initial string
+		History              []string
+	}{fen, played, initial, history})
+	signature, signatureErr := reviewSignature(string(payload), status, options)
+	var result intelligence.Review
+	if signatureErr == nil && app.store != nil {
+		if evidence, cacheErr := app.store.MoveClassification(ctx, signature); cacheErr == nil {
+			_ = json.Unmarshal([]byte(evidence), &result)
+		}
+	}
+	if result.AlgorithmVersion != intelligence.ClassificationVersion {
+		if initial != "" {
+			result, err = detector.ReviewPositionWithHistory(ctx, fen, played, initial, history)
+		} else {
+			result, err = detector.ReviewPosition(ctx, fen, played)
+		}
+		if err == nil && status.Kind == "ready" {
+			result.Analysis = &intelligence.GameReviewSource{Engine: status.Name, Config: status.Config, Options: options, SavedAt: time.Now().UTC().Format(time.RFC3339)}
+		}
+		if err == nil && ctx.Err() == nil && signatureErr == nil && app.store != nil &&
+			result.Class != intelligence.Unclassified && result.Confidence != "provisional" && app.engine.Status().Revision == status.Revision {
+			if evidence, marshalErr := json.Marshal(result); marshalErr == nil {
+				_ = app.store.SaveMoveClassification(ctx, signature, string(evidence))
+			}
+		}
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil && app.engine.Status().Revision != status.Revision {
+		err = errors.New("Stockfish settings changed during the review. Start the analysis again.")
+	}
 	app.verifyMu.Lock()
 	if err == nil && ctx.Err() == nil && app.taskID == id {
 		app.lastReview = &verifiedReview{fen: fen, played: played, review: result}

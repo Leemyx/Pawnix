@@ -170,8 +170,8 @@ func (d *Detector) styleEvidence(pos *chess.Position, candidate Candidate) Style
 			e.MajorThreats++
 		}
 	}
-	if len(candidate.lineMoves) > 1 {
-		reply, _ := legalMove(after, candidate.lineMoves[1])
+	if len(candidate.LineMoves) > 1 {
+		reply, _ := legalMove(after, candidate.LineMoves[1])
 		e.ReplySAN = san.Encode(after, &reply)
 		if reply.HasTag(chess.EnPassant) {
 			e.ReplyCaptureCP = 100

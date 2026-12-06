@@ -27,7 +27,7 @@ type Config struct {
 func Profiles() []Config {
 	cores := runtime.NumCPU()
 	return []Config{
-		{Profile: "Battery Saver", Threads: 1, Hash: 32, Depth: 12, MultiPV: 1, TimeMS: 1000},
+		{Profile: "Battery Saver", Threads: 1, Hash: 32, Depth: 14, MultiPV: 1, TimeMS: 1000},
 		{Profile: "Balanced", Threads: min(cores, 4), Hash: 128, Depth: 18, MultiPV: 3, TimeMS: 5000},
 		{Profile: "Maximum Performance", Threads: min(cores, 6), Hash: 256, Depth: 24, MultiPV: 3, TimeMS: 20000},
 	}

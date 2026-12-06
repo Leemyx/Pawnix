@@ -31,7 +31,7 @@ func (d *Detector) describeVerified(pos *chess.Position, candidate, best Candida
 	after := pos.Update(&move)
 	color := pos.Turn()
 	item := VerifiedMove{UCI: candidate.UCI, SAN: candidate.SAN, Score: candidate.Score, Depth: candidate.Depth, PV: candidate.Variation,
-		Moves: candidate.lineMoves, Sources: sources, Verified: true, Confidence: "Stockfish search"}
+		Moves: candidate.LineMoves, Sources: sources, Verified: true, Confidence: "Stockfish search"}
 	if candidate.Depth >= d.options.VerifyDepth {
 		item.Confidence = "Target depth reached"
 	}

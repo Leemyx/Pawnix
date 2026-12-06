@@ -22,10 +22,11 @@ type Status struct {
 }
 
 type Analysis struct {
-	State   string `json:"state"`
-	Lines   []Line `json:"lines"`
-	Cached  bool   `json:"cached"`
-	Message string `json:"message"`
+	incomplete bool
+	State      string `json:"state"`
+	Lines      []Line `json:"lines"`
+	Cached     bool   `json:"cached"`
+	Message    string `json:"message"`
 }
 
 type job struct {
@@ -177,6 +178,9 @@ func (m *Manager) Analyze(ctx context.Context, search Search) (Analysis, error) 
 	m.mu.Lock()
 	result := j.Analysis
 	m.mu.Unlock()
+	if result.incomplete {
+		return result, ErrIncompleteSearch
+	}
 	switch result.State {
 	case "complete":
 		result.Lines = slices.Clone(result.Lines)
@@ -198,6 +202,10 @@ func (m *Manager) start(search Search, revision int) (*job, error) {
 	}
 	if search.LegalMoves < 1 || search.LegalMoves > 256 {
 		return nil, errors.New("position analysis requires legal moves")
+	}
+	position, err := search.positionCommand()
+	if err != nil {
+		return nil, err
 	}
 	roots, err := search.roots()
 	if err != nil {
@@ -241,7 +249,7 @@ func (m *Manager) start(search Search, revision int) (*job, error) {
 	m.nextID++
 	ctx, cancel := context.WithCancel(m.settings)
 	m.current = &job{Analysis: Analysis{State: "queued"}, id: m.nextID, ctx: ctx, cancel: cancel,
-		fen: search.FEN, black: black, count: count, roots: roots, config: config, done: make(chan struct{})}
+		fen: position, black: black, count: count, roots: roots, config: config, done: make(chan struct{})}
 	m.signal()
 	return m.current, nil
 }
@@ -401,14 +409,14 @@ func (m *Manager) work() {
 			m.finish(j, lines, true, nil)
 			continue
 		}
-		lines, err := p.search(j.ctx, j.fen, j.black, count, j.config, j.roots, func(lines []Line) {
+		lines, err := p.search(j.ctx, settings, j.fen, j.black, count, j.config, j.roots, func(lines []Line) {
 			m.mu.Lock()
 			if m.current == j && j.State == "running" {
 				j.Lines = lines
 			}
 			m.mu.Unlock()
 		})
-		if err != nil {
+		if err != nil && !errors.Is(err, ErrIncompleteSearch) {
 			p.close()
 			p = nil
 			if !errors.Is(err, context.Canceled) {
@@ -508,7 +516,7 @@ func (m *Manager) finish(j *job, lines []Line, cached bool, err error) bool {
 		}
 		j.resolve(result)
 	case err != nil:
-		j.resolve(Analysis{State: "error", Message: m.message(err)})
+		j.resolve(Analysis{State: "error", Message: m.message(err), incomplete: errors.Is(err, ErrIncompleteSearch)})
 	default:
 		j.resolve(Analysis{State: "complete", Lines: lines, Cached: cached})
 		return !cached

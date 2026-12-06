@@ -1,242 +1,318 @@
-# Pawnix — AGENTS.md
+# Advanced Move Classification & Animated Visual Feedback
 
-## 1. Product Vision
+Implement a production-quality, fully offline move classification system inspired by Chess.com Game Review and Classification V2.
 
-Pawnix is a free, offline-first desktop application for chess analysis, game management, and local play.
+## 1. Project integration
 
-Provide reliable analysis of chess positions and completed games, with evidence that users can inspect on the board.
+Before implementation, inspect AGENTS.md, PROJECT.md, ARCHITECTURE.md, ROADMAP.md, PROGRESS.md and the existing source code.
 
-Prioritize:
-- Correctness over apparent intelligence.
-- Product reliability over unnecessary complexity.
-- Visual explanations over technical notation.
-- Report statistics from recorded data and disclose insufficient samples.
+Reuse the existing Go backend, Wails bindings, React/TypeScript components, SQLite database and Stockfish integration.
 
-## 2. Technical Requirements
+Improve existing classification features instead of duplicating them. Preserve all current functionality and avoid unrelated refactoring.
 
-Preserve the existing stack:
-- Go + Wails.
-- React + TypeScript.
-- SQLite.
-- Local chess engines.
-- Git.
+## 2. Supported classifications
 
-Target hardware: Intel i5-12600HX, RTX 3050 6 GB, 24 GB RAM, Windows 11.
+Implement all of the following:
 
-Essential functionality must work without internet, external accounts, or GPU-intensive processing.
+- BRILLIANT (!!)
+- GREAT (!)
+- BEST (★)
+- EXCELLENT (✓)
+- GOOD (✓)
+- BOOK (book icon)
+- INACCURACY (?!)
+- MISTAKE (?)
+- MISS (×)
+- BLUNDER (??)
+- FORCED (→)
+- UNCLASSIFIED (pending or insufficient analysis)
 
-Do not introduce subscriptions, unnecessary dependencies, cloud requirements, API costs, or artificial usage limits.
+Create one centralized classification engine shared by the entire application.
 
-Linux support must not be claimed until independently verified.
+## 3. Expected Points algorithm
 
-## 3. Accessibility and Onboarding
+Do not rely exclusively on centipawn loss.
 
-Use clear labels and progressive disclosure for engine evaluations, variations, search depth, and comparisons.
+Use Stockfish with UCI_ShowWDL enabled to obtain win, draw and loss estimates.
 
-Keep onboarding skippable. Provide keyboard navigation and accessible labels for board controls.
+Calculate:
 
-## 4. Chess Engines and Intelligence
+ExpectedScore = (W + 0.5 × D) / 1000
 
-Maintain a modular multi-engine architecture:
-- **Stockfish:** primary objective verification.
-- **Patricia:** aggressive and attacking alternatives.
-- **Leela Chess Zero:** positional and strategic alternatives.
-- **Maia Chess:** human-like, skill-adapted alternatives.
+ExpectedPointsLoss = clamp(BestExpectedScore − PlayedExpectedScore, 0, 1)
 
-Use only available, compatible engines.
+Evaluate the best move and the played move from the same root position, using comparable search settings and the perspective of the player making the move.
 
-Support meaningful playing styles: Best, Aggressive, Hyper Aggressive, Defensive, Positional, Tactical, Brilliant, Human-like, Endgame, and Custom.
+If the played move is absent from MultiPV results, evaluate it using UCI searchmoves.
 
-Stockfish must verify recommendations without unnecessarily suppressing stylistic alternatives. Preserve configurable verification modes, bounded candidate counts, caching, and adaptive search budgets.
+Use these initial classification thresholds:
 
-Never classify an objectively poor move as excellent solely because it matches a preferred style.
+- Best: confirmed top move or genuinely equivalent evaluation.
+- Excellent: loss below 0.02.
+- Good: loss from 0.02 to below 0.05.
+- Inaccuracy: loss from 0.05 to below 0.10.
+- Mistake: loss from 0.10 to below 0.20.
+- Blunder: loss of 0.20 or greater.
 
-Detect tactical and strategic concepts including hanging pieces, forks, pins, skewers, discovered attacks, overloaded defenders, trapped pieces, sacrifices, checkmate patterns, king safety, development, center control, pawn structure, and endgames.
+Keep thresholds configurable and versioned.
 
-Distinguish board facts, heuristics, engine-verified conclusions, provisional assessments, and insufficient evidence.
+Correctly handle mate scores, tablebase results, draws, terminal positions, evaluation bounds, evaluation perspective and saturated WDL values.
 
-## 5. Move Classification and Brilliant Moves
+If WDL is unavailable, use a documented evaluation-to-expected-score fallback. Mark it as approximate.
 
-Maintain one shared, evidence-based move classification system.
+Never treat Stockfish self-play WDL estimates as exact human winning probabilities.
 
-Brilliant Move detection may be inspired by Chess.com but must never claim to reproduce its proprietary algorithm.
+## 4. Advanced Brilliant Move detection
 
-Consider sacrifice correctness, tactical difficulty, alternative moves, compensation, defensive resources, forced continuations, and positional benefits.
+Implement a dedicated tactical sacrifice detector.
 
-Distinguish brilliant moves, great moves, mistakes, missed opportunities, and unsound sacrifices.
+A move qualifies as Brilliant only when:
 
-Use stricter verification for Brilliant Moves than exploratory stylistic recommendations. Calibrate classifications using real engine evidence, evaluation perspective, mate scores, position context, search stability, and representative test positions.
+- It is objectively best or nearly best.
+- It involves a genuine, meaningful material sacrifice.
+- The sacrifice provides sufficient tactical or positional compensation.
+- The resulting position remains objectively acceptable.
+- The player was not already overwhelmingly winning regardless of the move.
+- The classification survives deeper engine verification.
 
-Display move classification indicators across relevant boards throughout the application:
-- Reuse existing classification results and shared components.
-- Use original icons and accessible visual feedback.
-- Show the evidence for classifications and provide visual replay.
-- Distinguish pending, provisional, completed, and unavailable classifications.
-- Prevent stale asynchronous results.
-- Avoid redundant engine searches.
-- Support opt-in live classification in offline games.
-- Respect reduced-motion preferences.
+Use legal captures, material balance, opponent responses, principal variations and tactical continuation analysis.
 
-Never display fabricated classifications.
+Distinguish genuine sacrifices from:
 
-## 6. Board Visualization and UI/UX
+- Ordinary exchanges.
+- Temporary material losses with immediate recapture.
+- Free captures.
+- Already inevitable victories.
+- Unsound sacrifices.
+- Shallow-search evaluation errors.
 
-Preserve the professional dark-purple visual identity.
+Recognize tactical compensation involving mating combinations, deflections, decoys, interference, discovered attacks, clearance tactics and promotions.
 
-Use shared board visualization components with:
-- Directional arrows.
-- Highlighted starting and destination squares.
-- Threat indicators.
-- Attacked and defended pieces.
-- Controlled squares.
-- Alternative moves.
-- Step-by-step continuation playback.
+Do not award Brilliant merely because a piece becomes attacked.
 
-Visual semantics:
-- Green: recommendations.
-- Red: threats and mistakes.
-- Yellow: relevant pieces.
-- Blue: controlled or defended squares.
-- Purple: alternatives.
+Return evidence explaining why the sacrifice works.
 
-Use icons and labels in addition to colors. Avoid neon colors, excessive transparency, obscured pieces, and visual clutter.
+## 5. Special classifications
 
-Correctly handle board orientation, captures, promotions, castling, en passant, and rapid position navigation.
+**Great Move**
 
-Prefer simplified navigation: Home, Analyze, My Games, Progress, Settings.
+Detect critical moves that preserve a winning advantage, save a difficult position, or represent the only objectively acceptable option among multiple legal moves.
 
-Preserve advanced functionality through subpages and expandable panels.
+Compare alternative candidates using MultiPV and verify significant differences through deeper analysis.
 
-Verify actual rendered interfaces, not only automated tests.
+Do not classify a position with only one legal move as Great merely because it is forced.
 
-## 7. Performance and Analysis
+**Book Move**
 
-Maintain three resource profiles:
-- **Battery Saver:** limited threads, short budgets, and cached results.
-- **Balanced (default):** responsive analysis and targeted deeper verification.
-- **Maximum Performance:** deeper analysis and multi-engine comparisons, primarily plugged-in operation.
+Use an offline opening database derived from the CC0 lichess-org/chess-openings dataset.
 
-Provide configurable Quick, Balanced, and Deep Analysis modes compatible with resource profiles.
+Index legal positions and corresponding opening moves, including transpositions.
 
-Use intelligent caching, bounded concurrency, lazy loading, background throttling, configurable search budgets, and proper engine lifecycle management.
+Display the opening name and ECO code when available.
 
-Support cancellation and never block the UI during engine processing.
+Do not classify an arbitrary early-game move as Book.
 
-Clearly distinguish provisional analysis from deeply verified conclusions.
+Do not let book membership conceal a confirmed serious tactical mistake.
 
-Measure latency, CPU usage, memory, engine searches, cache effectiveness, and UI responsiveness before claiming improvements.
+**Miss**
 
-## 8. Data Management
+Detect missed opportunities after an opponent's mistake, particularly when a winning opportunity was available but the played move failed to preserve it.
 
-Preserve local user data and backward compatibility.
+Distinguish missed opportunities from ordinary mistakes and blunders.
 
-Support:
-- PGN import/export and duplicate detection.
-- Individual and bulk game deletion with confirmation.
-- Correct relationships between games, reviews, statistics, and their dependent records.
-- Persistent and resumable analysis.
-- Versioned SQLite backups and safe restoration.
-- Automatic backup schedules and retention.
-- Cancellable batch imports with progress reporting.
-- Optional Chess.com synchronization and future Lichess imports.
+**Forced**
 
-Review restrictive import limits before changing them.
+Use this classification when exactly one legal move exists. Do not confuse a forced move with the only good move among multiple legal alternatives.
 
-Never silently overwrite data or leave orphaned database records.
+Define and test deterministic precedence between all classifications. Avoid contradictory labels and retain secondary tactical tags separately.
 
-## 9. Localization
+## 6. Adaptive analysis pipeline
 
-Maintain English, Romanian, and Russian localization across onboarding, settings, classifications, notifications, errors, and statistics.
+Implement three configurable analysis profiles:
 
-Support pluralization, locale-aware formatting, persistent language preferences, English fallback, and translation coverage tests.
+- Fast: depth approximately 12–15.
+- Balanced: depth approximately 16–20.
+- Deep: depth approximately 22–26.
 
-Do not translate internal identifiers, database keys, SAN notation, UCI commands, or engine protocols.
+Treat these depths as targets rather than mandatory blocking requirements.
 
-## 10. Architecture, Testing and Distribution
+Perform additional verification only for:
 
-Reuse existing components and services. Keep UI, domain logic, persistence, engine communication, and Wails orchestration appropriately separated.
+- Potential Brilliant moves.
+- Potential Great moves.
+- Potential missed opportunities.
+- Unstable evaluations.
+- Mate transitions.
+- Classifications close to a threshold.
 
-Investigate concurrency, cancellation, shared state, database access, and large components when evidence justifies improvements.
+Use MultiPV selectively, typically 2–4 candidate moves.
 
-Avoid speculative rewrites or refactoring based solely on file size.
+Use asynchronous analysis, cancellation, debouncing, engine queues and SQLite caching.
 
-Prioritize meaningful regression tests covering:
-- Engine lifecycle and concurrency.
-- Imports, deletion, migrations, backups and restoration.
-- Analysis persistence and classification.
-- Board visualization and special moves.
-- Navigation, localization and onboarding.
+Cache by position and history, played move, engine version, engine settings, analysis budget and classification algorithm version.
 
-Maintain deterministic unit tests without external engines, separate real-engine integration tests, and appropriate E2E tests.
+Never restart Stockfish unnecessarily or allow stale analysis responses to overwrite newer positions.
 
-CI should verify Go tests, Go vet, frontend tests, TypeScript, compilation, and Windows builds.
+Optimize for hardware with 24 GB RAM and an Intel Core i5-12600HX. Keep resource consumption configurable.
 
-Prepare reliable Windows distribution with installation documentation, troubleshooting, versioning, release notes, engine setup, and data-preserving upgrades.
+## 7. Global visual feedback
 
-Review redistribution licenses. Never select a project license without owner approval or claim unsigned builds are signed.
+Display move classifications consistently wherever the user makes or reviews moves:
 
-## 11. Development Roadmap
+- Analysis Lab.
+- Game Review.
+- My Games.
+- Play vs Engine.
+- Opening Practice.
+- Training and puzzles, where appropriate.
+- Other existing chessboard-based sections.
 
-Prioritize product maturity over adding unrelated features.
+Create reusable UI components:
 
-Development direction:
-1. Reliable local storage, backups, and game imports.
-2. Calibrated analysis and chess engine integration.
-3. Accessibility, performance, and Windows distribution.
+- MoveClassificationBadge
+- BoardMoveIndicator
+- MoveFeedbackToast
+- ClassifiedMoveList
+- MoveExplanationPanel
+- ClassificationSummary
 
-Track implementation status, dependencies, and measurable acceptance criteria in ROADMAP.md.
+Place a compact circular classification icon near the upper-right corner of the destination square.
 
-These requirements describe development direction, not confirmed implementation status. Inspect the repository before assuming functionality is missing.
+Show the classification in the move history, evaluation panel and game summary.
 
-## 12. Mandatory Development Workflow
+Optionally display a compact feedback notification next to the chessboard.
 
-Before every task:
-1. Read relevant project documentation.
-2. Inspect existing functionality and relevant files.
-3. Check Git status and relevant commits.
-4. Identify existing implementations and avoid duplication.
-5. Define the smallest meaningful scope and acceptance criteria.
+Ensure correct positioning for both board orientations, resizing and promotion moves.
 
-During implementation:
-- Reuse existing architecture and components.
-- Preserve user data and compatibility.
-- Avoid unrelated changes and unnecessary dependencies.
-- Handle errors explicitly.
-- Never introduce placeholder functionality or fabricated results.
-- Keep token and resource consumption reasonable.
+Never obscure the piece, intercept board interactions or disrupt drag-and-drop.
 
-After implementation:
-1. Run relevant backend and frontend tests.
-2. Perform appropriate manual and visual verification.
-3. Verify the Windows build where applicable.
-4. Update relevant documentation.
-5. Create a descriptive Git commit after successful verification.
-6. Report limitations and unmet acceptance criteria.
+During exercises, respect training rules and do not reveal solutions prematurely.
 
-Never implement the entire roadmap in one session. Stop after the authorized increment.
+## 8. Premium visual design
 
-Use PROJECT.md, ARCHITECTURE.md, ROADMAP.md, and PROGRESS.md as project memory. Keep AGENTS.md focused on permanent principles.
+Use original SVG icons and centralized design tokens.
 
-## 13. Implementation Report
+Suggested palette:
 
-After each increment, report concisely:
-- Implemented functionality.
-- Important architectural decisions.
-- Affected files.
-- Test and build results.
-- Manual or visual verification.
-- Known limitations.
-- Git commit hash.
-- Recommended next increment.
+- Brilliant: #1BAAA6
+- Great: #478AC6
+- Best: #83AE51
+- Excellent: #779C50
+- Good: #97A976
+- Book: #B7956D
+- Inaccuracy: #D7BD43
+- Mistake: #E58D39
+- Miss: #CE626F
+- Blunder: #D74C4C
+- Forced: #89929E
 
-Clearly distinguish verified results from assumptions.
+Maintain a sophisticated, minimal and consistent design compatible with existing light and dark themes.
 
-## 14. Fair Play
+Avoid excessive gradients, oversized notifications, excessive transparency and distracting effects.
 
-Pawnix is intended for local play and analysis of completed games.
+Use icons and labels in addition to colors for accessibility.
 
-Do not implement unauthorized real-time assistance during competitive online games.
+## 9. Classification-specific animations
 
-## Final Principle
+Create smooth, lightweight animations using CSS transforms and opacity. Reuse existing animation libraries if already installed.
 
-Build incrementally. Verify continuously. Preserve local data and make analysis traceable to its evidence.
+- Brilliant: animated badge reveal, subtle turquoise glow and a short expanding ring.
+- Great: blue pulse and smooth scale-in.
+- Best: green star reveal.
+- Excellent: animated checkmark.
+- Good: subtle fade-in.
+- Book: small book icon reveal.
+- Inaccuracy: yellow pulse.
+- Mistake: brief orange highlight.
+- Miss: muted pink indicator with a subtle fade.
+- Blunder: short red pulse and optional gentle shake of the badge only.
+- Forced: neutral arrow reveal.
+
+Normal animations should last approximately 150–350 ms. Brilliant effects may last up to 900 ms.
+
+Animations must never block gameplay, reduce board responsiveness or cause layout shifts.
+
+Play animations once per newly completed move classification, not on every React re-render or navigation event.
+
+Support prefers-reduced-motion and settings for Off, Minimal and Full animations.
+
+If enabled, provisional classifications should update smoothly after deeper verification.
+
+## 10. Explanations and AI integration
+
+Generate understandable explanations from verified engine evidence.
+
+Include:
+
+- Why the move received its classification.
+- Evaluation before and after the move.
+- Best alternative.
+- Expected points lost.
+- Relevant tactical motifs.
+- Principal variation.
+- Analysis confidence and depth.
+
+LM Studio may improve natural-language explanations, but it must never determine the authoritative classification or invent chess tactics.
+
+The complete classification system must work without an LLM, internet connection or paid API.
+
+## 11. Persistence and statistics
+
+Persist classifications, evaluations, evidence, confidence, analysis settings and algorithm version in SQLite.
+
+Display classification counts for each player, move filtering and a chronological timeline.
+
+Allow the user to navigate directly to Brilliant moves, mistakes, missed opportunities and blunders.
+
+Support reanalysis when engine settings or classification algorithms change.
+
+## 12. Testing and acceptance criteria
+
+Add automated Go and frontend tests covering:
+
+- Every classification category.
+- Exact threshold boundaries.
+- White and Black evaluation perspective.
+- Mate transitions and forced moves.
+- Genuine and false-positive sacrifices.
+- Opening transpositions.
+- Missing or incomplete engine output.
+- Cancellation and stale responses.
+- Cache invalidation.
+- Board orientation.
+- Animation replay prevention.
+- Offline operation without LM Studio.
+
+Create reproducible FEN and PGN regression fixtures for tactical and positional situations.
+
+Run all existing tests, go test, go vet, frontend type checking and the Wails build.
+
+Do not claim implementation is complete unless the relevant features are connected to the actual application and verified.
+
+Update ARCHITECTURE.md, ROADMAP.md and PROGRESS.md with implementation details, test results and remaining limitations.
+
+## Official references
+
+- https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc
+- https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html
+- https://lichess.org/page/accuracy
+- https://github.com/lichess-org/chess-openings
+
+Implement an original, reliable alternative to Chess.com Game Review. Do not copy proprietary assets or claim exact parity with its private classification algorithm.
+
+## AI Development Workflow
+
+ChatGPT acts as the project architect, researcher, technical planner and code reviewer.
+
+Codex acts as the implementation agent.
+
+- Follow technical specifications from TASKS.md.
+- Respect architectural decisions documented in DECISIONS.md.
+- Do not independently redesign established algorithms or architecture.
+- Inspect the existing implementation before modifying it.
+- Report contradictions, uncertainties and technical blockers.
+- Never invent mathematical formulas or chess classification rules.
+- Run all relevant tests after implementation.
+- Update PROGRESS.md with completed changes, test results and unresolved issues.
+- Keep implementations modular, maintainable and consistent with existing architecture.
+- Never mark an unverified feature as completed.

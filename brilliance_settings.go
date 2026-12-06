@@ -13,19 +13,21 @@ import (
 const brillianceSetting = "brilliance-preferences"
 
 type BrillianceSettings struct {
-	InvestmentCP int `json:"investmentCP"`
-	NearBestCP   int `json:"nearBestCP"`
-	Rating       int `json:"rating"`
-	Experience   int `json:"experience"`
+	ExpectedPoints intelligence.ExpectedPointThresholds `json:"expectedPoints"`
+	InvestmentCP   int                                  `json:"investmentCP"`
+	NearBestCP     int                                  `json:"nearBestCP"`
+	Rating         int                                  `json:"rating"`
+	Experience     int                                  `json:"experience"`
 }
 
 func defaultBrillianceSettings() BrillianceSettings {
 	opts := intelligence.DefaultOptions()
-	return BrillianceSettings{opts.InvestmentCP, opts.NearBestCP, opts.Rating, opts.Experience}
+	return BrillianceSettings{ExpectedPoints: intelligence.DefaultExpectedPointThresholds(), InvestmentCP: opts.InvestmentCP, NearBestCP: opts.NearBestCP, Rating: opts.Rating, Experience: opts.Experience}
 }
 
 func (s BrillianceSettings) valid() bool {
-	return slices.Contains([]int{100, 150, 200, 250, 300}, s.InvestmentCP) &&
+	return (s.ExpectedPoints == (intelligence.ExpectedPointThresholds{}) || s.ExpectedPoints.Valid()) &&
+		slices.Contains([]int{100, 150, 200, 250, 300}, s.InvestmentCP) &&
 		slices.Contains([]int{15, 25, 35, 50}, s.NearBestCP) &&
 		s.Rating >= 800 && s.Rating <= 2600 && s.Rating%200 == 0 &&
 		s.Experience >= 0 && s.Experience <= 2
@@ -55,5 +57,14 @@ func (app *App) SaveBrilliancePreferences(settings BrillianceSettings) error {
 	if !settings.valid() {
 		return errors.New("choose brilliance settings from the supported values")
 	}
-	return app.saveEngineSetting(brillianceSetting, settings)
+	if err := app.saveEngineSetting(brillianceSetting, settings); err != nil {
+		return err
+	}
+	app.verifyMu.Lock()
+	defer app.verifyMu.Unlock()
+	if app.taskCancel != nil {
+		app.taskCancel()
+	}
+	app.lastReview = nil
+	return nil
 }

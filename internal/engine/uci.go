@@ -181,6 +181,11 @@ func (p *process) initialize(ctx context.Context, adapter uciAdapter, config Con
 			return err
 		}
 	}
+	if adapter.label == "Stockfish" && p.options["UCI_ShowWDL"] {
+		if err := p.send("setoption name UCI_ShowWDL value true"); err != nil {
+			return err
+		}
+	}
 	if !adapter.network {
 		if adapter.label == "Stockfish" && config.Tablebases != "" {
 			if info, err := os.Stat(config.Tablebases); err != nil || !info.IsDir() {
@@ -262,14 +267,19 @@ func (p *process) prepare(ctx context.Context, config Config, count int) error {
 	return p.ready(setup)
 }
 
-func (p *process) search(ctx context.Context, fen string, black bool, count int, config Config, roots string, publish func([]Line)) ([]Line, error) {
-	if err := p.prepare(ctx, config, count); err != nil {
+func (p *process) search(ctx, settings context.Context, position string, black bool, count int, config Config, roots string, publish func([]Line)) ([]Line, error) {
+	if ctx.Err() != nil {
+		return nil, nil
+	}
+	// Once options and isready are sent, finish the bounded handshake before
+	// the next job can use this process. Only a settings change can abandon it.
+	if err := p.prepare(settings, config, count); err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
+	if ctx.Err() != nil {
+		return nil, nil
 	}
-	if err := p.send("position fen " + fen); err != nil {
+	if err := p.send(position); err != nil {
 		return nil, err
 	}
 	command := fmt.Sprintf("go depth %d movetime %d", config.Depth, config.TimeMS)
@@ -300,7 +310,7 @@ func (p *process) search(ctx context.Context, fen string, black bool, count int,
 		return collector.complete, nil
 	}
 	if err == nil && len(collector.complete) == 0 {
-		err = fmt.Errorf("%s finished before returning all requested candidate lines. Check the requested moves or try a longer search.", p.label)
+		err = ErrIncompleteSearch
 	}
 	return collector.complete, err
 }

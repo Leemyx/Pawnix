@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color } from 'chess.js'
-import { OpeningGames, PlayerProfile, ReviewStudyMove } from '../../wailsjs/go/main/App'
+import { OpeningGames, OpeningMove, PlayerProfile, ReviewStudyMove } from '../../wailsjs/go/main/App'
 import type { intelligence } from '../../wailsjs/go/models'
 import { MoveBoard } from './MoveBoard'
 import { openingLines, openingPositions, openingPracticePly, openingSide, recommendOpening, repertoireDeviation, summarizeOpenings, type OpeningGame } from './openings'
 import { errorMessage, importPGN } from './study'
 import { useStudyTask } from './useStudyTask'
-import { classificationName, MoveClassification } from './MoveClassification'
+import { classificationName, MoveClassification, classificationLabel } from './MoveClassification'
 import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
 import { localizeOpening } from './openingTranslations'
@@ -30,13 +30,27 @@ function loadRepertoire(): Repertoire {
 }
 
 function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
-  const { preferences: { language } } = usePreferences()
+  const { preferences } = usePreferences()
+  const { language } = preferences
   const t = (key: Message) => message(language, key)
   const { moves, positions } = useMemo(() => openingPositions(line.san), [line.san])
   const [practice, setPractice] = useState(false)
   const [ply, setPly] = useState(0)
   const [attempt, setAttempt] = useState('')
   const [revealed, setRevealed] = useState(false)
+  const [book, setBook] = useState<{ ply: number; review: intelligence.Review }>()
+  const last = moves[ply - 1]
+  const openingReview = book?.ply === ply ? book.review : undefined
+  useEffect(() => {
+    if (!last || !preferences.moveClassifications) return
+    let current = true
+    void OpeningMove(last.before, last.lan).then((review) => {
+      if (current) setBook(review ? { ply, review } : undefined)
+    }).catch(() => {
+      if (current) setBook(undefined)
+    })
+    return () => { current = false }
+  }, [ply, last, preferences.moveClassifications])
   const next = moves[ply]
   const done = ply === moves.length
 
@@ -49,7 +63,8 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
 
   return <div className="training-board-wrap">
     <MoveBoard key={ply} fen={positions[ply]} orientation={side} enabled={practice && !done}
-      lastMove={moves[ply - 1]} hint={practice && revealed ? next : undefined} onMove={(played) => {
+      lastMove={last} classification={preferences.moveClassifications && preferences.boardClassifications ? openingReview?.Class : undefined}
+      classificationReview={openingReview} gradeEntrance={practice} hint={practice && revealed ? next : undefined} onMove={(played) => {
         if (played.lan !== next?.lan) {
           setAttempt(played.san)
           return
@@ -72,6 +87,10 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
       </>}
     </div>
     <p>{moves.slice(0, practice ? ply : moves.length).map((move, index) => (index % 2 === 0 ? (index / 2 + 1) + '. ' : '') + move.san).join(' ')}</p>
+    {openingReview && openingReview.Opening?.Name && preferences.moveClassifications &&
+      <p className="engine-summary" title={classificationLabel(openingReview.Class, language, openingReview)}>
+        {openingReview.Opening.ECO} · {openingReview.Opening.Name}<MoveClassification name={openingReview.Class} review={openingReview} />
+      </p>}
     {practice && <p role="status">{done ? t('openingComplete') : attempt
       ? message(language, 'openingOutside', { move: attempt })
       : revealed ? message(language, 'openingRepertoireMove', { move: next.san }) : t('openingPlay')}</p>}

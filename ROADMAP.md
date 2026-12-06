@@ -15,6 +15,41 @@
 
 The Phase 9 settings follow-up added independent app and board themes, offline premove, bounded engine controls, and configurable brilliance heuristics.
 
+## Offline classification
+
+| Scope | Status |
+| --- | --- |
+| WDL-based Expected Points, special grades, deeper verification and local opening book | Implemented |
+| Shared board and history indicators, explanations, saved-game highlights, filters and animation settings | Implemented |
+| Versioned SQLite move cache, saved reports and reanalysis | Implemented |
+| Broader tactical calibration and larger Syzygy endgame sets | Follow-up |
+
+
+## Game Review modernization
+
+Keep the existing Wails bridge, Go detector, SQLite migrations and React board. The current worktree already has a WDL classifier, an embedded CC0 opening index, review checkpoints, shared move indicators and optional local coaching. Extend those paths in order. Each phase requires Go tests with local Stockfish, vet, frontend tests, TypeScript checking and a Windows x64 Wails build. Record actual results in PROGRESS.md and architecture changes in ARCHITECTURE.md.
+
+| Phase | Work and acceptance criteria | Status |
+| --- | --- | --- |
+| 1. Repository audit | Trace Stockfish and alternative engines, classifier callers, storage, and review UI. Identify parity gaps and record the build and test results. | Verified |
+| 2. Evaluation and UCI | Keep typed centipawn, mate, WDL and terminal outcomes. Check both colors, bounds, malformed lines, interrupted searches, coherent MultiPV and stale results. Exercise a real Stockfish session. | Verified |
+| 3. Classification profiles | Add a versioned profile choice. Keep Expected Points as the existing default and use Lichess win-chance and advice semantics in the other profile. Test deterministic boundaries and persistence across entry points. | Planned |
+| 4. Special grades | Verify Brilliant, Great and Miss at a higher budget, preserve distinct Forced and Book precedence, and replay evidence against legal moves. Cover tactical false positives, transpositions and an opening blunder. | Planned |
+| 5. Accuracy | Implement published Lichess per-move and full-game calculations against pinned upstream fixtures. Report both sides, scored coverage, and metric identity while preserving legacy precision consumers. | Planned |
+| 6. Search and cache | Record real budgets and timings on target Windows hardware. Check cache identity, reanalysis, history and cancellation. Measure cold and warm review and interactive latency. | Planned |
+| 7. Shared feedback | Use shared SVG tokens and motion preferences across the board and move lists. Verify both orientations, promotions, reduced motion, replay prevention and training reveal rules. | Planned |
+| 8. Review workflow | Connect the existing chart and statistics to filtering, retry positions, explanations and legal best-line demos. Verify navigation, desktop layout and keyboard access. | Planned |
+| 9. Optional explanations | Validate that the local model can select verified evidence and that timeout, disabled and malformed-output paths produce deterministic offline explanations. | Planned |
+| 10. Calibration | Compare a reproducible public PGN corpus against pinned Lichess inputs and outputs. Record engine settings, expected deviations, distribution constraints and outstanding issues. | Planned |
+
+The Go worker owns the Stockfish session and normalizes engine scores to White. The detector compares best and played roots from the mover's perspective. SQLite stores versioned evidence, and React uses it in Analysis Lab, Game Review, My Games and other board workflows. The current aggregate is centipawn-based precision. Separate profile selection, Lichess game accuracy and a pinned external comparison remain open. Alternative-engine style suggestions remain independent of objective verification.
+
+Use Lila and scalachess as behavioral references and review their licenses before any source reuse. Keep the opening dataset attribution and use official Stockfish distribution terms. Treat Chess.com documentation as design guidance for an independently implemented classifier.
+
+- [Lila](https://github.com/lichess-org/lila), [scalachess](https://github.com/lichess-org/scalachess), [Lichess accuracy](https://lichess.org/page/accuracy)
+- [CC0 opening dataset](https://github.com/lichess-org/chess-openings), [Stockfish](https://github.com/official-stockfish/Stockfish), [Stockfish FAQ](https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html), [Chess.com classification guide](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)
+
+
 ## Product increments
 
 | Increment | Scope | Status |

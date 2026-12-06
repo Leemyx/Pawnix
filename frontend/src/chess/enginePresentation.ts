@@ -1,6 +1,6 @@
 import { Chess, type Color, type Move } from 'chess.js'
 
-export type EngineScore = { kind: string; value: number }
+export type EngineScore = { kind: string; value: number; tablebase?: boolean }
 type EngineLine = { rank: number; depth: number; score: EngineScore; moves: string[] }
 
 export function reviewEvidenceDepth(played: number, best: number, targets?: { ProbeDepth: number; VerifyDepth: number }) {
@@ -35,14 +35,16 @@ export function presentArrows<T extends { rank: number }>(
   }
 }
 
-export function formatScore({ kind, value }: EngineScore, perspective: Color) {
+export function formatScore({ kind, value, tablebase }: EngineScore, perspective: Color) {
   const score = perspective === 'w' ? value : -value
+  if (tablebase) return score > 0 ? 'TB win' : 'TB loss'
+  if (kind === 'draw') return 'Draw'
   if (kind === 'mate') return (score > 0 ? '+' : '−') + 'M' + Math.abs(score)
   return (score > 0 ? '+' : score < 0 ? '−' : '') + (Math.abs(score) / 100).toFixed(2)
 }
 
-export function whiteShare({ kind, value }: EngineScore) {
-  if (kind === 'mate') return value > 0 ? 100 : 0
+export function whiteShare({ kind, value, tablebase }: EngineScore) {
+  if (kind === 'mate' || tablebase) return value > 0 ? 100 : 0
   return 50 + 50 * Math.tanh(value / 400)
 }
 
@@ -50,6 +52,8 @@ export function explainScore(score: EngineScore, perspective: Color) {
   const side = perspective === 'w' ? 'White' : 'Black'
   const opponent = perspective === 'w' ? 'Black' : 'White'
   const ahead = (score.value > 0) === (perspective === 'w')
+  if (score.kind === 'draw') return 'Draw'
+  if (score.tablebase) return (ahead ? side : opponent) + ' can reach a tablebase win'
   if (score.kind === 'mate') {
     return (ahead ? side : opponent) + ' has mate in ' + Math.abs(score.value)
   }

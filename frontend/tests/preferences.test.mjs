@@ -7,7 +7,7 @@ test('classification preferences preserve independent board, history and animati
   assert.deepEqual(parsePreferences(JSON.stringify({
     moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,
   })), {
-    ...defaultPreferences, moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,
+    ...defaultPreferences, classificationAnimationMode: "off", moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,
   })
 })
 test('live offline classification requires an explicit boolean opt-in', () => {

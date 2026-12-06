@@ -36,7 +36,7 @@ func TestProfileFindsVerifiedForkAndHangingPiece(t *testing.T) {
 		if _, _, err := replay(pos, fixture.played); err != nil {
 			t.Fatal(err)
 		}
-		review := Review{Best: &Candidate{UCI: fixture.best[0], lineMoves: fixture.best}, Played: &Candidate{UCI: fixture.played[0], lineMoves: fixture.played}}
+		review := Review{Best: &Candidate{UCI: fixture.best[0], LineMoves: fixture.best}, Played: &Candidate{UCI: fixture.played[0], LineMoves: fixture.played}}
 		found := profileMotifs(pos, played, review, nil)
 		for _, key := range fixture.want {
 			if found[key] == "" {

@@ -1,6 +1,8 @@
 package intelligence
 
 import (
+	"fmt"
+
 	"chessnexus/internal/engine"
 	"github.com/corentings/chess/v2"
 )
@@ -58,60 +60,49 @@ func (d *Detector) competitive(color chess.Color, candidates []Candidate, candid
 }
 
 func grade(color chess.Color, candidates []Candidate, played string, opts Options) Review {
-	best := &candidates[0]
-	r := Review{Best: best, Played: find(candidates, played)}
+	r := Review{AlgorithmVersion: ClassificationVersion}
+	if played != "" {
+		r.Class = Unclassified
+	}
+	if len(candidates) == 0 {
+		return r
+	}
+	r.Best, r.Played = &candidates[0], find(candidates, played)
 	if r.Played == nil {
 		return r
 	}
-	if best.Score.Kind == "cp" && r.Played.Score.Kind == "cp" {
-		loss := max(0, relative(color, best.Score)-relative(color, r.Played.Score))
+	best, move := *r.Best, *r.Played
+	if best.Score.Kind == "" || move.Score.Kind == "" || best.Depth != move.Depth || best.Depth < 4 {
+		return r
+	}
+	if best.Score.Kind == "cp" && move.Score.Kind == "cp" {
+		loss := max(0, relative(color, best.Score)-relative(color, move.Score))
 		r.LossCP = &loss
 	}
-	if played == best.UCI {
-		r.Class = Best
-		if len(candidates) > 1 && best.Depth >= opts.VerifyDepth-2 &&
-			defensiveResource(color, *best, candidates[1], opts) {
-			r.Class, r.DefensiveResource = Great, true
-		}
-		return r
-	}
-	if r.LossCP == nil {
-		r.Class = Excellent
-		if materiallyWorse(color, *r.Played, *best, 1) {
-			switch {
-			case r.Played.Score.Kind == "mate" && relative(color, r.Played.Score) < 0 &&
-				(best.Score.Kind != "mate" || relative(color, best.Score) > 0):
-				r.Class = Blunder
-			case best.Score.Kind == "mate" && relative(color, best.Score) > 0 &&
-				r.Played.Score.Kind == "cp" && !defensible(color, *r.Played, defensibleFloorCP):
-				r.Class = Blunder
-			case best.Score.Kind == "mate" && relative(color, best.Score) > 0 &&
-				r.Played.Score.Kind != "mate" && !defensible(color, *r.Played, opts.WinningCP):
-				r.Class = MissedOpportunity
-			default:
-				r.Class = Inaccuracy
-			}
-		}
-		return r
-	}
-	loss := *r.LossCP
+	points := pointComparison(color, best, move)
+	r.ExpectedPoints = &points
+	equivalent := best.Score.Kind == move.Score.Kind &&
+		(best.Score.Value == move.Score.Value || (r.LossCP != nil && *r.LossCP <= 5 && points.Loss <= .005))
 	switch {
-	case defensible(color, *best, opts.WinningCP) && defensible(color, *r.Played, defensibleFloorCP) &&
-		!defensible(color, *r.Played, 60) && loss >= 150:
-		r.Class = MissedOpportunity
-	case loss <= 25:
-		r.Class = Excellent
-	case loss <= 55:
-		r.Class = Good
-	case loss <= 110:
-		r.Class = Inaccuracy
-	case loss <= 215 && relative(color, r.Played.Score) >= max(500, opts.WinningCP):
-		// A modest loss in a position that remains clearly winning is less serious.
-		r.Class = Inaccuracy
-	case loss <= 215:
-		r.Class = Mistake
-	default:
+	case played == best.UCI:
+		r.Class = Best
+		if len(candidates) > 1 && best.Depth >= max(opts.ProbeDepth+1, opts.VerifyDepth-2) &&
+			criticalMove(color, best, candidates[1], opts) {
+			r.Class = Great
+			second := candidates[1]
+			r.DefensiveResource = defensiveResource(color, best, second, opts)
+			comparison := pointComparison(color, best, second)
+			r.Evidence = []string{fmt.Sprintf("The next candidate, %s, falls from %.3f to %.3f expected points in the deeper search.", second.SAN, comparison.Best, comparison.Played)}
+		}
+	case equivalent:
+		r.Class = Best
+	case move.Score.Kind == "mate" && relative(color, move.Score) < 0 &&
+		(best.Score.Kind != "mate" || relative(color, best.Score) > 0):
 		r.Class = Blunder
+	case missedWin(points) && best.Depth >= max(opts.ProbeDepth+1, opts.VerifyDepth-2):
+		r.Class = MissedOpportunity
+	default:
+		r.Class = opts.pointThresholds().grade(points.Loss)
 	}
 	return r
 }

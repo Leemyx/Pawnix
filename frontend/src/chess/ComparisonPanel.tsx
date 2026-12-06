@@ -6,7 +6,7 @@ import { type coach, intelligence } from '../../wailsjs/go/models'
 import { formatScore } from './enginePresentation'
 import { errorMessage } from './study'
 import { useStudyTask } from './useStudyTask'
-import { MoveClassification, classificationName } from './MoveClassification'
+import { MoveClassification, MoveExplanationPanel, classificationName } from './MoveClassification'
 import { usePreferences } from '../preferencesContext'
 
 const styles = ['Best', 'Aggressive', 'Hyper Aggressive', 'Defensive', 'Positional', 'Tactical', 'Brilliant', 'Human-like', 'Endgame', 'Custom']
@@ -187,6 +187,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
           onClick={() => void explanation.run(async (id) => ({
             move: 'review', focus, mode, result: await explainReview(id, previous.before, previous.lan, focus),
           }))}>Explain {previous.san}</button>}
+        <MoveExplanationPanel review={review} showLabel={false} />
         {showExplanation('review')}
       </>}
     </section>

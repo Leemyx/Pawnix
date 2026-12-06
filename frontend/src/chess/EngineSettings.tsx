@@ -17,6 +17,7 @@ const pickers = { Stockfish: PickStockfish, Patricia: PickPatricia, Lc0: PickLc0
 const saves = { Stockfish: SaveEngineConfig, Patricia: SavePatriciaConfig, Lc0: SaveLc0Config, Maia: SaveMaiaConfig }
 const descriptions = { Stockfish: 'Local position analysis', Patricia: 'Attacking move candidates',
   Lc0: 'Positional move candidates', Maia: 'Human move prediction' }
+const stockfishProfileLabels: Record<string, string> = { "Battery Saver": "Fast", Balanced: "Balanced", "Maximum Performance": "Deep" }
 const stockfishProfiles: Record<string, string> = {
   'Battery Saver': 'Starts with one thread and shorter searches. Short searches may miss deeper moves.',
   Balanced: 'Uses moderate search limits for everyday analysis.',
@@ -101,7 +102,7 @@ function EngineForm({ name, status, onSave }: { name: Name; status: engine.Statu
             if (preset) setDraft({ ...preset, path: draft.path, weights: draft.weights, backend: draft.backend,
               rating: draft.rating, tablebases: draft.tablebases })
           }}>
-            {status.profiles.map((profile) => <option key={profile.profile}>{profile.profile}</option>)}
+            {status.profiles.map((profile) => <option key={profile.profile} value={profile.profile}>{name === 'Stockfish' ? stockfishProfileLabels[profile.profile] ?? profile.profile : profile.profile}</option>)}
           </select>
         </label>
         {fields.filter(({ key }) => (!usesWeights || key !== 'hash') && (!isMaia || (key !== 'depth' && key !== 'multiPV'))).map(({ key, label, choices }) => (

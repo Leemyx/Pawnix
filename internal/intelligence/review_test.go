@@ -19,7 +19,7 @@ func TestGradeBothPerspectivesAndDefensiveResource(t *testing.T) {
 	for _, test := range []struct {
 		score int
 		want  Class
-	}{{-80, Excellent}, {-45, Good}, {-10, Inaccuracy}, {80, Mistake}, {160, Blunder}} {
+	}{{-80, Excellent}, {-70, Good}, {-50, Inaccuracy}, {-10, Mistake}, {160, Blunder}} {
 		second := Candidate{UCI: "second", Score: engine.Score{Kind: "cp", Value: test.score}, Depth: 20}
 		result := grade(chess.Black, []Candidate{first, second}, second.UCI, opts)
 		if result.Class != test.want || result.LossCP == nil || *result.LossCP != test.score+90 {
@@ -41,8 +41,8 @@ func TestGradeBothPerspectivesAndDefensiveResource(t *testing.T) {
 	if got.Class != MissedOpportunity || got.LossCP != nil {
 		t.Fatalf("missed mate = %+v", got)
 	}
-	worse := Candidate{UCI: "worse", Score: engine.Score{Kind: "cp", Value: 200}}
-	blackMate := Candidate{UCI: "wins", Score: engine.Score{Kind: "mate", Value: -2}}
+	worse := Candidate{UCI: "worse", Score: engine.Score{Kind: "cp", Value: 200}, Depth: 20}
+	blackMate := Candidate{UCI: "wins", Score: engine.Score{Kind: "mate", Value: -2}, Depth: 20}
 	got = grade(chess.Black, []Candidate{blackMate, worse}, worse.UCI, opts)
 	if got.Class != Blunder || got.LossCP != nil {
 		t.Fatalf("missed mate with a clear disadvantage for Black = %+v", got)
@@ -55,18 +55,18 @@ func TestGradePreservedWinningAdvantage(t *testing.T) {
 		best, move int
 		want       Class
 	}{
-		{"clear advantage retained", 1011, 879, Inaccuracy},
-		{"below clear advantage", 631, 499, Mistake},
-		{"large loss despite advantage", 900, 600, Blunder},
+		{"clear advantage retained", 1011, 879, Excellent},
+		{"below clear advantage", 631, 499, Excellent},
+		{"large loss despite advantage", 900, 600, Excellent},
 		{"win surrendered", 600, 0, MissedOpportunity},
 		{"defensible position after losing the edge", 600, -160, MissedOpportunity},
-		{"winning position becomes clearly worse", 600, -161, Blunder},
+		{"winning position becomes clearly worse", 600, -175, Blunder},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			for _, color := range []chess.Color{chess.White, chess.Black} {
 				candidates := []Candidate{
-					{UCI: "best", Score: engine.Score{Kind: "cp", Value: relative(color, engine.Score{Value: test.best})}},
-					{UCI: "played", Score: engine.Score{Kind: "cp", Value: relative(color, engine.Score{Value: test.move})}},
+					{UCI: "best", Score: engine.Score{Kind: "cp", Value: relative(color, engine.Score{Value: test.best})}, Depth: 20},
+					{UCI: "played", Score: engine.Score{Kind: "cp", Value: relative(color, engine.Score{Value: test.move})}, Depth: 20},
 				}
 				result := grade(color, candidates, "played", DefaultOptions())
 				if result.Class != test.want || result.LossCP == nil || *result.LossCP != test.best-test.move {
@@ -133,11 +133,11 @@ func TestStockfishBrilliance(t *testing.T) {
 		t.Fatalf("training exercise = %+v, %v", exercise, err)
 	}
 	review, err = detector.ReviewCompletedGameMove(t.Context(), missed, 30)
-	if err != nil || review.Class != MissedBrilliance || review.Exercise == nil || review.Exercise.Solution != "b3b8" {
+	if err != nil || !review.MissedSacrifice || review.Exercise == nil || review.Exercise.Solution != "b3b8" {
 		t.Fatalf("missed opportunity = %+v, %v", review, err)
 	}
 	review, err = detector.ReviewPosition(t.Context(), chess.StartingPosition().String(), "e2e4")
-	if err != nil || review.Exceptional != nil {
+	if err != nil || review.Exceptional != nil || review.Class != Book {
 		t.Fatalf("normal opening move = %+v, %v", review, err)
 	}
 	evidence := &Sacrifice{}

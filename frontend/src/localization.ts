@@ -423,6 +423,11 @@ const english = {
   gradeBook: "Book",
   gradeBookMove: "Book Move",
   gradeBookHelp: "This move follows a known opening line.",
+    gradeForced: "Forced",
+    gradeForcedHelp: "This was the only legal move.",
+    gradeUnclassified: "Unclassified",
+    gradeUnclassifiedHelp: "Comparable analysis is pending or unavailable.",
+
 } as const
 export type Message = keyof typeof english
 
@@ -848,6 +853,11 @@ export const catalogs: Record<Language, Partial<Record<Message, string>>> = {
     gradeBook: "Mutare de teorie",
     gradeBookMove: "Mutare de teorie",
     gradeBookHelp: "Mutarea urmează o variantă de deschidere cunoscută.",
+    gradeForced: "Forțată",
+    gradeForcedHelp: "Aceasta era singura mutare legală.",
+    gradeUnclassified: "Neclasificată",
+    gradeUnclassifiedHelp: "Analiza comparabilă este în curs sau indisponibilă.",
+
   },
   ru: {
     overview: 'Обзор', games: 'Мои партии', analysis: 'Анализ позиций', coach: 'Тренер',
@@ -1269,6 +1279,11 @@ export const catalogs: Record<Language, Partial<Record<Message, string>>> = {
     gradeBook: "Теоретический ход",
     gradeBookMove: "Теоретический ход",
     gradeBookHelp: "Ход следует известному дебютному варианту.",
+    gradeForced: "Вынужденный",
+    gradeForcedHelp: "Это был единственный допустимый ход.",
+    gradeUnclassified: "Без оценки",
+    gradeUnclassifiedHelp: "Сопоставимый анализ выполняется или недоступен.",
+
   },
 }
 

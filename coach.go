@@ -123,6 +123,13 @@ func (app *App) explainReviewedMove(id, fen, played, focus string, allowModel bo
 	if review.LossCP != nil {
 		objective = append(objective, fmt.Sprintf("The played move lost %d centipawns against the best verified root.", *review.LossCP))
 	}
+	if points := review.ExpectedPoints; points != nil {
+		model := "Stockfish self-play estimates"
+		if points.Approximate {
+			model = "the approximate centipawn conversion"
+		}
+		objective = append(objective, fmt.Sprintf("Expected points were %.3f for the best move and %.3f for the played move, a loss of %.3f, using %s.", points.Best, points.Played, points.Loss, model))
+	}
 	evidence := review.PlayedCoachingFacts(fen)
 	if focus == "Plan" {
 		plans := intelligence.PlanCoachingFacts(fen, best.UCI)

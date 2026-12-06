@@ -100,18 +100,12 @@
 .move-classification svg { width: 100%; height: 100%; fill: currentColor; font-size: 15px; font-weight: 800; }
 .provisional-grade { outline: 1px dashed currentColor; outline-offset: -1px; }
 .board-classification {
-  width: 40%;
+  width: min(32%, 24px);
   align-self: start;
   justify-self: end;
   margin: 2% 2% 0 0;
   z-index: 1;
   pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .classification-entrance { animation: classification-entrance 140ms ease-out; }
-}
-@keyframes classification-entrance {
-  from { opacity: .45; transform: scale(.88); }
 }
 .board-square {
   position: relative;
@@ -483,3 +477,49 @@ button.evaluation-bar { cursor: pointer; }
 .profile-priorities li + li, .profile-examples li + li { margin-top: .75rem; }
 .profile-examples a { color: #b9aaff; }
 .player-profile details + details { margin-top: .65rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .classification-minimal { animation: grade-fade 160ms ease-out; }
+  .classification-full { animation: grade-reveal 230ms ease-out; }
+  .classification-full:is([data-grade="Good"], [data-grade="Missed Opportunity"]) { animation-name: grade-fade; }
+  .classification-full:is([data-grade="Great"], [data-grade="Inaccuracy"], [data-grade="Mistake"], [data-grade="Blunder"]) { animation-name: grade-pulse; }
+  .classification-full[data-grade="Best"] svg { animation: grade-star 260ms ease-out; }
+  .classification-full[data-grade="Excellent"] path { stroke-dasharray: 1; animation: grade-check 250ms ease-out; }
+  .classification-full:is([data-grade="Book"], [data-grade="Forced"]) svg { animation: grade-symbol 220ms ease-out; }
+  .classification-full[data-grade="Brilliant"] { position: relative; animation: grade-pulse 350ms ease-out; }
+  .classification-full[data-grade="Brilliant"]::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 2px solid currentColor;
+    color: #1BAAA6;
+    box-shadow: 0 0 .4rem currentColor;
+    animation: grade-ring 650ms ease-out both;
+  }
+}
+@keyframes grade-fade { from { opacity: .35; } }
+@keyframes grade-reveal { from { opacity: .35; transform: scale(.75); } }
+@keyframes grade-pulse {
+  0% { opacity: .45; transform: scale(.84); }
+  55% { transform: scale(1.09); }
+}
+@keyframes grade-ring {
+  from { opacity: .7; transform: scale(.9); }
+  to { opacity: 0; transform: scale(1.65); }
+}
+.classification-counts { border-collapse: collapse; width: 100%; margin-block: .75rem; }
+.classification-counts th { text-align: start; font-weight: 600; }
+.classification-counts :is(th, td) { padding: .25rem .4rem; }
+.classification-counts td { font-variant-numeric: tabular-nums; }
+.classification-counts button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.move-feedback-toast { display: flex; align-items: center; gap: .35rem; color: var(--muted); min-height: 1.6rem; }
+.move-classification { color: #10151b; }
+.move-feedback-slot { min-height: 1.6rem; }
+
+@keyframes grade-star { from { opacity: .35; transform: rotate(-26deg) scale(.6); } }
+@keyframes grade-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grade-symbol { from { opacity: .35; transform: translateX(-12%); } }
+.game-classification-preview { grid-column: 2; padding-inline: .5rem; }
+.game-classification-preview summary { cursor: pointer; color: var(--muted); }
+.game-classification-preview ul { display: flex; flex-wrap: wrap; gap: .35rem; padding: .35rem 0; }
+.game-classification-preview li + li { margin-top: 0; }

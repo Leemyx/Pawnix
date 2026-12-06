@@ -8,13 +8,14 @@ import { message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 
 
-export function MoveBoard({ fen, orientation, enabled, lastMove, classification, classificationReview, provisionalGrade, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
+export function MoveBoard({ fen, orientation, enabled, lastMove, classification, classificationReview, provisionalGrade, gradeEntrance, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
   fen: string
   orientation: Color
   enabled: boolean
   lastMove?: BoardMove
   classificationReview?: import('../../wailsjs/go/models').intelligence.Review
   provisionalGrade?: boolean
+  gradeEntrance?: boolean
   classification?: string
   hint?: BoardMove
   teaching?: BoardMove
@@ -61,7 +62,7 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
 
   return <>
     <Chessboard pieces={pieces} orientation={orientation} selected={enabled || premove ? selected : undefined}
-      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} classification={classification} classificationReview={classificationReview} provisionalGrade={provisionalGrade}
+      legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} classification={classification} classificationReview={classificationReview} provisionalGrade={provisionalGrade} gradeEntrance={gradeEntrance}
       queuedMove={queuedMove} checkedKing={checkedKing}
       arrows={hint ? [{ ...hint, rank: 1 }] : []}
       teaching={teaching}

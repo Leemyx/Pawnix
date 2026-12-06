@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Color, Move } from 'chess.js'
 import { LoadSavedGameReview, ReviewSavedGame, SaveGameMistakeExercise, SavedGameReviewProgress } from '../../wailsjs/go/main/App'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
-import { explainScore, formatScore, reviewEvidenceDepth, whiteShare } from './enginePresentation'
+import { explainScore, reviewEvidenceDepth, whiteShare } from './enginePresentation'
 import { reviewMoments } from './reviewMoments'
 import { useStudyTask } from './useStudyTask'
 import { errorMessage, replaySAN } from './study'
 import { ContinuationDialog } from './ContinuationDialog'
-import { classificationLabel, classificationName } from './MoveClassification'
-import { usePreferences } from '../preferencesContext'
+import { MoveExplanationPanel } from './MoveClassification'
+import { ClassificationSummary } from './ClassificationSummary'
 
 type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }
 
@@ -68,7 +68,6 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
   stockfishReady: boolean
   autoStart?: boolean
 }) {
-  const { preferences: { language } } = usePreferences()
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [savedProgress, setSavedProgress] = useState<{ done: number; error?: string }>()
   const [continuation, setContinuation] = useState<{ moves: Move[]; title: string }>()
@@ -117,8 +116,8 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
     }
   }, [autoStart, stockfishReady, result, task.loadingSaved, savedProgress])
 
-  const graph = result?.moves.flatMap((review, index) => review.Played
-    ? [{ x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
+  const graph = result?.moves.flatMap((review, index) => review.Played?.Score?.kind
+    ? [{ ply: index + 1, x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
   const moments = result ? reviewMoments(result.moves) : []
 
   return (
@@ -155,25 +154,19 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
         </section>
         <div className="review-graph" onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect()
-          onJump(Math.min(graph.length, Math.max(1, Math.round((event.clientX - bounds.left) / bounds.width * graph.length))))
+          onJump(Math.min(result.moves.length, Math.max(1, Math.round((event.clientX - bounds.left) / bounds.width * result.moves.length))))
         }}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="White advantage above the center line">
             <line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" vectorEffect="non-scaling-stroke" opacity=".35" />
             <polyline points={graph.map(({ x, y }) => x + ',' + y).join(' ')} fill="none" stroke="currentColor"
               strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            {graph.map(({ x, y }, index) => <circle key={index} cx={x} cy={y} r={ply === index + 1 ? 2 : .65} fill="currentColor" />)}
+            {graph.map(({ x, y, ply: pointPly }) => <circle key={pointPly} cx={x} cy={y} r={ply === pointPly ? 2 : .65} fill="currentColor" />)}
           </svg>
         </div>
-        <label className="review-move-picker">Reviewed move
-          <select className="chess-field" value={ply} onChange={(event) => onJump(Number(event.target.value))}>
-            <option value={0}>Starting position</option>
-            {result.moves.map((review, index) => <option key={index} value={index + 1}>
-              {index + 1}. {review.Played?.SAN} · {classificationName(review.Class, language)}
-            </option>)}
-          </select>
-        </label>
-        {selected && best && played && <div className="review-evidence">
-          <strong>{classificationLabel(selected.Class, language, selected) ?? selected.Class}</strong>
+        <ClassificationSummary key={gameId} reviews={result.moves} moves={gameMoves} ply={ply} onJump={onJump} />
+        {selected && <div className="review-evidence">
+          <MoveExplanationPanel review={selected} perspective={perspective} />
+          {best && played && <>
           {(bestReplay || playedReplay) && <div className="coordinate-actions">
             {bestReplay && <button className="chess-button" type="button"
               onClick={() => setContinuation({ moves: bestReplay, title: 'Stockfish recommendation' })}>Replay recommended line</button>}
@@ -182,7 +175,6 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
           </div>}
           <details>
             <summary>Analysis evidence</summary>
-            <p>Best before move {formatScore(best.Score, perspective)} · Played continuation {formatScore(played.Score, perspective)}</p>
             <p>{explainScore(played.Score, perspective)}{selected.LossCP != null ? ' · ' + selected.LossCP + ' cp lost' : ''}</p>
             <p>{depth}</p>
             <p>Best continuation {best.Variation.join(' ')}</p>
@@ -190,6 +182,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
             {selected.Exceptional && <p>{selected.Exceptional.SAN} · Brilliance {selected.Exceptional.Brilliance}/100</p>}
             {selected.DefensiveResource && <p>Stockfish found an exceptional defensive resource.</p>}
           </details>
+          </>}
           {practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
         </div>}
       </>}

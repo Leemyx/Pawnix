@@ -57,7 +57,7 @@ func profileMotifs(pos *chess.Position, played chess.Move, review Review, clock 
 		relative(color, review.Best.Score) >= 200 && relative(color, review.Played.Score) <= 75 {
 		found["conversion"] = "The best line keeps a clear advantage that the played line gives up."
 	}
-	if forkPays(pos, best, review.Best.lineMoves) && !forkPays(pos, played, review.Played.lineMoves) {
+	if forkPays(pos, best, review.Best.LineMoves) && !forkPays(pos, played, review.Played.LineMoves) {
 		found["fork"] = "The best line uses one piece to attack multiple valuable targets and wins material with that piece."
 	} else if newThreats(pos, afterBest, afterPlayed, color) >= 2 {
 		found["double_attack"] = "The best move creates multiple new threats against valuable pieces."
@@ -65,21 +65,21 @@ func profileMotifs(pos *chess.Position, played chess.Move, review Review, clock 
 
 	if hasKingPin(pos, best) && !hasKingPin(pos, played) {
 		found["pin"] = "The stronger move creates or maintains a line pin to the king."
-	} else if len(review.Played.lineMoves) > 1 && len(review.Best.lineMoves) > 1 {
-		reply, _ := legalMove(afterPlayed, review.Played.lineMoves[1])
-		bestReply, _ := legalMove(afterBest, review.Best.lineMoves[1])
+	} else if len(review.Played.LineMoves) > 1 && len(review.Best.LineMoves) > 1 {
+		reply, _ := legalMove(afterPlayed, review.Played.LineMoves[1])
+		bestReply, _ := legalMove(afterBest, review.Best.LineMoves[1])
 		if hasKingPin(afterPlayed, reply) && !hasKingPin(afterBest, bestReply) {
 			found["pin"] = "The played line allows a king pin absent from the best continuation."
 		}
 	}
 
-	commonLength := min(len(review.Played.lineMoves), len(review.Best.lineMoves))
-	playedMaterial := lineMaterial(pos, review.Played.lineMoves[:commonLength])
-	bestMaterial := lineMaterial(pos, review.Best.lineMoves[:commonLength])
+	commonLength := min(len(review.Played.LineMoves), len(review.Best.LineMoves))
+	playedMaterial := lineMaterial(pos, review.Played.LineMoves[:commonLength])
+	bestMaterial := lineMaterial(pos, review.Best.LineMoves[:commonLength])
 	if commonLength >= 2 && playedMaterial <= -150 && bestMaterial-playedMaterial >= 150 {
 		found["material_loss"] = "The short Stockfish line loses material that the best line preserves."
-		if len(review.Played.lineMoves) > 1 {
-			reply, _ := legalMove(afterPlayed, review.Played.lineMoves[1])
+		if len(review.Played.LineMoves) > 1 {
+			reply, _ := legalMove(afterPlayed, review.Played.LineMoves[1])
 			if reply.HasTag(chess.Capture) && pieceValue[afterPlayed.Board().Piece(reply.S2()).Type()] >= 320 {
 				target := reply.S2()
 				if !geometricallyDefended(afterPlayed, target, color) {

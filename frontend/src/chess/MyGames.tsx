@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, FilePlus, LibraryBig, Search } from 'lucide-react'
-import { DeleteGames, FilterGames } from '../../wailsjs/go/main/App'
+import { DeleteGames, FilterGames, LoadSavedGameReview } from '../../wailsjs/go/main/App'
 import type { storage } from '../../wailsjs/go/models'
 import { Dialog, NotationDialog } from './NotationDialog'
 import { message } from '../localization'
@@ -8,6 +8,8 @@ import { usePreferences } from '../preferencesContext'
 import { errorMessage } from './study'
 import { importMessage, storePGN } from './library'
 import { ChessComImport, type useChessComSync } from './ChessComImport'
+import { reviewMoments } from './reviewMoments'
+import { classificationName, MoveClassificationBadge } from './MoveClassification'
 
 const pageSize = 40
 const defaultFilters = { player: '', side: '', dateFrom: '', dateTo: '', minRating: 0, maxRating: 0, timeClass: '', analysisState: '' }
@@ -16,8 +18,39 @@ const analysisLabels: Record<string, string> = {
   saved: 'Review saved', started: 'Progress saved', metrics: 'Statistics saved', pending: 'Awaiting analysis',
 }
 
-export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComSync> }) {
+function SavedGameMoments({ gameId }: { gameId: number }) {
   const { preferences: { language } } = usePreferences()
+  const [open, setOpen] = useState(false)
+  const [review, setReview] = useState<Awaited<ReturnType<typeof LoadSavedGameReview>> | null>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!open) return
+    let current = true
+    void LoadSavedGameReview(gameId).then((result) => {
+      if (current) setReview(result ?? null)
+    }).catch((cause: unknown) => {
+      if (current) setError(errorMessage(cause))
+    })
+    return () => { current = false }
+  }, [open, gameId])
+  const moments = review ? reviewMoments(review.moves) : []
+  return <details className="game-classification-preview" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Classified moves</summary>
+    {review === undefined && !error && <p role="status">Loading saved classifications…</p>}
+    {review === null && <p>No saved classifications are available.</p>}
+    {error && <p role="alert">{error}</p>}
+    {review && (moments.length > 0
+      ? <ul>{moments.map(({ ply, label, played }) => <li key={ply}>
+          <a className="chess-button" href={'#analysis/' + gameId + '/' + ply}>
+            {played} · {classificationName(label, language)}<MoveClassificationBadge name={label} />
+          </a>
+        </li>)}</ul>
+      : <p>No standout moves in this review.</p>)}
+  </details>
+}
+
+export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComSync> }) {
+  const { preferences: { language, moveClassifications } } = usePreferences()
   const [search, setSearch] = useState('')
   const [result, setResult] = useState('')
   const [filters, setFilters] = useState(defaultFilters)
@@ -161,6 +194,7 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
                   </span>
                   <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
+                {moveClassifications && game.analysisState === 'saved' && <SavedGameMoments gameId={game.id} />}
               </li>
             ))}
           </ul>

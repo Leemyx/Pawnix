@@ -1,5 +1,27 @@
 # Pawnix progress
 
+## 2026-12-06 — Game Review audit and UCI cancellation
+
+The roadmap records ten modernization phases and their verification gates. Pawnix is the sole Git checkout. Removed three legacy ChessNexus executables from the local build directory. The existing SQLite data path still supports installed Pawnix libraries.
+
+Canceling or superseding a move review during UCI preparation now finishes the readiness handshake before reusing the Stockfish process. The regression test cancels between `isready` and `readyok` and verifies that the acknowledgment is consumed and the canceled job sends no search command.
+
+The complete Go suite passed with local Stockfish 19 after rerunning with loopback access for HTTP fixtures. Go vet, 72 frontend tests, TypeScript checking and the Windows x64 Wails build passed. Separate classification profiles, Lichess accuracy and external PGN calibration remain open.
+
+## 2026-12-05 — Analysis Lab classification scheduling
+
+Analysis Lab queues a classification for the displayed half-move when no grade has been loaded. It pauses position analysis while the grade is queued or running. The desktop bridge protects the move review from an overlapping position request, and a failed review displays the engine error beside the board. Browser fixtures verified the pending badge and its replacement by the final grade on the board and in history after playing a move. Go tests with Stockfish 19, Go vet, TypeScript and the Windows x64 Wails build passed.
+
+## 2026-12-05 — Offline Expected Points classification
+
+Pawnix now grades played moves from comparable Stockfish WDL estimates and records the expected-point loss, search depth, evidence and algorithm version. The classifier includes verified sacrifices, critical decisions, missed wins, single legal moves and a local Lichess opening index. Settings provide ordered expected-point thresholds, Fast, Balanced and Deep engine budgets, and Off, Minimal and Full badge animations.
+
+Analysis Lab grades newly played moves after a short delay. Game Review shows counts by side and a filterable move timeline. My Games links saved highlights to the corresponding half-move. Play vs Engine can show provisional feedback beside the board. Opening Trainer identifies book moves already accepted by the exercise, and Training shows saved evidence after the solution is visible. SQLite schema 10 stores standalone reviews and preserves previously saved reports.
+
+The Go suite passed with Stockfish 19, local Syzygy KQvK files, Patricia, Lc0 on CPU and DirectML, and Maia models. Go vet, all 72 frontend tests, TypeScript checking and the Wails Windows x64 production build passed. The Go fixtures exercise configurable thresholds, both score perspectives, incomplete output, forced moves, opening transpositions, sacrifice verification, cache isolation and cancellation. The Syzygy regression used a queen-versus-king win with a verified expected score of 1.000. Chrome fixtures at 390, 680 and 1440 pixels exercised all 12 badges, both board orientations, the review filter, library links, delayed live replies and training reveal rules. The browser also verified that a newly completed live grade animates once and the saved badge remains still when revisiting the move.
+
+Remaining calibration includes quiet sacrifices beyond the tested continuation, larger Syzygy endgames, and broader coverage of defensive and tactical motifs. The search remains bounded by the configured time and depth. Below-target results are marked provisional or unclassified according to the available evidence.
+
 ## 2026-12-05 — Classification visibility follow-up
 
 Analysis Lab can request a played-move review directly below the board. Opening Trainer shows the verified departure on a board, and Training can show the original classified move after the solution is revealed. The 70 frontend tests, targeted Go tests and Windows x64 build passed. Chrome verified the Training badge after reveal at 390, 680 and 1440 pixels.

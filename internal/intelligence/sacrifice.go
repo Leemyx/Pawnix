@@ -10,6 +10,7 @@ import (
 )
 
 type Sacrifice struct {
+	Motifs              []string `json:"Motifs,omitempty"`
 	Acceptance          Candidate
 	Rejection           *Candidate
 	RejectionsChecked   int
@@ -68,24 +69,25 @@ func (d *Detector) verifySacrifice(ctx context.Context, pos *chess.Position, can
 		return nil
 	}
 	child := pos.Update(&move)
+	ctx = withHistoryContinuation(ctx, pos, move, child)
 	found, err := d.search(ctx, child, accepts, 1, true)
 	if err != nil {
 		return err
 	}
 	top := found[0]
 	color := pos.Turn()
-	if top.Depth < d.options.VerifyDepth-2 || !defensible(color, top, d.options.MinSoundCP) ||
+	if top.Depth < max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) || !defensible(color, top, d.options.MinSoundCP) ||
 		(candidate.Score.Kind == "mate" && top.Score.Kind != "mate") {
 		return nil
 	}
 	// Check a short verified continuation across the entire board. Ordinary
 	// recaptures or immediate material refunds erase the net investment.
-	_, end, err := replay(child, top.lineMoves[:min(4, len(top.lineMoves))])
+	_, end, err := replay(child, top.LineMoves[:min(4, len(top.LineMoves))])
 	if err != nil {
 		return err
 	}
 	investment := material(pos, color) - material(end, color)
-	if investment < d.options.InvestmentCP {
+	if investment < d.options.InvestmentCP || (top.Score.Kind != "mate" && len(top.LineMoves) < 3) {
 		return nil
 	}
 	result := &Sacrifice{Acceptance: top, MaterialCommittedCP: investment, Compensation: "engine-supported compensation"}
@@ -116,6 +118,7 @@ func (d *Detector) verifySacrifice(ctx context.Context, pos *chess.Position, can
 	minScore := 70 + d.options.Experience*4 + max(0, d.options.Rating-1600)/200
 	if score >= minScore {
 		candidate.Brilliance = min(100, score)
+		result.Motifs = sacrificeMotifs(pos, move, top)
 		candidate.Verification = result
 	}
 	return nil

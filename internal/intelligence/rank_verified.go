@@ -64,7 +64,7 @@ func RankVerified(fen, style string, verified []engine.Line) (string, []engine.L
 				return "", nil, errors.New("candidate reply does not match the board position")
 			}
 		}
-		candidate := Candidate{UCI: line.Moves[0], Score: line.Score, lineMoves: line.Moves}
+		candidate := Candidate{UCI: line.Moves[0], Score: line.Score, LineMoves: line.Moves}
 		if i == 0 || allowedStyleMove(pos.Turn(), candidate, best, 60) {
 			results = append(results, ranked{line, styleScore(Style(style), detector.styleEvidence(pos, candidate))})
 		}

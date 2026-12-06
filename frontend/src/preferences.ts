@@ -16,13 +16,14 @@ export type Preferences = {
   boardClassifications: boolean
   historyClassifications: boolean
   classificationAnimations: boolean
+  classificationAnimationMode: "off" | "minimal" | "full"
 }
 
 export const defaultPreferences: Preferences = {
   language: 'en', liveClassifications: false,
   workspace: 'graphite', board: 'violet', coordinates: true, animations: true, premove: false, visualTeaching: true,
   moveClassifications: true, boardClassifications: true, historyClassifications: true,
-  classificationAnimations: true,
+  classificationAnimations: true, classificationAnimationMode: "full",
 }
 
 export const preferencesKey = 'chess-nexus.preferences.v1'
@@ -43,6 +44,8 @@ export function parsePreferences(saved: string | null): Preferences {
       moveClassifications: typeof data.moveClassifications === 'boolean' ? data.moveClassifications : defaultPreferences.moveClassifications,
       boardClassifications: typeof data.boardClassifications === 'boolean' ? data.boardClassifications : defaultPreferences.boardClassifications,
       historyClassifications: typeof data.historyClassifications === 'boolean' ? data.historyClassifications : defaultPreferences.historyClassifications,
+      classificationAnimationMode: data.classificationAnimationMode === 'minimal' || data.classificationAnimationMode === 'full' || data.classificationAnimationMode === 'off'
+        ? data.classificationAnimationMode : data.classificationAnimations === false ? 'off' : 'full',
       classificationAnimations: typeof data.classificationAnimations === 'boolean' ? data.classificationAnimations : defaultPreferences.classificationAnimations,
     }
   } catch {

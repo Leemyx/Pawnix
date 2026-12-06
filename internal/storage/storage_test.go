@@ -17,7 +17,7 @@ func TestOpenAndReopen(t *testing.T) {
 	}
 	defer store.Close()
 	status, err := store.Status(ctx)
-	if err != nil || status != (Status{Path: path, SchemaVersion: 9}) {
+	if err != nil || status != (Status{Path: path, SchemaVersion: len(migrations)}) {
 		t.Fatalf("status = %+v, error = %v", status, err)
 	}
 	var foreignKeys int

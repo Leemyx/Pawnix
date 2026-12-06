@@ -56,12 +56,12 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 		}
 		checked++
 		move := uci.Encode(pos, moves[ply])
-		review, err := d.review(ctx, pos, move)
+		review, err := d.review(withGameHistory(ctx, game.Positions(), moves, ply), pos, move)
 		if err != nil {
 			return nil, err
 		}
 		solution := review.Best
-		if review.Class == MissedBrilliance {
+		if review.MissedSacrifice {
 			solution = review.Exceptional
 		}
 		if solution == nil || review.Played == nil || solution.UCI == move ||
@@ -73,7 +73,7 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 		tactical, _ := tacticalEvidence(pos, answer, pos.Update(&answer), evidence)
 		switch style {
 		case StyleBrilliant:
-			if review.Class != MissedBrilliance {
+			if !review.MissedSacrifice {
 				continue
 			}
 		case StyleAggressive:
@@ -110,7 +110,7 @@ func (d *Detector) ExerciseAtPly(ctx context.Context, pgn string, ply int) (*Tra
 	}
 	pos := game.Positions()[ply]
 	move := uci.Encode(pos, moves[ply])
-	review, err := d.review(ctx, pos, move)
+	review, err := d.review(withGameHistory(ctx, game.Positions(), moves, ply), pos, move)
 	if err != nil {
 		return nil, "", err
 	}

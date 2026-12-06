@@ -13,6 +13,9 @@ import (
 type Class string
 
 const (
+	Forced            Class = "Forced"
+	Book              Class = "Book"
+	Unclassified      Class = "Unclassified"
 	Brilliant         Class = "Brilliant"
 	Great             Class = "Great"
 	Best              Class = "Best"
@@ -26,6 +29,8 @@ const (
 )
 
 type Options struct {
+	CandidateLines           int
+	Thresholds               ExpectedPointThresholds
 	ProbeDepth, ProbeMS      int
 	VerifyDepth, VerifyMS    int
 	InvestmentCP, NearBestCP int
@@ -34,7 +39,7 @@ type Options struct {
 }
 
 func DefaultOptions() Options {
-	return Options{ProbeDepth: 12, ProbeMS: 1500, VerifyDepth: 20, VerifyMS: 5000,
+	return Options{CandidateLines: 3, ProbeDepth: 12, ProbeMS: 1500, VerifyDepth: 20, VerifyMS: 5000,
 		InvestmentCP: 150, NearBestCP: 35, MinSoundCP: -40, WinningCP: 250, Rating: 1400}
 }
 
@@ -45,10 +50,18 @@ type Candidate struct {
 	Variation    []string
 	Brilliance   int
 	Verification *Sacrifice
-	lineMoves    []string
+	LineMoves    []string `json:"lineMoves,omitempty"`
+	priorScore   *engine.Score
 }
 
 type Review struct {
+	Analysis          *GameReviewSource `json:"Analysis,omitempty"`
+	Confidence        string            `json:"Confidence,omitempty"`
+	Evidence          []string          `json:"Evidence,omitempty"`
+	MissedSacrifice   bool              `json:"MissedSacrifice,omitempty"`
+	ExpectedPoints    *ExpectedPoints   `json:"ExpectedPoints,omitempty"`
+	AlgorithmVersion  string            `json:"AlgorithmVersion,omitempty"`
+	Opening           *Opening          `json:"Opening,omitempty"`
 	Class             Class
 	Played, Best      *Candidate
 	Exceptional       *Candidate
@@ -68,7 +81,7 @@ func (r Review) PlayedEvidence(fen string) []string {
 }
 
 func (r Review) PlayedCoachingFacts(fen string) []CoachingFact {
-	if r.Played == nil || len(r.Played.lineMoves) == 0 {
+	if r.Played == nil || len(r.Played.LineMoves) == 0 {
 		return nil
 	}
 	setup, err := chess.FEN(fen)
@@ -86,8 +99,8 @@ func (r Review) PlayedCoachingFacts(fen string) []CoachingFact {
 	if features.KingZoneAttacks > 0 {
 		notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("%d attacked squares near the opposing king", features.KingZoneAttacks)})
 	}
-	if len(r.Played.lineMoves) > 1 {
-		reply, ok := legalMove(after, r.Played.lineMoves[1])
+	if len(r.Played.LineMoves) > 1 {
+		reply, ok := legalMove(after, r.Played.LineMoves[1])
 		if ok && reply.HasTag(chess.Capture) && !reply.HasTag(chess.EnPassant) &&
 			!geometricallyDefended(after, reply.S2(), pos.Turn()) {
 			notes = append(notes, CoachingFact{EvidenceThreat, fmt.Sprintf("The verified reply %s captures a piece on %s with no geometric defender.", features.ReplySAN, reply.S2())})
@@ -131,12 +144,15 @@ type Detector struct {
 }
 
 func NewDetector(stockfish engine.Analyzer, o Options) (*Detector, error) {
-	if stockfish == nil || o.ProbeDepth < 1 || o.VerifyDepth <= o.ProbeDepth || o.VerifyDepth > 40 ||
+	if stockfish == nil || o.CandidateLines < 0 || o.CandidateLines == 1 || o.CandidateLines > 3 || o.ProbeDepth < 1 || o.VerifyDepth <= o.ProbeDepth || o.VerifyDepth > 40 ||
 		o.ProbeMS < 250 || o.ProbeMS > 120000 || o.VerifyMS < o.ProbeMS || o.VerifyMS > 120000 ||
 		o.InvestmentCP < 100 || o.InvestmentCP > 900 || o.NearBestCP < 0 || o.NearBestCP > 150 ||
 		o.MinSoundCP < -200 || o.MinSoundCP > 100 || o.WinningCP < 150 || o.WinningCP > 1000 ||
 		o.Rating < 0 || o.Rating > 3500 || o.Experience < 0 || o.Experience > 2 {
 		return nil, errors.New("invalid move detection configuration")
+	}
+	if !o.pointThresholds().Valid() {
+		return nil, errors.New("invalid expected points thresholds")
 	}
 	return &Detector{stockfish: stockfish, options: o}, nil
 }
@@ -168,8 +184,8 @@ func (d *Detector) ReviewCompletedGameMove(ctx context.Context, pgn string, ply 
 	}
 	position := game.Positions()[ply]
 	played := uci.Encode(position, moves[ply])
-	review, err := d.review(ctx, position, played)
-	if err == nil && review.Class == MissedBrilliance {
+	review, err := d.review(withGameHistory(ctx, game.Positions(), moves, ply), position, played)
+	if err == nil && review.MissedSacrifice && review.Exceptional != nil {
 		solution := review.Exceptional
 		review.Exercise = &Exercise{FEN: position.String(), Played: played,
 			Solution: solution.UCI, Continuation: append([]string(nil), solution.Variation...)}
@@ -211,13 +227,17 @@ func (d *Detector) search(ctx context.Context, pos *chess.Position, roots []stri
 	if deep {
 		depth, timeMS = d.options.VerifyDepth, d.options.VerifyMS
 	}
-	result, err := d.stockfish.Analyze(ctx, engine.Search{FEN: pos.String(), LegalMoves: len(pos.ValidMovesUnsafe()),
-		RootMoves: roots, Depth: depth, TimeMS: timeMS, Lines: count})
+	request := engine.Search{FEN: pos.String(), LegalMoves: len(pos.ValidMovesUnsafe()),
+		RootMoves: roots, Depth: depth, TimeMS: timeMS, Lines: count}
+	if history, ok := ctx.Value(reviewHistoryKey{}).(reviewHistory); ok && history.root == request.FEN {
+		request.StartFEN, request.History = history.start, history.moves
+	}
+	result, err := d.stockfish.Analyze(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("analyze %d candidates at depth %d (roots %v): %w", count, depth, roots, err)
 	}
 	if count == 0 || len(result.Lines) != count {
-		return nil, errors.New("Stockfish did not return comparable candidate lines")
+		return nil, engine.ErrIncompleteSearch
 	}
 	candidates := make([]Candidate, 0, count)
 	for _, line := range result.Lines {
@@ -226,10 +246,20 @@ func (d *Detector) search(ctx context.Context, pos *chess.Position, roots []stri
 			return nil, err
 		}
 		if len(variation) == 0 || line.Depth != result.Lines[0].Depth {
-			return nil, errors.New("Stockfish returned an incomplete candidate")
+			return nil, engine.ErrIncompleteSearch
 		}
-		candidates = append(candidates, Candidate{UCI: line.Moves[0], SAN: variation[0], Score: line.Score,
-			Depth: line.Depth, Variation: variation, lineMoves: line.Moves})
+		score := line.Score
+		if strings.HasSuffix(variation[0], "#") {
+			score = engine.Score{Kind: "mate", Value: relative(pos.Turn(), engine.Score{Value: 1})}
+		} else if score.Kind == "cp" && score.Value == 0 && score.WDL == nil {
+			move, _ := legalMove(pos, line.Moves[0])
+			setup, err := chess.FEN(pos.Update(&move).String())
+			if err == nil && chess.NewGame(setup).Outcome() == chess.Draw {
+				score = engine.Score{Kind: "draw"}
+			}
+		}
+		candidates = append(candidates, Candidate{UCI: line.Moves[0], SAN: variation[0], Score: score,
+			Depth: line.Depth, Variation: variation, LineMoves: line.Moves, priorScore: line.PriorScore})
 	}
 	return candidates, nil
 }
@@ -243,14 +273,56 @@ func find(candidates []Candidate, name string) *Candidate {
 	return nil
 }
 
-func (d *Detector) review(ctx context.Context, pos *chess.Position, played string) (Review, error) {
+func (d *Detector) review(ctx context.Context, pos *chess.Position, played string) (result Review, err error) {
+	defer func() {
+		if ctx.Err() != nil {
+			result, err = Review{}, ctx.Err()
+		} else if played != "" && errors.Is(err, engine.ErrIncompleteSearch) {
+			move, _ := legalMove(pos, played)
+			result, err = Review{Class: Unclassified, Played: &Candidate{UCI: played, SAN: san.Encode(pos, &move)}, AlgorithmVersion: ClassificationVersion}, nil
+		}
+		if err == nil && result.Played != nil {
+			switch {
+			case result.Class == Forced:
+				result.Confidence = "legal"
+			case result.Class == Unclassified:
+				result.Confidence = "insufficient"
+			case result.Played.Depth < d.options.ProbeDepth:
+				result.Confidence = "provisional"
+			case result.Played.Depth >= max(d.options.ProbeDepth+1, d.options.VerifyDepth-2):
+				result.Confidence = "verified"
+			default:
+				result.Confidence = "standard"
+			}
+			result.Evidence = append(result.Evidence, result.PlayedEvidence(pos.String())...)
+			if proof := result.Played.Verification; proof != nil {
+				result.Evidence = append(result.Evidence,
+					fmt.Sprintf("After %s, the verified line invests %.2f pawns of material. The compensation is %s.", proof.Acceptance.SAN, float64(proof.MaterialCommittedCP)/100, proof.Compensation))
+				result.Evidence = append(result.Evidence, proof.Motifs...)
+			}
+		}
+	}()
 	if len(pos.ValidMovesUnsafe()) == 0 {
 		return Review{}, errors.New("move review requires a legal move")
 	}
 	if _, ok := legalMove(pos, played); played != "" && !ok {
 		return Review{}, errors.New("the played move is illegal in this position")
 	}
-	candidates, err := d.search(ctx, pos, nil, 3, false)
+	if err := ctx.Err(); err != nil {
+		return Review{}, err
+	}
+	if played != "" && len(pos.ValidMovesUnsafe()) == 1 {
+		move, _ := legalMove(pos, played)
+		return Review{Class: Forced, Played: &Candidate{UCI: played, SAN: san.Encode(pos, &move)}, AlgorithmVersion: ClassificationVersion}, nil
+	}
+	lines := d.options.CandidateLines
+	if lines == 0 {
+		lines = 3
+	}
+	candidates, err := d.search(ctx, pos, nil, lines, false)
+	if lines == 3 && len(pos.ValidMovesUnsafe()) >= 3 && errors.Is(err, engine.ErrIncompleteSearch) {
+		candidates, err = d.search(ctx, pos, nil, 2, false)
+	}
 	if err != nil {
 		return Review{}, err
 	}
@@ -267,15 +339,29 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 	}
 	if len(candidates) > 1 && d.shouldVerify(pos, candidates, played) {
 		deeper, err := d.search(ctx, pos, roots, len(roots), true)
-		if err != nil {
+		if err != nil && !errors.Is(err, engine.ErrIncompleteSearch) {
 			return Review{}, err
 		}
-		if deeper[0].Depth > candidates[0].Depth {
+		if len(deeper) > 0 && deeper[0].Depth > candidates[0].Depth {
 			candidates = deeper
 		}
 	}
 	review := grade(pos.Turn(), candidates, played, d.options)
-	if len(candidates) < 2 || candidates[0].Depth < d.options.VerifyDepth-2 {
+	if review.Class == MissedOpportunity {
+		if previous, _ := ctx.Value(priorMovePointsKey{}).(*ExpectedPoints); previous != nil && !openedWinningOpportunity(*previous) {
+			review.Class = d.options.pointThresholds().grade(review.ExpectedPoints.Loss)
+		} else if previous != nil {
+			review.Evidence = append(review.Evidence, "The opponent's preceding move opened a winning chance that this move gave up.")
+		} else {
+			review.Evidence = append(review.Evidence, "The deeper search confirmed a winning alternative that this move gave up.")
+		}
+	}
+	review.Opening = lookupOpening(pos, played)
+	if review.Opening != nil && review.Played != nil && !strings.HasSuffix(review.Played.SAN, "#") &&
+		(review.Class == Best || review.Class == Excellent || review.Class == Good || review.Class == Inaccuracy) {
+		review.Class = Book
+	}
+	if len(candidates) < 2 || candidates[0].Depth < max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) {
 		return review, nil
 	}
 	for i := range candidates[:min(2, len(candidates))] {
@@ -284,16 +370,22 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 			continue
 		}
 		if err := d.verifySacrifice(ctx, pos, move); err != nil {
+			if errors.Is(err, engine.ErrIncompleteSearch) {
+				continue
+			}
 			return Review{}, err
 		}
 		if move.Verification != nil && (review.Exceptional == nil || move.Brilliance > review.Exceptional.Brilliance) {
 			review.Exceptional = move
 		}
 	}
-	if review.Played != nil && review.Played.Verification != nil {
+	if review.Played != nil && review.Played.Verification != nil && review.ExpectedPoints != nil && review.ExpectedPoints.Loss < d.options.pointThresholds().Excellent {
 		review.Class = Brilliant
 	} else if review.Played != nil && review.Exceptional != nil && materiallyWorse(pos.Turn(), *review.Played, *review.Exceptional, 100) {
-		review.Class = MissedBrilliance
+		review.MissedSacrifice = true
+		if review.Class != Blunder {
+			review.Class = MissedOpportunity
+		}
 	}
 	return review, nil
 }
@@ -306,5 +398,5 @@ func (d *Detector) shouldVerify(pos *chess.Position, candidates []Candidate, pla
 			return true
 		}
 	}
-	return played == candidates[0].UCI && defensiveResource(pos.Turn(), candidates[0], candidates[1], d.options)
+	return needsGradeVerification(pos.Turn(), candidates, played, d.options)
 }
