@@ -28,19 +28,19 @@ var calibrationCases = []calibrationCase{
 	{name: "premature-bishop-sacrifice", pgn: "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Bxf7+ *", ply: 6, played: "c4f7"},
 	{name: "exposes-king-to-mate", pgn: foolsMate, ply: 2, played: "g2g4", want: Blunder},
 	{name: "weakens-kingside", pgn: foolsMate, played: "f2f3"},
-	{name: "black-delivers-mate", pgn: foolsMate, ply: 3, played: "d8h4", want: Best},
+	{name: "black-delivers-mate", pgn: foolsMate, ply: 3, played: "d8h4", want: Great},
 	{name: "black-misses-mate-in-one", pgn: "1. f3 e5 2. g4 Nc6 *", ply: 3, played: "b8c6"},
 	{name: "verified-opera-game-sacrifice", pgn: opera, ply: 30, played: "b3b8", want: Brilliant},
 	{name: "queen-retreat-keeps-material-edge", fen: middlegameExtraRook, played: "d4e3"},
 	{name: "queen-advance-hangs-queen", fen: middlegameExtraRook, played: "d4d5", want: Blunder},
-	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Best},
+	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Great},
 	{name: "white-defends-back-rank", fen: "k7/8/8/8/8/8/4R2P/4r1K1 w - - 0 1", played: "e2e1"},
 	{name: "black-captures-checking-rook", fen: blackBackRankCheck, played: "e7e8", want: Great},
 	{name: "black-retreat-leaves-rook-exposed", fen: blackBackRankCheck, played: "g8f7", want: Blunder},
 	{name: "queen-promotion", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8q"},
 	{name: "knight-promotion-gives-up-win", fen: "7k/1P6/8/8/8/8/8/K7 w - - 0 1", played: "b7b8n"},
 	{name: "rook-promotion-avoids-stalemate", fen: promotionStalemateTrap, played: "c7c8r", want: Best},
-	{name: "queen-promotion-stalemates", fen: promotionStalemateTrap, played: "c7c8q", want: MissedOpportunity},
+	{name: "queen-promotion-stalemates", fen: promotionStalemateTrap, played: "c7c8q", want: Blunder},
 	{name: "queen-move-stalemates", fen: "k7/2Q5/2K5/8/8/8/8/8 w - - 0 1", played: "c7b6"},
 	{name: "king-takes-opposition", fen: "4k3/8/8/4K3/4P3/8/8/8 b - - 0 1", played: "e8e7"},
 }
@@ -113,6 +113,18 @@ func TestStockfishCalibration(t *testing.T) {
 					best.Score.Kind == "mate" && relative(pos.Turn(), best.Score) == 2 {
 					t.Log("the search found the forced mate within its time budget but did not reach the depth required for Brilliant")
 					return
+				}
+				if sample.want == Brilliant && (result.Class == Best || result.Class == Great) && best.UCI == played.UCI {
+					deep, err := detector.search(t.Context(), pos, nil, opts.CandidateLines, true)
+					if err == nil && len(deep) > 1 && deep[0].UCI == played.UCI && deep[0].Depth == played.Depth {
+						for _, alternative := range deep[1:] {
+							if defensible(pos.Turn(), alternative, 2*opts.WinningCP) {
+								t.Logf("verified decisive alternative %s (%s %d) suppresses Brilliant",
+									alternative.SAN, alternative.Score.Kind, alternative.Score.Value)
+								return
+							}
+						}
+					}
 				}
 				if sample.want != "" && result.Class != sample.want {
 					t.Errorf("classification %q, want %q", result.Class, sample.want)

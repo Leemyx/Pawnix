@@ -4,7 +4,7 @@ import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
   Download, FilePlus, RotateCcw, Save, Undo2,
 } from 'lucide-react'
-import { ExportPGN, GamePGN, RankVerifiedAnalysis, ReviewStudyMoveWithHistory, SaveGames, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
+import { ExportPGN, GamePGN, RankVerifiedAnalysis, ReviewStudyMoveWithHistory, SaveGames, StudyOpeningTimeline, VerifyEngineAnalysis } from '../../wailsjs/go/main/App'
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime'
 import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
@@ -98,6 +98,19 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const legal = useMemo(() => status.result ? [] : chess.moves({ verbose: true }), [chess, status.result])
   const movable = useMemo(() => new Set(legal.map((move) => move.from)), [legal])
   const savedReview = reviewTask.result?.gameId === gameId && study === savedStudy ? reviewTask.result?.review : undefined
+  const [openingTimeline, setOpeningTimeline] = useState<{ study: Study; entries: (intelligence.Opening | null)[] }>()
+  useEffect(() => {
+    if (!active || loading || !study.moves.length) return
+    let current = true
+    void StudyOpeningTimeline(study.initialFen, study.moves.map(move => move.lan)).then(entries => {
+      if (current) setOpeningTimeline({ study, entries })
+    }).catch(() => { if (current) setOpeningTimeline(undefined) })
+    return () => { current = false }
+  }, [active, loading, study])
+  const opening = !loading && ply > 0 && (
+    (openingTimeline?.study === study ? openingTimeline.entries[ply] : undefined) ??
+    (savedReview && ply === study.moves.length ? savedReview.opening : undefined)
+  )
   const requestedMoves = useRef(new WeakSet<Move>())
   const sessionReviews = useRef(new WeakMap<Move, intelligence.Review>())
   const [reviewRevision, setReviewRevision] = useState(0)
@@ -330,6 +343,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
               <strong>{loading ? t('labLoading') : recorded || status.text}</strong>
               {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
             </div>
+            {opening && <p className="analysis-opening" aria-live="polite"><strong>{opening.eco}</strong> · {opening.name}</p>}
             <div className={preferences.visualTeaching ? 'board-with-evaluation teaching-board' : 'board-with-evaluation'}>
               <EvaluationBar score={reviewScore ?? rawLines?.[0]?.score} orientation={orientation} perspective={perspective}
                 toggle={() => setPerspective(perspective === 'w' ? 'b' : 'w')} />

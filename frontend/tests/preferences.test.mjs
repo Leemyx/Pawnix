@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync, readdirSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { parsePreferences, defaultPreferences } from '../src/preferences.ts'
 
@@ -23,6 +24,28 @@ test('preferences preserve saved themes and reject invalid fields independently'
   assert.deepEqual(parsePreferences('{'), defaultPreferences)
   assert.deepEqual(parsePreferences('{"workspace":"light","board":"bad","coordinates":false,"animations":21,"premove":true}'),
     { ...defaultPreferences, workspace: 'light', coordinates: false, premove: true })
+})
+
+test('piece themes default to Kaneo and survive the saved preferences round trip', () => {
+  assert.equal(parsePreferences(null).pieceTheme, 'kaneo')
+  assert.equal(parsePreferences('{"board":"walnut"}').pieceTheme, 'kaneo')
+  assert.equal(parsePreferences('{"pieceTheme":"invalid"}').pieceTheme, 'kaneo')
+  const saved = parsePreferences(JSON.stringify({ ...defaultPreferences, pieceTheme: 'chessnut', board: 'jade' }))
+  assert.equal(saved.pieceTheme, 'chessnut')
+  assert.equal(saved.board, 'jade')
+})
+
+test('both piece themes bundle all twelve standard pieces and Kaneo uses a shared square viewBox', () => {
+  const expected = ['b', 'w'].flatMap((color) => [...'BKNPQR'].map((piece) => color + piece + '.svg'))
+  for (const path of ['pieces/', 'pieces/kaneo/']) {
+    const directory = new URL('../src/assets/' + path, import.meta.url)
+    assert.deepEqual(readdirSync(directory).filter((name) => name.endsWith('.svg')).sort(), expected)
+  }
+  for (const file of expected) {
+    const svg = readFileSync(new URL('../src/assets/pieces/kaneo/' + file, import.meta.url), 'utf8')
+    assert.match(svg, /viewBox="0 0 50 50"/)
+    assert.doesNotMatch(svg, /<script\b|<image\b|(?:href|src)="https?:/i)
+  }
 })
 
 test('premove targets allow expected movement geometry without assuming occupancy', () => {

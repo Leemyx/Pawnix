@@ -1,5 +1,57 @@
 # Pawnix progress
 
+
+
+
+## 2026-12-06 — Automatic public game sync
+
+Settings links one public Chess.com username and one public Lichess username. Linking validates the public profile and starts an initial import. Overview and My Games request an incremental refresh on entry, My Games shows sync status and counts, and a ten-minute background ticker runs while Pawnix is open. Imports reuse PGN validation and SQLite deduplication and retain provider IDs, players, ratings, timestamps and URLs. Existing reviews and imported games remain available after unlinking.
+
+The first Chess.com sync reads up to three published monthly archives. The first Lichess sync reads up to 500 exports in a three-month window. Incremental Lichess requests overlap the completion cursor by a day because exports filter by creation time. An unusually long game that started before that window may require manual PGN import. Imported games appear as Awaiting analysis for an explicit Stockfish review. HTTP fixtures cover archive overlap, UUID deduplication, streamed NDJSON, malformed and empty input, 404 validation, 429 backoff and recovery, and the manual cooldown. The full Go suite with Stockfish 19 and Syzygy, Go vet, all 74 frontend tests, TypeScript checking and the Windows x64 Wails build passed.
+
+
+## 2026-12-06 — Opening Book and live ECO identification
+
+The embedded CC0 Lichess TSVs supply the openings. Their source form contains ECO, name and PGN. Legal PGN replay indexes each resulting EPD, including unnamed intermediate positions. A move's Win% sanity check controls its grade, while the first unlisted position closes Book eligibility for the rest of the game. Completed reviews and resumed checkpoints keep the last named opening in the game response and publish name changes on the corresponding moves. Analysis Lab shows the selected ply's ECO and full name through a local lookup that runs independently of Stockfish.
+
+Regression cases cover all ten half-moves through Najdorf 5...a6, two move orders into the Queen's Gambit Declined, a grade that fails the Book sanity guard while its position stays in the catalogue, a novelty followed by a return to a known position, and the four standard first moves. Stockfish 19 verified both the standard moves and the full Najdorf prefix using the default classification settings. The full Go suite with local Stockfish and Syzygy, Go vet, all 74 frontend tests, TypeScript checking and the Windows x64 Wails build passed.
+
+
+## 2026-12-06 — Win% classification v4
+
+Audited Stockfish’s UCI parser and confirmed that Black-to-move centipawn, mate and WDL values are already normalized to White. Move classification now has an explicit mover-relative centipawn conversion, bounded mate distance, the published Win% curve and inclusive loss boundaries. Matching the preferred UCI yields zero loss. Full-game review carries opening eligibility and prior-ply loss forward. Verified sacrifice evidence takes priority over the Book badge, and likely Great evaluation flips get an independent child search. Per-move Win% accuracy and the existing per-side volatility/harmonic aggregation use the corrected loss.
+
+Regression coverage includes the three requested first moves with local Stockfish, a verified Opera Game queen sacrifice, forced mate from both sides, opening re-entry, the child-search perspective and exact classification boundaries. The full Go suite passed with Stockfish 19, bundled KQvK Syzygy fixtures and loopback access for local HTTP fixtures. Go vet, 74 frontend tests, TypeScript and the Windows x64 Wails build passed.
+
+Routine grading uses comparable same-root lines, with targeted child analysis for evaluation flips. Isolated reviews can reconstruct opening membership from supplied history, while confirmed prior-ply loss and loss-based book exit are available in full-game reviews. The mating-sacrifice guard checks whether another move was already decisive. The genuine sacrifice fixture is the Opera Game; a Greek Gift-specific calibration set remains open.
+
+
+## 2026-12-06 — Kaneo piece theme
+
+Kaneo is the default for profiles without a saved piece theme. Settings → General → Appearance switches between Kaneo and Chessnut, updates the board preview immediately and saves the choice in the existing WebView preferences. The twelve upstream Kaneo SVGs and the CC BY 4.0 notice are bundled in the app. [Kaneo source revision](https://github.com/Kadagaden/chess-pieces/tree/b035b0cc6a68e9fb99c872c8fe073c3ae3eba8a0/chess_kaneo)
+
+The Go suite with Stockfish 19, Go vet, all 74 frontend tests, TypeScript checking and the Windows x64 Wails build passed. Headless Chrome verified both sets with external HTTPS blocked, including live theme switching, persistence after reload, drag-and-drop, move animation, the themed promotion dialog, underpromotion and resetting to Kaneo. The current classification fixture verified twelve badges, board rotation, history navigation and filtering at 390, 680 and 1440 pixels. Persistence was exercised with a browser reload using the same profile.
+
+## 2026-12-06 — Expected Points v3 classification audit
+
+- **Book and ordinary grades.** Stockfish's self-play loss could assign a serious label to a modest centipawn change. Pawnix now retains raw WDL evidence and asks the Lichess signed win-chance scale to corroborate negative grades in ordinary centipawn positions. Book still requires an indexed position and legal move, and a serious corroborated loss overrides it. The regression checks `1...Nc6` after `e4`, `d4`, `c4` and `Nf3`.
+- **Best and Great.** Equal numeric scores with conflicting WDL no longer guarantee equivalence. Great's winning-chance branch requires centipawn corroboration when available. Deeper verification considers the whole legal root again before adding the played move to the new shortlist if necessary.
+- **Brilliant and Missed Opportunity.** The legal sacrifice detector still checks acceptance, material retention, compensation and a bounded rejection search. The deeper root verification can find stronger alternatives before the sacrifice is awarded. A missed win requires a materially harmful outcome on the grading scales. Prior-move evidence changes the explanation alone, so standalone and full-game grading use the same rule.
+- **Forced, mate and draw.** Forced still requires one legal move. Legal checkmate and stalemate outcomes override UCI estimates for terminal moves. Decisive tablebase values are handled separately from ordinary centipawns.
+- **Cache and replay.** The v3 version changes the keys for individual grades and review checkpoints. Older completed badges and highlights are withheld until the user analyzes the game again. Saved aggregate statistics can still include older results until those games are reanalyzed. Existing board components, animations and preferences were preserved.
+
+The independent-engine corpus samples the embedded opening dataset and uses fixed-seed legal continuations to cover both colors and later positions. The comparison uses separate unrestricted and played-move-restricted searches at depth 10. Named tactical, sacrifice, promotion, checkmate, stalemate, transposition and incomplete-output fixtures cover targeted cases. The corpus is an engine comparison, with no human adjudication of every disagreement. Its depth and simulated play limit what it establishes about practical difficulty. Additional work remains for larger tablebases, quiet sacrifices beyond the bounded continuation and reproducibility across thread counts and time-limited searches.
+
+Lichess's published advice uses 0.10, 0.20 and 0.30 on a signed win-chance scale and separate rules for mate transitions. Pawnix uses the chance-loss thresholds as corroboration on comparable same-root centipawn scores, while keeping its own mate and special-grade rules. Chess.com describes a rating-dependent Expected Points model. Pawnix uses locally available Stockfish self-play estimates and a centipawn cross-check, so exact label parity with either service is outside this audit.
+
+The Opera Game remains a verified sacrifice fixture at depth 12. The unrestricted depth-18 search found `Qc3` at +5.11 pawns, so the classifier can return Best for the played mate in two at that budget. The calibration test accepts this outcome only when a comparable deeper search demonstrates another decisive move.
+
+To reproduce the audit, set `CHESS_NEXUS_TEST_STOCKFISH` to a local Stockfish binary and run `go test ./internal/intelligence -run 'TestStockfishClassificationAudit|TestStockfishCalibration|TestStockfishBrilliance' -v -count=1`.
+
+Stockfish 19 covered 292 distinct roots and produced 291 comparable independent results. Corroboration reduced 25 raw WDL grades. At the severe threshold, 29 cases were flagged by the independent centipawn reference alone and two by Pawnix alone. These are disagreements between grading methods at different search depths. The full Go suite passed with Stockfish and KQvK Syzygy files. Go vet, all 72 frontend tests, TypeScript checking and the Windows x64 Wails build passed.
+
+[Lichess advice](https://github.com/lichess-org/lila/blob/master/modules/tree/src/main/Advice.scala) · [Scalachess score model](https://github.com/lichess-org/scalachess/blob/master/core/src/main/scala/eval.scala) · [Chess.com classification documentation](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)
+
 ## 2026-12-06 — Game Review audit and UCI cancellation
 
 The roadmap records ten modernization phases and their verification gates. Pawnix is the sole Git checkout. Removed three legacy ChessNexus executables from the local build directory. The existing SQLite data path still supports installed Pawnix libraries.

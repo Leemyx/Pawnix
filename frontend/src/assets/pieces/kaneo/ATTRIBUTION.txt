@@ -1,0 +1,5 @@
+Kaneo chess pieces by Kadagaden
+https://github.com/Kadagaden/chess-pieces/tree/b035b0cc6a68e9fb99c872c8fe073c3ae3eba8a0/chess_kaneo
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The 12 standard chess piece SVGs are included without changes.

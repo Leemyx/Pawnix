@@ -52,7 +52,9 @@ func (d *Detector) ReviewPositionWithHistory(ctx context.Context, fen, played, i
 		strings.Fields(root.String())[4] != strings.Fields(supplied.String())[4] {
 		return Review{}, errors.New("position history does not reach the supplied position")
 	}
-	return d.review(withGameHistory(ctx, game.Positions(), game.Moves(), len(history)), root, played)
+	positions, moves := game.Positions(), game.Moves()
+	ctx = context.WithValue(ctx, bookEligibilityKey{}, bookPrefix(positions, moves))
+	return d.review(withGameHistory(ctx, positions, moves, len(history)), root, played)
 }
 
 func withHistoryContinuation(ctx context.Context, pos *chess.Position, move chess.Move, child *chess.Position) context.Context {

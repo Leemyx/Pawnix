@@ -5,9 +5,12 @@
   align-items: start;
 }
 .analysis-side { min-width: 0; display: grid; gap: 16px; }
-.analysis-workbench { grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); }
+.analysis-workbench { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
 .analysis-board-column, .analysis-inspector { min-width: 0; display: grid; gap: 12px; }
+.analysis-board-stage .teaching-board { width: 100%; max-width: none; margin-inline: 0; }
 .analysis-board-stage .board-status strong { flex: 0 1 auto; }
+.analysis-opening { margin: 0 2px 10px; color: var(--muted); font-size: 13px; }
+.analysis-opening strong { color: var(--text); }
 .analysis-views {
   display: flex;
   flex-wrap: wrap;
@@ -523,3 +526,12 @@ button.evaluation-bar { cursor: pointer; }
 .game-classification-preview summary { cursor: pointer; color: var(--muted); }
 .game-classification-preview ul { display: flex; flex-wrap: wrap; gap: .35rem; padding: .35rem 0; }
 .game-classification-preview li + li { margin-top: 0; }
+
+.game-sync { margin-bottom: 12px; }
+.game-sync-account { margin-block: 8px; }
+.game-sync-account form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.game-sync-account form label { min-width: 0; display: grid; gap: 4px; }
+.game-sync-spinner { animation: game-sync-spin 800ms linear infinite; }
+@keyframes game-sync-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .game-sync-spinner { animation: none; } }
+[data-motion="off"] .game-sync-spinner { animation: none; }

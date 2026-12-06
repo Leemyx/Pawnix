@@ -19,6 +19,8 @@ import (
 const endpoint = "https://api.chess.com/pub/player/"
 const maxResponse = 16 << 20
 
+var ErrNotFound = errors.New("Chess.com player or archive was not found")
+
 var usernamePattern = regexp.MustCompile("^[a-z0-9_-]{1,50}$")
 var monthPattern = regexp.MustCompile("^/[0-9]{4}/(0[1-9]|1[0-2])$")
 
@@ -46,6 +48,12 @@ func New() *Client {
 }
 
 type archiveGame struct {
+	UUID         string
+	URL          string
+	White, Black struct {
+		Username string
+		Rating   int
+	}
 	PGN       string
 	Rules     string
 	TimeClass string `json:"time_class"`
@@ -217,7 +225,7 @@ func (c *Client) get(ctx context.Context, url, agent string, out any) error {
 		c.retryAfter = time.Now().Add(delay)
 		return fmt.Errorf("Chess.com rate limited requests. Try again in %s", max(time.Second, time.Until(c.retryAfter).Round(time.Second)))
 	case http.StatusNotFound:
-		return errors.New("Chess.com player or archive was not found")
+		return ErrNotFound
 	case http.StatusOK:
 	default:
 		return fmt.Errorf("Chess.com returned HTTP %d", response.StatusCode)
@@ -246,12 +254,24 @@ func (source archiveGame) completed() (storage.GameInput, bool) {
 	if source.Rules != "chess" || source.EndTime <= 0 || len(source.PGN) > storage.MaxPGNBytes {
 		return storage.GameInput{}, false
 	}
-	load, err := chess.PGN(strings.NewReader(source.PGN))
+	return ParseCompletedPGN(source.PGN, source.TimeClass)
+}
+
+// ParseCompletedPGN converts a standard public game to the local library format.
+func ParseCompletedPGN(pgn, timeClass string) (storage.GameInput, bool) {
+	pgn = strings.TrimSpace(pgn)
+	if pgn == "" || len(pgn) > storage.MaxPGNBytes {
+		return storage.GameInput{}, false
+	}
+	load, err := chess.PGN(strings.NewReader(pgn))
 	if err != nil {
 		return storage.GameInput{}, false
 	}
 	game := chess.NewGame(load)
 	result := string(game.Outcome())
+	if result == "*" {
+		result = strings.TrimSpace(game.GetTagPair("Result"))
+	}
 	if result != "1-0" && result != "0-1" && result != "1/2-1/2" {
 		return storage.GameInput{}, false
 	}
@@ -267,7 +287,7 @@ func (source archiveGame) completed() (storage.GameInput, bool) {
 		return fallback
 	}
 	input := storage.GameInput{
-		TimeClass: source.TimeClass, PGN: strings.TrimSpace(source.PGN), InitialFEN: positions[0].String(), Result: result,
+		TimeClass: timeClass, PGN: pgn, InitialFEN: positions[0].String(), Result: result,
 		White: tag("White", "?"), Black: tag("Black", "?"), Event: tag("Event", "?"),
 		Site: tag("Site", "?"), Round: tag("Round", "?"), PlayedOn: tag("Date", "????.??.??"),
 		Moves: make([]string, len(moves)),

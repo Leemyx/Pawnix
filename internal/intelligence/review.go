@@ -29,6 +29,7 @@ const (
 )
 
 type Options struct {
+	GradingModel             string
 	CandidateLines           int
 	Thresholds               ExpectedPointThresholds
 	ProbeDepth, ProbeMS      int
@@ -39,7 +40,7 @@ type Options struct {
 }
 
 func DefaultOptions() Options {
-	return Options{CandidateLines: 3, ProbeDepth: 12, ProbeMS: 1500, VerifyDepth: 20, VerifyMS: 5000,
+	return Options{CandidateLines: 3, ProbeDepth: 14, ProbeMS: 1500, VerifyDepth: 20, VerifyMS: 5000,
 		InvestmentCP: 150, NearBestCP: 35, MinSoundCP: -40, WinningCP: 250, Rating: 1400}
 }
 
@@ -60,8 +61,13 @@ type Review struct {
 	Evidence          []string          `json:"Evidence,omitempty"`
 	MissedSacrifice   bool              `json:"MissedSacrifice,omitempty"`
 	ExpectedPoints    *ExpectedPoints   `json:"ExpectedPoints,omitempty"`
+	WinChance         *ExpectedPoints   `json:"WinChance,omitempty"`
+	Accuracy          *float64          `json:"Accuracy,omitempty"`
+	GradingModel      string            `json:"GradingModel,omitempty"`
+	ObjectiveClass    Class             `json:"ObjectiveClass,omitempty"`
 	AlgorithmVersion  string            `json:"AlgorithmVersion,omitempty"`
-	Opening           *Opening          `json:"Opening,omitempty"`
+	Opening           *Opening          `json:"opening,omitempty"`
+	Classification    string            `json:"classification"`
 	Class             Class
 	Played, Best      *Candidate
 	Exceptional       *Candidate
@@ -154,6 +160,9 @@ func NewDetector(stockfish engine.Analyzer, o Options) (*Detector, error) {
 	if !o.pointThresholds().Valid() {
 		return nil, errors.New("invalid expected points thresholds")
 	}
+	if o.GradingModel != "" && o.GradingModel != WinPercentModel && o.GradingModel != StockfishWDLModel {
+		return nil, errors.New("invalid move grading model")
+	}
 	return &Detector{stockfish: stockfish, options: o}, nil
 }
 
@@ -184,6 +193,7 @@ func (d *Detector) ReviewCompletedGameMove(ctx context.Context, pgn string, ply 
 	}
 	position := game.Positions()[ply]
 	played := uci.Encode(position, moves[ply])
+	ctx = context.WithValue(ctx, bookEligibilityKey{}, bookPrefix(game.Positions(), moves[:ply]))
 	review, err := d.review(withGameHistory(ctx, game.Positions(), moves, ply), position, played)
 	if err == nil && review.MissedSacrifice && review.Exceptional != nil {
 		solution := review.Exceptional
@@ -251,11 +261,16 @@ func (d *Detector) search(ctx context.Context, pos *chess.Position, roots []stri
 		score := line.Score
 		if strings.HasSuffix(variation[0], "#") {
 			score = engine.Score{Kind: "mate", Value: relative(pos.Turn(), engine.Score{Value: 1})}
-		} else if score.Kind == "cp" && score.Value == 0 && score.WDL == nil {
+		} else {
 			move, _ := legalMove(pos, line.Moves[0])
-			setup, err := chess.FEN(pos.Update(&move).String())
-			if err == nil && chess.NewGame(setup).Outcome() == chess.Draw {
+			child := pos.Update(&move)
+			if len(child.ValidMovesUnsafe()) == 0 {
 				score = engine.Score{Kind: "draw"}
+			} else if score.Kind == "cp" && score.Value == 0 {
+				setup, err := chess.FEN(child.String())
+				if err == nil && chess.NewGame(setup).Outcome() == chess.Draw {
+					score = engine.Score{Kind: "draw"}
+				}
 			}
 		}
 		candidates = append(candidates, Candidate{UCI: line.Moves[0], SAN: variation[0], Score: score,
@@ -287,6 +302,7 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 				result.Confidence = "legal"
 			case result.Class == Unclassified:
 				result.Confidence = "insufficient"
+			case result.Confidence == "provisional":
 			case result.Played.Depth < d.options.ProbeDepth:
 				result.Confidence = "provisional"
 			case result.Played.Depth >= max(d.options.ProbeDepth+1, d.options.VerifyDepth-2):
@@ -294,6 +310,8 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 			default:
 				result.Confidence = "standard"
 			}
+			d.applyOpening(ctx, pos, &result)
+			result.Classification = strings.ToLower(string(result.Class))
 			result.Evidence = append(result.Evidence, result.PlayedEvidence(pos.String())...)
 			if proof := result.Played.Verification; proof != nil {
 				result.Evidence = append(result.Evidence,
@@ -337,32 +355,56 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 			return Review{}, err
 		}
 	}
-	if len(candidates) > 1 && d.shouldVerify(pos, candidates, played) {
-		deeper, err := d.search(ctx, pos, roots, len(roots), true)
+	verificationPending := len(candidates) > 1 && d.shouldVerify(pos, candidates, played)
+	probe := candidates
+	if verificationPending {
+		deeper, err := d.search(ctx, pos, nil, lines, true)
+		if err == nil && played != "" && find(deeper, played) == nil {
+			deepRoots := make([]string, 0, len(deeper)+1)
+			for _, candidate := range deeper {
+				deepRoots = append(deepRoots, candidate.UCI)
+			}
+			deepRoots = append(deepRoots, played)
+			deeper, err = d.search(ctx, pos, deepRoots, len(deepRoots), true)
+		}
 		if err != nil && !errors.Is(err, engine.ErrIncompleteSearch) {
 			return Review{}, err
 		}
 		if len(deeper) > 0 && deeper[0].Depth > candidates[0].Depth {
 			candidates = deeper
+			verificationPending = false
 		}
 	}
-	review := grade(pos.Turn(), candidates, played, d.options)
+	previous, _ := ctx.Value(priorMovePointsKey{}).(*ExpectedPoints)
+	review := gradeWithPrior(pos.Turn(), candidates, played, d.options, previous)
+	if review.Class == Mistake || review.Class == Blunder {
+		verified := candidates[0].Depth > probe[0].Depth &&
+			candidates[0].Depth >= max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) &&
+			!d.options.unstableScore(pos.Turn(), *review.Best) &&
+			!d.options.unstableScore(pos.Turn(), *review.Played)
+		if verified {
+			probeGrade := gradeWithPrior(pos.Turn(), probe, played, d.options, previous)
+			verified = probeGrade.Class == Blunder ||
+				(review.Class == Mistake && (probeGrade.Class == Mistake || probeGrade.Class == MissedOpportunity))
+		}
+		verificationPending = verificationPending || !verified
+	}
+	if verificationPending {
+		review.Confidence = "provisional"
+		review.Evidence = append(review.Evidence, "The available search iterations did not confirm a stable grade.")
+	}
 	if review.Class == MissedOpportunity {
-		if previous, _ := ctx.Value(priorMovePointsKey{}).(*ExpectedPoints); previous != nil && !openedWinningOpportunity(*previous) {
-			review.Class = d.options.pointThresholds().grade(review.ExpectedPoints.Loss)
-		} else if previous != nil {
+		if previous, _ := ctx.Value(priorMovePointsKey{}).(*ExpectedPoints); previous != nil && openedWinningOpportunity(*previous) {
 			review.Evidence = append(review.Evidence, "The opponent's preceding move opened a winning chance that this move gave up.")
 		} else {
 			review.Evidence = append(review.Evidence, "The deeper search confirmed a winning alternative that this move gave up.")
 		}
 	}
-	review.Opening = lookupOpening(pos, played)
-	if review.Opening != nil && review.Played != nil && !strings.HasSuffix(review.Played.SAN, "#") &&
-		(review.Class == Best || review.Class == Excellent || review.Class == Good || review.Class == Inaccuracy) {
-		review.Class = Book
-	}
-	if len(candidates) < 2 || candidates[0].Depth < max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) {
+	if verificationPending || len(candidates) < 2 || candidates[0].Depth < max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) {
 		return review, nil
+	}
+	if err := d.verifyGreatFlip(ctx, pos, probe[0], &review); err != nil {
+		return Review{}, err
 	}
 	for i := range candidates[:min(2, len(candidates))] {
 		move := &candidates[i]
@@ -379,11 +421,13 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 			review.Exceptional = move
 		}
 	}
-	if review.Played != nil && review.Played.Verification != nil && review.ExpectedPoints != nil && review.ExpectedPoints.Loss < d.options.pointThresholds().Excellent {
+	if review.Played != nil && review.Played.Verification != nil && review.WinChance != nil &&
+		review.WinChance.Loss <= .02 && review.WinChance.Played >= .45 &&
+		(review.WinChance.Best < .90 || review.Best.Score.Kind == "mate" || d.options.GradingModel == StockfishWDLModel) {
 		review.Class = Brilliant
 	} else if review.Played != nil && review.Exceptional != nil && materiallyWorse(pos.Turn(), *review.Played, *review.Exceptional, 100) {
 		review.MissedSacrifice = true
-		if review.Class != Blunder {
+		if d.options.GradingModel == StockfishWDLModel && review.Class != Blunder {
 			review.Class = MissedOpportunity
 		}
 	}
@@ -399,4 +443,40 @@ func (d *Detector) shouldVerify(pos *chess.Position, candidates []Candidate, pla
 		}
 	}
 	return needsGradeVerification(pos.Turn(), candidates, played, d.options)
+}
+
+func greatFlip(before, after float64) bool {
+	return (before < .40 && after >= .50) || (before < .55 && after >= .70)
+}
+
+// An independent search of the child corroborates a promising evaluation
+// change. Ordinary loss and accuracy still use comparable root scores.
+func (d *Detector) verifyGreatFlip(ctx context.Context, pos *chess.Position, probe Candidate, review *Review) error {
+	if review.GradingModel != WinPercentModel || review.WinChance == nil || review.WinChance.Loss > .015 ||
+		(review.Class != Best && review.Class != Excellent) || review.Played.Depth <= probe.Depth {
+		return nil
+	}
+	mover := pos.Turn()
+	before := winFraction(mover, probe.Score)
+	if !greatFlip(before, review.WinChance.Played) {
+		return nil
+	}
+	move, _ := legalMove(pos, review.Played.UCI)
+	child := pos.Update(&move)
+	if len(child.ValidMovesUnsafe()) == 0 {
+		return nil
+	}
+	lines, err := d.search(withHistoryContinuation(ctx, pos, move, child), child, nil, 1, true)
+	if errors.Is(err, engine.ErrIncompleteSearch) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	after := winFraction(mover, lines[0].Score)
+	if lines[0].Depth >= max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) && greatFlip(before, after) {
+		review.Class = Great
+		review.Evidence = append(review.Evidence, fmt.Sprintf("The initial root estimate was %.1f%%. The independent continuation confirmed %.1f%% at depth %d.", 100*before, 100*after, lines[0].Depth))
+	}
+	return nil
 }

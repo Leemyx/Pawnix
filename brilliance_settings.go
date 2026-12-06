@@ -13,6 +13,7 @@ import (
 const brillianceSetting = "brilliance-preferences"
 
 type BrillianceSettings struct {
+	GradingModel   string                               `json:"gradingModel"`
 	ExpectedPoints intelligence.ExpectedPointThresholds `json:"expectedPoints"`
 	InvestmentCP   int                                  `json:"investmentCP"`
 	NearBestCP     int                                  `json:"nearBestCP"`
@@ -22,11 +23,12 @@ type BrillianceSettings struct {
 
 func defaultBrillianceSettings() BrillianceSettings {
 	opts := intelligence.DefaultOptions()
-	return BrillianceSettings{ExpectedPoints: intelligence.DefaultExpectedPointThresholds(), InvestmentCP: opts.InvestmentCP, NearBestCP: opts.NearBestCP, Rating: opts.Rating, Experience: opts.Experience}
+	return BrillianceSettings{GradingModel: intelligence.WinPercentModel, ExpectedPoints: intelligence.DefaultExpectedPointThresholds(), InvestmentCP: opts.InvestmentCP, NearBestCP: opts.NearBestCP, Rating: opts.Rating, Experience: opts.Experience}
 }
 
 func (s BrillianceSettings) valid() bool {
-	return (s.ExpectedPoints == (intelligence.ExpectedPointThresholds{}) || s.ExpectedPoints.Valid()) &&
+	return (s.GradingModel == "" || s.GradingModel == intelligence.WinPercentModel || s.GradingModel == intelligence.StockfishWDLModel) &&
+		(s.ExpectedPoints == (intelligence.ExpectedPointThresholds{}) || s.ExpectedPoints.Valid()) &&
 		slices.Contains([]int{100, 150, 200, 250, 300}, s.InvestmentCP) &&
 		slices.Contains([]int{15, 25, 35, 50}, s.NearBestCP) &&
 		s.Rating >= 800 && s.Rating <= 2600 && s.Rating%200 == 0 &&

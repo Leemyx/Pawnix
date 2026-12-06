@@ -5,13 +5,14 @@ const priorities = new Map([
 
 export function reviewMoments(moves: readonly {
   Class: string
+  Confidence?: string | null
   Played?: { SAN: string } | null
   Best?: { SAN: string } | null
   LossCP?: number | null
 }[]) {
   return moves.flatMap((move, index) => {
     const priority = priorities.get(move.Class)
-    if (priority === undefined || !move.Played?.SAN || !move.Best?.SAN) return []
+    if (move.Confidence === 'provisional' || priority === undefined || !move.Played?.SAN || !move.Best?.SAN) return []
     return [{ ply: index + 1, played: move.Played.SAN, label: move.Class, priority, loss: move.LossCP ?? 0 }]
   }).sort((a, b) => a.priority - b.priority || b.loss - a.loss || a.ply - b.ply)
     .slice(0, 5).sort((a, b) => a.ply - b.ply)

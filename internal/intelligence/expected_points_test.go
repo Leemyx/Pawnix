@@ -28,9 +28,11 @@ func TestExpectedPointsBoundaries(t *testing.T) {
 			}
 			candidates := []Candidate{
 				{UCI: "best", Depth: 18, Score: engine.Score{Kind: "cp", Value: 0, WDL: &bestWDL}},
-				{UCI: "played", Depth: 18, Score: engine.Score{Kind: "cp", Value: relative(side, engine.Score{Value: -100}), WDL: &playedWDL}},
+				{UCI: "played", Depth: 18, Score: engine.Score{Kind: "cp", Value: relative(side, engine.Score{Value: -400}), WDL: &playedWDL}},
 			}
-			review := grade(side, candidates, "played", DefaultOptions())
+			opts := DefaultOptions()
+			opts.GradingModel = StockfishWDLModel
+			review := grade(side, candidates, "played", opts)
 			if review.Class != fixture.class || review.ExpectedPoints.Loss != fixture.loss || review.ExpectedPoints.Approximate {
 				t.Fatalf("%v at %.4f: %s %+v", side, fixture.loss, review.Class, review.ExpectedPoints)
 			}

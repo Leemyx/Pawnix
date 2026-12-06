@@ -5,7 +5,7 @@
 | 1 | Desktop architecture, Go/Wails shell, React navigation, SQLite initialization, and Windows verification | Complete |
 | 2 | Interactive board, chess rules, PGN/FEN import and export, and SQLite game library | Complete |
 | 3 | Stockfish UCI integration and position analysis | Complete |
-| 4 | Chess.com completed-game import and full-game analysis | Complete |
+| 4 | Chess.com and Lichess automatic public-game sync and full-game analysis | Complete |
 | 5 | Player profile and recurring weakness detection | Complete |
 | 6 | AI Coach using LM Studio | Complete |
 | 7 | Mistake Replay, offline position replay, spaced repetition, and adaptive training | Complete |
@@ -17,9 +17,11 @@ The Phase 9 settings follow-up added independent app and board themes, offline p
 
 ## Offline classification
 
+Win% v3 adds logistic grading by default, an experimental WDL profile, verification of severe grades and separate per-player game accuracy. Continue calibration against more independently annotated PGNs and target-depth searches, particularly quiet sacrifices and larger Syzygy sets.
+
 | Scope | Status |
 | --- | --- |
-| WDL-based Expected Points, special grades, deeper verification and local opening book | Implemented |
+| Win%-based grading, experimental WDL, special grades, deeper verification and local opening book | Implemented |
 | Shared board and history indicators, explanations, saved-game highlights, filters and animation settings | Implemented |
 | Versioned SQLite move cache, saved reports and reanalysis | Implemented |
 | Broader tactical calibration and larger Syzygy endgame sets | Follow-up |
@@ -33,8 +35,8 @@ Keep the existing Wails bridge, Go detector, SQLite migrations and React board. 
 | --- | --- | --- |
 | 1. Repository audit | Trace Stockfish and alternative engines, classifier callers, storage, and review UI. Identify parity gaps and record the build and test results. | Verified |
 | 2. Evaluation and UCI | Keep typed centipawn, mate, WDL and terminal outcomes. Check both colors, bounds, malformed lines, interrupted searches, coherent MultiPV and stale results. Exercise a real Stockfish session. | Verified |
-| 3. Classification profiles | Add a versioned profile choice. Keep Expected Points as the existing default and use Lichess win-chance and advice semantics in the other profile. Test deterministic boundaries and persistence across entry points. | Planned |
-| 4. Special grades | Verify Brilliant, Great and Miss at a higher budget, preserve distinct Forced and Book precedence, and replay evidence against legal moves. Cover tactical false positives, transpositions and an opening blunder. | Planned |
+| 3. Classification profiles | Add a versioned profile choice. Version the default logistic Win% classifier and retain selectable Stockfish WDL evidence and grading. | Implemented |
+| 4. Special grades | Verify Brilliant, Great and Miss at a higher budget, preserve distinct Forced and Book precedence, and replay evidence against legal moves. Cover tactical false positives, transpositions and an opening blunder. Verify Great evaluation flips with a targeted child search. Position-based Book tracking and live ECO identification have opening and transposition regression coverage. Extend independent tactical calibration beyond the current fixtures. | In progress |
 | 5. Accuracy | Implement published Lichess per-move and full-game calculations against pinned upstream fixtures. Report both sides, scored coverage, and metric identity while preserving legacy precision consumers. | Planned |
 | 6. Search and cache | Record real budgets and timings on target Windows hardware. Check cache identity, reanalysis, history and cancellation. Measure cold and warm review and interactive latency. | Planned |
 | 7. Shared feedback | Use shared SVG tokens and motion preferences across the board and move lists. Verify both orientations, promotions, reduced motion, replay prevention and training reveal rules. | Planned |

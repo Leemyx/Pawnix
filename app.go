@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"chessnexus/internal/engine"
+	"chessnexus/internal/integrations"
 	"chessnexus/internal/intelligence"
 	"chessnexus/internal/pubapi"
 	"chessnexus/internal/storage"
@@ -15,6 +16,7 @@ import (
 type App struct {
 	ctx           context.Context
 	pubAPI        *pubapi.Client
+	gameSync      *integrations.Service
 	store         *storage.Store
 	storageErr    error
 	restoreSafety string

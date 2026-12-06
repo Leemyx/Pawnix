@@ -6,6 +6,7 @@ import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
 import { AnalysisLab } from './chess/AnalysisLab'
 import { useChessComSync } from './chess/ChessComImport'
+import { GameSyncPanel, useLinkedGameSync } from './chess/GameSync'
 import { MyGames } from './chess/MyGames'
 import { EngineSettings } from './chess/EngineSettings'
 import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
@@ -33,7 +34,11 @@ const engineChoiceKey = 'chess-nexus.analysis-engine'
 export function App() {
   const [{ section, gameId, gamePly, settingsSection, lesson }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
-  const chessCom = useChessComSync()
+  const linkedSync = useLinkedGameSync(section.id === 'overview' || section.id === 'games' ? section.id : undefined)
+  const linkedChessCom = linkedSync.accounts.find(account => account.platform === 'chesscom')?.username
+  const chessCom = useChessComSync(!linkedChessCom)
+  const chessComPlayer = linkedChessCom ?? chessCom.settings.username
+  const libraryRevision = chessCom.revision + linkedSync.revision
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
   const [coachPosition, setCoachPosition] = useState<CoachPosition>()
   const [preferences, setPreferences] = useState(() => parsePreferences(localStorage.getItem(preferencesKey)))
@@ -146,9 +151,9 @@ export function App() {
             {section.id === 'welcome' && <Onboarding state={onboarding} change={updateOnboarding} engineStatus={engine.status}
               engineError={engine.error} acceptEngine={engine.accept} chessCom={chessCom}
               finish={() => { updateOnboarding({ complete: true }); window.location.hash = 'overview' }} />}
-            {section.id === 'overview' && <Overview storage={storage} revision={chessCom.revision} />}
-            {section.id === 'statistics' && <StatisticsView username={chessCom.settings.username}
-              contact={chessCom.settings.contact} importRevision={chessCom.revision} />}
+            {section.id === 'overview' && <Overview storage={storage} revision={libraryRevision} />}
+            {section.id === 'statistics' && <StatisticsView username={chessComPlayer}
+              contact={chessCom.settings.contact} importRevision={libraryRevision} />}
             {section.id === 'settings' && <div className="settings-stack">
               <nav className="settings-sections" aria-label={t('settingsCategories')}>
                 {settingsSections.map((name) =>
@@ -158,6 +163,7 @@ export function App() {
               </nav>
               {settingsSection === 'general' && <div className="settings-stack settings-grid">
                 <AppearanceSettings /><OfflineSettings />
+                <GameSyncPanel state={linkedSync} settings />
                 <section className="panel engine-panel"><h2>{t('setup')}</h2>
                   <div className="engine-actions">
                     {!onboarding.complete && <a className="chess-button" href="#welcome">{t('resumeSetup')}</a>}
@@ -175,16 +181,16 @@ export function App() {
               {settingsSection === 'storage' && <StoragePanel storage={storage} details />}
               {settingsSection === 'coach' && <CoachSettings />}
             </div>}
-            {section.id === 'games' && <MyGames chessCom={chessCom} />}
-            {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessCom.settings.username}
+            {section.id === 'games' && <MyGames chessCom={chessCom} linkedSync={linkedSync} />}
+            {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessComPlayer}
               stockfishReady={engine.status?.kind === 'ready'} />}
             {section.id === 'coach' && <CoachWorkspace position={coachPosition} />}
             <div hidden={section.id !== 'play'}>
-              <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessCom.settings.username} />
+              <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessComPlayer} />
             </div>
-            {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessCom.settings.username} ready={engine.status?.kind === 'ready'} />}
+            {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessComPlayer} ready={engine.status?.kind === 'ready'} />}
             {section.id === 'lessons' && <LessonsChapter lesson={lesson} />}
-            {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessCom.settings.username} daily={section.id === 'training'}
+            {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessComPlayer} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status}

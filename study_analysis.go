@@ -67,6 +67,7 @@ func (app *App) studyOptions(config engine.Config) intelligence.Options {
 	opts.InvestmentCP, opts.NearBestCP = settings.InvestmentCP, settings.NearBestCP
 	opts.Rating, opts.Experience = settings.Rating, settings.Experience
 	opts.Thresholds = settings.ExpectedPoints
+	opts.GradingModel = settings.GradingModel
 	opts.CandidateLines = min(3, max(2, config.MultiPV))
 	opts.VerifyDepth = max(2, config.Depth)
 	opts.ProbeDepth = max(1, opts.VerifyDepth-2)

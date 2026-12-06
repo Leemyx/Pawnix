@@ -7,6 +7,7 @@ import { message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 import { errorMessage } from './study'
 import { importMessage, storePGN } from './library'
+import { GameSyncPanel, type useLinkedGameSync } from './GameSync'
 import { ChessComImport, type useChessComSync } from './ChessComImport'
 import { reviewMoments } from './reviewMoments'
 import { classificationName, MoveClassificationBadge } from './MoveClassification'
@@ -49,7 +50,7 @@ function SavedGameMoments({ gameId }: { gameId: number }) {
   </details>
 }
 
-export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComSync> }) {
+export function MyGames({ chessCom, linkedSync }: { chessCom: ReturnType<typeof useChessComSync>; linkedSync: ReturnType<typeof useLinkedGameSync> }) {
   const { preferences: { language, moveClassifications } } = usePreferences()
   const [search, setSearch] = useState('')
   const [result, setResult] = useState('')
@@ -81,7 +82,7 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
       ).finally(() => { if (active) setLoading(false) })
     }, search ? 140 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [search, result, offset, revision, chessCom.revision, filters])
+  }, [search, result, offset, revision, chessCom.revision, linkedSync.revision, filters])
 
   function refresh() {
     setLoading(true)
@@ -118,6 +119,7 @@ export function MyGames({ chessCom }: { chessCom: ReturnType<typeof useChessComS
 
   return (
     <>
+      <GameSyncPanel state={linkedSync} />
       <section className="panel library-panel" aria-label="Saved games">
         <div className="library-tools">
           <div className="library-filters">

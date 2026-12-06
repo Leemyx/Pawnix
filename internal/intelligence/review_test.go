@@ -19,7 +19,7 @@ func TestGradeBothPerspectivesAndDefensiveResource(t *testing.T) {
 	for _, test := range []struct {
 		score int
 		want  Class
-	}{{-80, Excellent}, {-70, Good}, {-50, Inaccuracy}, {-10, Mistake}, {160, Blunder}} {
+	}{{-80, Excellent}, {-70, Excellent}, {-50, Good}, {-10, Inaccuracy}, {35, Mistake}, {160, Blunder}} {
 		second := Candidate{UCI: "second", Score: engine.Score{Kind: "cp", Value: test.score}, Depth: 20}
 		result := grade(chess.Black, []Candidate{first, second}, second.UCI, opts)
 		if result.Class != test.want || result.LossCP == nil || *result.LossCP != test.score+90 {
@@ -37,7 +37,8 @@ func TestGradeBothPerspectivesAndDefensiveResource(t *testing.T) {
 		t.Fatalf("losing mate = %+v", got)
 	}
 	wins := Candidate{UCI: "wins", Score: engine.Score{Kind: "mate", Value: 2}, Depth: 20}
-	got = grade(chess.White, []Candidate{wins, onlyDefense}, onlyDefense.UCI, opts)
+	previous := ExpectedPoints{Loss: .10}
+	got = gradeWithPrior(chess.White, []Candidate{wins, onlyDefense}, onlyDefense.UCI, opts, &previous)
 	if got.Class != MissedOpportunity || got.LossCP != nil {
 		t.Fatalf("missed mate = %+v", got)
 	}
@@ -56,10 +57,10 @@ func TestGradePreservedWinningAdvantage(t *testing.T) {
 		want       Class
 	}{
 		{"clear advantage retained", 1011, 879, Excellent},
-		{"below clear advantage", 631, 499, Excellent},
-		{"large loss despite advantage", 900, 600, Excellent},
-		{"win surrendered", 600, 0, MissedOpportunity},
-		{"defensible position after losing the edge", 600, -160, MissedOpportunity},
+		{"below clear advantage", 631, 499, Good},
+		{"large loss despite advantage", 900, 600, Inaccuracy},
+		{"win surrendered without prior evidence", 600, 0, Blunder},
+		{"defensible position after losing the edge without prior evidence", 600, -160, Blunder},
 		{"winning position becomes clearly worse", 600, -175, Blunder},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -136,9 +137,11 @@ func TestStockfishBrilliance(t *testing.T) {
 	if err != nil || !review.MissedSacrifice || review.Exercise == nil || review.Exercise.Solution != "b3b8" {
 		t.Fatalf("missed opportunity = %+v, %v", review, err)
 	}
-	review, err = detector.ReviewPosition(t.Context(), chess.StartingPosition().String(), "e2e4")
-	if err != nil || review.Exceptional != nil || review.Class != Book {
-		t.Fatalf("normal opening move = %+v, %v", review, err)
+	for _, played := range []string{"e2e4", "d2d4", "c2c4"} {
+		review, err = detector.ReviewPosition(t.Context(), chess.StartingPosition().String(), played)
+		if err != nil || review.Exceptional != nil || (review.Class != Book && review.Class != Best && review.Class != Excellent && review.Class != Good) {
+			t.Fatalf("normal opening move %s = %+v, %v", played, review, err)
+		}
 	}
 	evidence := &Sacrifice{}
 	acceptances := []string{"e2e4", "d2d4"}

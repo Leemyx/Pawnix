@@ -60,6 +60,10 @@ func (d *Detector) competitive(color chess.Color, candidates []Candidate, candid
 }
 
 func grade(color chess.Color, candidates []Candidate, played string, opts Options) Review {
+	return gradeWithPrior(color, candidates, played, opts, nil)
+}
+
+func gradeWithPrior(color chess.Color, candidates []Candidate, played string, opts Options, previous *ExpectedPoints) Review {
 	r := Review{AlgorithmVersion: ClassificationVersion}
 	if played != "" {
 		r.Class = Unclassified
@@ -75,14 +79,33 @@ func grade(color chess.Color, candidates []Candidate, played string, opts Option
 	if best.Score.Kind == "" || move.Score.Kind == "" || best.Depth != move.Depth || best.Depth < 4 {
 		return r
 	}
-	if best.Score.Kind == "cp" && move.Score.Kind == "cp" {
+	if best.Score.Kind == "cp" && move.Score.Kind == "cp" && !best.Score.Tablebase && !move.Score.Tablebase {
 		loss := max(0, relative(color, best.Score)-relative(color, move.Score))
 		r.LossCP = &loss
 	}
 	points := pointComparison(color, best, move)
 	r.ExpectedPoints = &points
-	equivalent := best.Score.Kind == move.Score.Kind &&
-		(best.Score.Value == move.Score.Value || (r.LossCP != nil && *r.LossCP <= 5 && points.Loss <= .005))
+	chance := winComparison(color, best, move)
+	r.WinChance = &chance
+	accuracy := moveAccuracy(chance.Loss * 100)
+	r.Accuracy = &accuracy
+	r.GradingModel = WinPercentModel
+	if opts.GradingModel == StockfishWDLModel {
+		r.GradingModel = StockfishWDLModel
+	}
+	if r.GradingModel == WinPercentModel {
+		r.Class = winPercentGrade(color, candidates, move, chance, opts, previous)
+		if r.Class == Great {
+			r.DefensiveResource = defensiveResource(color, best, candidates[1], opts)
+			r.Evidence = []string{fmt.Sprintf("The next candidate, %s, loses at least 12 percentage points on the Win%% scale.", candidates[1].SAN)}
+		}
+		return r
+	}
+	grading := opts.comparison(color, best, move)
+	equivalent := best.Score.Kind == move.Score.Kind && best.Score.Tablebase == move.Score.Tablebase &&
+		((best.Score.Value == move.Score.Value && grading.Loss <= .005) ||
+			(r.LossCP != nil && *r.LossCP <= 5 && grading.Loss <= .005))
+	ordinary := opts.pointThresholds().grade(grading.Loss)
 	switch {
 	case played == best.UCI:
 		r.Class = Best
@@ -91,18 +114,58 @@ func grade(color chess.Color, candidates []Candidate, played string, opts Option
 			r.Class = Great
 			second := candidates[1]
 			r.DefensiveResource = defensiveResource(color, best, second, opts)
-			comparison := pointComparison(color, best, second)
-			r.Evidence = []string{fmt.Sprintf("The next candidate, %s, falls from %.3f to %.3f expected points in the deeper search.", second.SAN, comparison.Best, comparison.Played)}
+			comparison := winComparison(color, best, second)
+			r.Evidence = []string{fmt.Sprintf("The next candidate, %s, falls from %.1f%% to %.1f%% on the Win%% scale in the deeper search.", second.SAN, 100*comparison.Best, 100*comparison.Played)}
 		}
 	case equivalent:
 		r.Class = Best
 	case move.Score.Kind == "mate" && relative(color, move.Score) < 0 &&
 		(best.Score.Kind != "mate" || relative(color, best.Score) > 0):
 		r.Class = Blunder
-	case missedWin(points) && best.Depth >= max(opts.ProbeDepth+1, opts.VerifyDepth-2):
+	case missedWin(chance) && (ordinary == Mistake || ordinary == Blunder) &&
+		best.Depth >= max(opts.ProbeDepth+1, opts.VerifyDepth-2):
 		r.Class = MissedOpportunity
 	default:
-		r.Class = opts.pointThresholds().grade(points.Loss)
+		r.Class = ordinary
 	}
 	return r
+}
+
+// winPercentGrade applies the ordered Win% rules to comparable root lines.
+// Explicit mate transitions take precedence over the ordinary loss bands.
+func winPercentGrade(color chess.Color, candidates []Candidate, played Candidate, points ExpectedPoints, opts Options, previous *ExpectedPoints) Class {
+	best := candidates[0]
+	verified := best.Depth >= max(opts.ProbeDepth+1, opts.VerifyDepth-2)
+	bestMate := best.Score.Kind == "mate" && relative(color, best.Score) > 0
+	playedMate := played.Score.Kind == "mate" && relative(color, played.Score) > 0
+	allowsMate := played.Score.Kind == "mate" && relative(color, played.Score) < 0 &&
+		(best.Score.Kind != "mate" || bestMate)
+	givesUpMate := bestMate && !playedMate && points.Played < .85
+	missed := previous != nil && openedWinningOpportunity(*previous) &&
+		points.Loss > .10 && points.Best >= .65 && points.Played <= .55
+	thresholds := opts.pointThresholds()
+	switch {
+	case allowsMate:
+		return Blunder
+	case givesUpMate && missed && verified:
+		return MissedOpportunity
+	case givesUpMate:
+		return Blunder
+	case verified && len(candidates) > 1 && points.Loss <= .015 && criticalMove(color, best, candidates[1], opts):
+		return Great
+	case played.UCI == best.UCI || points.Loss <= .005:
+		return Best
+	case points.Loss <= thresholds.Excellent:
+		return Excellent
+	case points.Loss <= thresholds.Good:
+		return Good
+	case points.Loss <= thresholds.Inaccuracy:
+		return Inaccuracy
+	case points.Loss <= thresholds.Mistake:
+		return Mistake
+	case missed && verified:
+		return MissedOpportunity
+	default:
+		return Blunder
+	}
 }

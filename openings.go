@@ -59,3 +59,8 @@ func (app *App) OpeningGames(player string) ([]OpeningGame, error) {
 func (app *App) OpeningMove(fen, played string) (*intelligence.Review, error) {
 	return intelligence.OpeningMove(fen, played)
 }
+
+// StudyOpeningTimeline identifies the opening without scheduling engine work.
+func (app *App) StudyOpeningTimeline(initial string, history []string) ([]*intelligence.Opening, error) {
+	return intelligence.OpeningTimeline(initial, history)
+}

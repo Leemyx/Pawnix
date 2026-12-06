@@ -122,7 +122,7 @@ func TestLoadSavedGameReviewWithoutEngineAfterReopen(t *testing.T) {
 	}
 	candidate := &intelligence.Candidate{UCI: "e2e4", SAN: "e4", Depth: 12, Variation: []string{"e4"}}
 	result := intelligence.GameReview{
-		Moves:  []intelligence.Review{{Class: intelligence.Best, Played: candidate, Best: candidate}},
+		Moves:  []intelligence.Review{{Class: intelligence.Best, Played: candidate, Best: candidate, AlgorithmVersion: intelligence.ClassificationVersion}},
 		Source: &intelligence.GameReviewSource{Engine: "Stockfish test build", Config: engine.DefaultConfig()},
 	}
 	report, err := json.Marshal(result)
@@ -156,5 +156,16 @@ func TestLoadSavedGameReviewWithoutEngineAfterReopen(t *testing.T) {
 	}
 	if counts, err := reopened.GameCounts(ctx); err != nil || counts.Reviewed != 1 {
 		t.Fatalf("metrics no longer match the saved report: %+v, %v", counts, err)
+	}
+	result.Moves[0].AlgorithmVersion = "expected-points-v2"
+	stale, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.SaveCompletedGameReview(ctx, game.FirstID, metrics, string(stale)); err != nil {
+		t.Fatal(err)
+	}
+	if saved, err := app.LoadSavedGameReview(game.FirstID); err != nil || saved != nil {
+		t.Fatalf("outdated review remained visible: %+v, %v", saved, err)
 	}
 }

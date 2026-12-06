@@ -155,5 +155,10 @@ func (app *App) LoadSavedGameReview(gameID int64) (*intelligence.GameReview, err
 	if err := json.Unmarshal([]byte(report), &result); err != nil {
 		return nil, err
 	}
+	for _, move := range result.Moves {
+		if move.AlgorithmVersion != intelligence.ClassificationVersion {
+			return nil, nil
+		}
+	}
 	return &result, nil
 }

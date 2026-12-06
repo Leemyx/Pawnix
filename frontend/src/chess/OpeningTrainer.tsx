@@ -87,9 +87,9 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
       </>}
     </div>
     <p>{moves.slice(0, practice ? ply : moves.length).map((move, index) => (index % 2 === 0 ? (index / 2 + 1) + '. ' : '') + move.san).join(' ')}</p>
-    {openingReview && openingReview.Opening?.Name && preferences.moveClassifications &&
+    {openingReview && openingReview.opening?.name && preferences.moveClassifications &&
       <p className="engine-summary" title={classificationLabel(openingReview.Class, language, openingReview)}>
-        {openingReview.Opening.ECO} · {openingReview.Opening.Name}<MoveClassification name={openingReview.Class} review={openingReview} />
+        {openingReview.opening.eco} · {openingReview.opening.name}<MoveClassification name={openingReview.Class} review={openingReview} />
       </p>}
     {practice && <p role="status">{done ? t('openingComplete') : attempt
       ? message(language, 'openingOutside', { move: attempt })

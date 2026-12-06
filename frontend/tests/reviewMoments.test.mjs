@@ -12,5 +12,5 @@ test('recap caps the strongest reviewed moments and keeps their original half-mo
   const recap = reviewMoments(results)
   assert.deepEqual(recap.map((item) => item.ply), [3, 5, 6, 8, 9])
   assert.equal(recap[1].label, 'Brilliant')
-  assert.deepEqual(reviewMoments([move('Good'), { ...move('Blunder'), Best: null }]), [])
+  assert.deepEqual(reviewMoments([move('Good'), { ...move('Blunder'), Best: null }, { ...move('Blunder'), Confidence: 'provisional' }]), [])
 })

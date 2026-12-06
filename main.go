@@ -8,12 +8,14 @@ import (
 	"time"
 
 	"chessnexus/internal/engine"
+	"chessnexus/internal/integrations"
 	"chessnexus/internal/pubapi"
 	"chessnexus/internal/storage"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 //go:embed all:frontend/dist
@@ -63,6 +65,19 @@ func run() error {
 	defer maia.Close()
 	app := &App{pubAPI: pubapi.New(), store: store, storageErr: storageErr, engine: manager, patricia: patricia, lc0: lc0, maia: maia,
 		restoreSafety: restoreSafety, restoreError: restoreError}
+	syncContext, stopSync := context.WithCancel(context.Background())
+	defer stopSync()
+	var syncDone chan struct{}
+	if store != nil {
+		if err := store.ResetChessSyncStatus(syncContext); err != nil {
+			log.Printf("Reset game sync: %v", err)
+		}
+		app.gameSync = integrations.New(store, app.pubAPI, func(result integrations.SyncResult) {
+			if syncContext.Err() == nil {
+				runtime.EventsEmit(app.ctx, "chess:games-sync", result)
+			}
+		})
+	}
 	return wails.Run(&options.App{
 		Title:            "Pawnix",
 		Width:            1240,
@@ -70,10 +85,20 @@ func run() error {
 		MinWidth:         640,
 		MinHeight:        520,
 		BackgroundColour: options.NewRGB(15, 16, 24),
-		AssetServer:      &assetserver.Options{Assets: assets},
+		AssetServer:      &assetserver.Options{Assets: assets, Middleware: app.integrationMiddleware},
 		Windows:          &windows.Options{Theme: windows.Dark},
-		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
+		OnStartup: func(ctx context.Context) {
+			app.ctx = ctx
+			if app.gameSync != nil {
+				syncDone = make(chan struct{})
+				go func() { defer close(syncDone); app.gameSync.Run(syncContext) }()
+			}
+		},
 		OnShutdown: func(context.Context) {
+			stopSync()
+			if syncDone != nil {
+				<-syncDone
+			}
 			manager.Close()
 			patricia.Close()
 			lc0.Close()

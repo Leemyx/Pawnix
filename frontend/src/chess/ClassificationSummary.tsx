@@ -2,7 +2,12 @@ import { useState } from 'react'
 import type { Move } from 'chess.js'
 import type { intelligence } from '../../wailsjs/go/models'
 import { usePreferences } from '../preferencesContext'
+import { message } from '../localization'
 import { classificationName, MoveClassificationBadge } from './MoveClassification'
+
+function summaryClass(review: intelligence.Review) {
+  return review.Confidence === 'provisional' ? 'Unclassified' : review.Class
+}
 
 export function ClassificationSummary({ reviews, moves, ply, onJump }: {
   reviews: readonly intelligence.Review[]
@@ -16,9 +21,10 @@ export function ClassificationSummary({ reviews, moves, ply, onJump }: {
   for (const [index, review] of reviews.entries()) {
     const side = moves[index]?.color
     if (!side) continue
-    const count = counts.get(review.Class) ?? { w: 0, b: 0 }
+    const grade = summaryClass(review)
+    const count = counts.get(grade) ?? { w: 0, b: 0 }
     count[side] += 1
-    counts.set(review.Class, count)
+    counts.set(grade, count)
   }
   return <section className="review-moments" aria-label="Move classifications">
     <table className="classification-counts">
@@ -40,7 +46,7 @@ export function ClassifiedMoveList({ reviews, moves, ply, filter, onJump }: {
   onJump: (ply: number) => void
 }) {
   const { preferences: { language } } = usePreferences()
-  const options = reviews.flatMap((review, index) => filter && review.Class !== filter
+  const options = reviews.flatMap((review, index) => filter && summaryClass(review) !== filter
     ? []
     : [{ review, move: moves[index], ply: index + 1 }])
   const selection = options.some((entry) => entry.ply === ply) ? ply : ''
@@ -50,7 +56,8 @@ export function ClassifiedMoveList({ reviews, moves, ply, filter, onJump }: {
       <option value={0}>Starting position</option>
       {options.map((entry) => <option key={entry.ply} value={entry.ply}>
         {entry.move ? entry.move.before.split(' ')[5] + (entry.move.color === 'w' ? '. ' : '… ') : entry.ply + '. '}
-        {entry.review.Played?.SAN ?? entry.move?.san} · {classificationName(entry.review.Class, language)}
+        {entry.review.Played?.SAN ?? entry.move?.san} · {entry.review.Confidence === 'provisional'
+          ? message(language, 'gradeProvisional') : classificationName(entry.review.Class, language)}
       </option>)}
     </select>
   </label>

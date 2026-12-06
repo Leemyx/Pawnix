@@ -15,6 +15,8 @@ import (
 type GameReview struct {
 	Moves       []Review                `json:"moves"`
 	Precision   *float64                `json:"precision"`
+	Opening     *Opening                `json:"opening"`
+	Accuracy    *GameAccuracy           `json:"accuracy,omitempty"`
 	ScoredPlies int                     `json:"scoredPlies"`
 	Source      *GameReviewSource       `json:"source,omitempty"`
 	Metrics     []storage.ReviewMetrics `json:"-"`
@@ -57,6 +59,7 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 		progress(len(saved), len(moves))
 	}
 	var quality float64
+	inBook := true
 	metrics := make(map[[2]string]*storage.ReviewMetrics)
 	for i, move := range moves {
 		if err := ctx.Err(); err != nil {
@@ -68,9 +71,9 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 		if i < len(saved) {
 			review = saved[i]
 		} else {
-			reviewContext := withGameHistory(ctx, positions, moves, i)
-			if i > 0 {
-				reviewContext = context.WithValue(reviewContext, priorMovePointsKey{}, result.Moves[i-1].ExpectedPoints)
+			reviewContext := context.WithValue(withGameHistory(ctx, positions, moves, i), bookEligibilityKey{}, inBook)
+			if i > 0 && result.Moves[i-1].Confidence != "provisional" {
+				reviewContext = context.WithValue(reviewContext, priorMovePointsKey{}, result.Moves[i-1].WinChance)
 			}
 			review, err = d.review(reviewContext, pos, played)
 			if err != nil {
@@ -79,6 +82,16 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 		}
 		if review.Played == nil || review.Played.UCI != played || (review.Best == nil && review.Class != Forced && review.Class != Unclassified) {
 			return GameReview{}, fmt.Errorf("half-move %d: missing Stockfish evidence", i+1)
+		}
+		review.Classification = strings.ToLower(string(review.Class))
+		review.Opening = nil
+		if inBook {
+			entry := openingAt(positions[i+1])
+			inBook = entry != nil
+			if entry != nil && entry.Name != "" && (result.Opening == nil || *entry != *result.Opening) {
+				result.Opening = entry
+				review.Opening = entry
+			}
 		}
 		if i >= len(saved) && checkpoint != nil {
 			if err := checkpoint(i, review); err != nil {
@@ -92,7 +105,7 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 			metrics[key] = row
 		}
 		row.Moves++
-		if review.Class == Blunder {
+		if review.Class == Blunder && review.Confidence != "provisional" {
 			row.Blunders++
 		}
 		if review.LossCP != nil {
@@ -114,5 +127,6 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 		precision := quality / float64(result.ScoredPlies)
 		result.Precision = &precision
 	}
+	result.Accuracy = aggregateAccuracy(result.Moves, positions)
 	return result, ctx.Err()
 }

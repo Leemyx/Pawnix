@@ -11,11 +11,15 @@ import { replaySAN } from './study'
 import { classificationName, classificationLabel, BoardMoveIndicator, MoveExplanationPanel } from './MoveClassification'
 import { boardIndicatorPosition, consumeClassificationAnimation } from './classificationPresentation'
 
-const assets = import.meta.glob<string>('../assets/pieces/*.svg', { eager: true, query: '?url', import: 'default' })
+const assets = import.meta.glob<string>(['../assets/pieces/*.svg', '../assets/pieces/kaneo/*.svg'],
+  { eager: true, query: '?url', import: 'default' })
+const pieceDirectories = { kaneo: '../assets/pieces/kaneo/', chessnut: '../assets/pieces/' } as const
 const files = 'abcdefgh'
 const squares = Array.from({ length: 64 }, (_, index) => (files[index % 8] + (8 - Math.floor(index / 8))) as Square)
 export function PieceImage({ piece }: { piece: Piece }) {
-  return <img className="chess-piece" src={assets['../assets/pieces/' + piece.color + piece.type.toUpperCase() + '.svg']} alt="" draggable={false} />
+  const { preferences } = usePreferences()
+  const src = assets[pieceDirectories[preferences.pieceTheme] + piece.color + piece.type.toUpperCase() + '.svg']
+  return <img className="chess-piece" src={src} alt="" draggable={false} />
 }
 
 export type { BoardMove } from './arrowGeometry'

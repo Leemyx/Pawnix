@@ -15,7 +15,7 @@ function readPreferences() {
   }
 }
 
-export function useChessComSync() {
+export function useChessComSync(allowLegacyTimer = true) {
   const [settings, setSettings] = useState(readPreferences)
   const [revision, setRevision] = useState(0)
   const [message, setMessage] = useState('')
@@ -40,10 +40,10 @@ export function useChessComSync() {
 
   useEffect(() => {
     localStorage.setItem(preferenceKey, JSON.stringify(settings))
-    if (!settings.automatic || !settings.username) return
+    if (!allowLegacyTimer || !settings.automatic || !settings.username) return
     const timer = window.setInterval(() => sync(settings), interval)
     return () => window.clearInterval(timer)
-  }, [settings])
+  }, [settings, allowLegacyTimer])
 
   return { settings, setSettings, revision, message, error, busy, sync }
 }

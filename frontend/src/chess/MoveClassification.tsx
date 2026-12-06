@@ -31,9 +31,10 @@ export function classificationName(name: string, language: Language) {
 }
 
 export function classificationLabel(name: string, language: Language, review?: intelligence.Review, provisional = false) {
+  provisional ||= review?.Confidence === 'provisional'
   const info = classificationInfo(name)
   if (!info) return undefined
-  const evidence = (name === 'Book' && review?.Opening?.Name && (review.Opening.ECO + " " + review.Opening.Name)) || review?.Played?.Verification?.Compensation ||
+  const evidence = (name === 'Book' && review?.opening?.name && (review.opening.eco + " " + review.opening.name)) || review?.Played?.Verification?.Compensation ||
     (review?.Best && review.Played?.UCI === review.Best.UCI ? message(language, 'gradePreferred') :
       review?.Best?.Variation?.length ? message(language, 'openingBestLine', { line: review.Best.Variation.join(' ') }) : '')
   return [provisional && message(language, 'gradeProvisional'), message(language, info[2]) + '.', message(language, info[3]), evidence].filter(Boolean).join(' ')
@@ -42,6 +43,7 @@ export function classificationLabel(name: string, language: Language, review?: i
 export function MoveClassificationBadge({ name, style, onBoard = false, provisional = false, review }: {
   name: string; style?: CSSProperties; onBoard?: boolean; provisional?: boolean; review?: intelligence.Review
 }) {
+  provisional ||= review?.Confidence === 'provisional'
   const { preferences: { language } } = usePreferences()
   const info = classificationInfo(name)
   if (!info) return null
@@ -71,11 +73,14 @@ export function MoveExplanationPanel({ review, perspective = 'w', showLabel = tr
   const points = review.ExpectedPoints
   return <>
     {showLabel && <strong>{classificationLabel(review.Class, language, review) ?? review.Class}</strong>}
-    {review.Opening?.Name && review.Class !== 'Book' && <p>{review.Opening.ECO} · {review.Opening.Name}</p>}
+    {review.opening?.name && review.Class !== 'Book' && <p>{review.opening.eco} · {review.opening.name}</p>}
     {review.Best && review.Played?.Score.kind && <p>Best {review.Best.SAN} {formatScore(review.Best.Score, perspective)} · Played {review.Played.SAN} {formatScore(review.Played.Score, perspective)}</p>}
     {review.Played?.Variation?.length ? <p>{review.Played.Variation.join(' ')} · Depth {review.Played.Depth}{review.Confidence ? ' · ' + review.Confidence : ''}</p> : null}
     {review.Evidence?.length ? <ul>{review.Evidence.map((note, index) => <li key={index}>{note}</li>)}</ul> : null}
-    {points && <p>{points.Approximate ? 'Approximate expected points' : 'Stockfish self-play expected points'} · {points.Best.toFixed(3)} → {points.Played.toFixed(3)} · Lost {points.Loss.toFixed(3)}</p>}
+    {review.WinChance && <p>Win% · {(100 * review.WinChance.Best).toFixed(1)}% → {(100 * review.WinChance.Played).toFixed(1)}% · Lost {(100 * review.WinChance.Loss).toFixed(1)} percentage points
+      {review.Accuracy != null && ' · Accuracy ' + review.Accuracy.toFixed(1) + '%'}</p>}
+    {review.Class === 'Book' && review.ObjectiveClass && <p>Engine grade · {classificationName(review.ObjectiveClass, language)}</p>}
+    {points && <p>{points.Approximate ? 'Estimated expected points' : 'Stockfish self-play WDL'}{review.GradingModel === 'stockfish-wdl' ? ' · Experimental grading' : ' · Diagnostic'} · {points.Best.toFixed(3)} → {points.Played.toFixed(3)} · Lost {points.Loss.toFixed(3)}</p>}
   </>
 }
 

@@ -3,7 +3,7 @@ import { Cpu, Paintbrush, MousePointer2 } from 'lucide-react'
 import { BrilliancePreferences, SaveBrilliancePreferences } from '../wailsjs/go/main/App'
 import { main } from '../wailsjs/go/models'
 import { usePreferences } from './preferencesContext'
-import { boardThemes, defaultPreferences, workspaceThemes, type Preferences } from './preferences'
+import { boardThemes, defaultPreferences, pieceThemes, workspaceThemes, type Preferences } from './preferences'
 import { MoveBoard } from './chess/MoveBoard'
 import { DEFAULT_POSITION } from 'chess.js'
 import { errorMessage } from './chess/study'
@@ -13,6 +13,7 @@ const themeLabels = {
   graphite: 'themeGraphite', midnight: 'themeMidnight', light: 'themeLight',
   violet: 'themeViolet', walnut: 'themeWalnut', slate: 'themeSlate', jade: 'themeJade',
 } as const
+const pieceThemeNames = { kaneo: 'Kaneo', chessnut: 'Chessnut' } as const
 
 export function LanguageSelect() {
   const { preferences, update } = usePreferences()
@@ -40,6 +41,12 @@ export function AppearanceSettings() {
         <label>{t('boardTheme')}<select value={preferences.board} onChange={(event) => update({ board: event.target.value as Preferences['board'] })}>
           {boardThemes.map((theme) => <option key={theme} value={theme}>{t(themeLabels[theme])}</option>)}
         </select></label>
+        <label>{t('pieceTheme')}<select value={preferences.pieceTheme} onChange={(event) => update({ pieceTheme: event.target.value as Preferences['pieceTheme'] })}>
+          {pieceThemes.map((theme) => <option key={theme} value={theme}>{pieceThemeNames[theme]}</option>)}
+        </select></label>
+      </div>
+      <div className="appearance-preview" role="group" aria-label={t('boardThemePreview')}>
+        <MoveBoard fen={DEFAULT_POSITION} orientation="w" enabled={false} onMove={() => {}} />
       </div>
       <label className="engine-enable"><input type="checkbox" checked={preferences.coordinates}
         onChange={(event) => update({ coordinates: event.target.checked })} /> {t('boardCoordinates')}</label>
@@ -61,11 +68,8 @@ export function AppearanceSettings() {
           <option value="off">Off</option><option value="minimal">Minimal</option><option value="full">Full</option>
         </select>
       </label>
-      <div className="appearance-preview" aria-label={t('boardThemePreview')}>
-        <MoveBoard fen={DEFAULT_POSITION} orientation="w" enabled={false} onMove={() => {}} />
-      </div>
       <div className="engine-actions"><button type="button" className="chess-button" onClick={() => update({
-        workspace: defaultPreferences.workspace, board: defaultPreferences.board, coordinates: true, animations: true,
+        workspace: defaultPreferences.workspace, board: defaultPreferences.board, pieceTheme: defaultPreferences.pieceTheme, coordinates: true, animations: true,
         moveClassifications: true, boardClassifications: true, historyClassifications: true, classificationAnimations: true, classificationAnimationMode: "full",
       })}>{t('restoreAppearance')}</button></div>
     </div>
@@ -92,7 +96,7 @@ export function OfflineSettings() {
 const expectedPointDefaults = { Excellent: .02, Good: .05, Inaccuracy: .10, Mistake: .20 }
 type BrillianceDraft = Omit<main.BrillianceSettings, "convertValues">
 const brillianceDefaults: BrillianceDraft = {
-  investmentCP: 150, nearBestCP: 35, rating: 1400, experience: 0, expectedPoints: expectedPointDefaults,
+  gradingModel: 'win-percent', investmentCP: 150, nearBestCP: 35, rating: 1400, experience: 0, expectedPoints: expectedPointDefaults,
 }
 
 export function AlgorithmSettings() {
@@ -105,7 +109,7 @@ export function AlgorithmSettings() {
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    void BrilliancePreferences().then((value) => { if (active) setSettings({ ...value, expectedPoints: value.expectedPoints?.Excellent ? value.expectedPoints : expectedPointDefaults }) }).catch((cause: unknown) => {
+    void BrilliancePreferences().then((value) => { if (active) setSettings({ ...value, gradingModel: value.gradingModel || 'win-percent', expectedPoints: value.expectedPoints?.Excellent ? value.expectedPoints : expectedPointDefaults }) }).catch((cause: unknown) => {
       if (active) setError(errorMessage(cause))
     }).finally(() => { if (active) setBusy(false) })
     return () => { active = false }
@@ -127,6 +131,11 @@ export function AlgorithmSettings() {
     </header>
     <p>{t('brillianceHelp')}</p>
     <form className="engine-form" onSubmit={(event) => { event.preventDefault(); void save(settings) }}>
+      <label>Move grading model<select value={settings.gradingModel} disabled={busy}
+        onChange={(event) => setSettings({ ...settings, gradingModel: event.target.value })}>
+        <option value="win-percent">Win% (centipawn conversion)</option>
+        <option value="stockfish-wdl">Stockfish WDL (experimental)</option>
+      </select></label>
       <div className="engine-fields">
         <label>{t('brillianceSacrifice')}<select value={settings.investmentCP} disabled={busy}
           onChange={(event) => setSettings({ ...settings, investmentCP: Number(event.target.value) })}>
@@ -146,11 +155,13 @@ export function AlgorithmSettings() {
         </select></label>
       </div>
       <fieldset className="engine-fields">
-        <legend>Expected-point loss thresholds</legend>
+        <legend>Grade loss thresholds ({settings.gradingModel === 'stockfish-wdl' ? 'expected points' : 'percentage points'})</legend>
         {(['Excellent', 'Good', 'Inaccuracy', 'Mistake'] as const).map((grade) =>
-          <label key={grade}>{grade} · upper limit <input type="number" step=".001" min=".001" max="1" required
-            value={settings.expectedPoints[grade]} disabled={busy} onChange={(event) => setSettings({
-              ...settings, expectedPoints: { ...settings.expectedPoints, [grade]: Number(event.target.value) },
+          <label key={grade}>{grade} · upper limit <input type="number"
+            step={settings.gradingModel === 'stockfish-wdl' ? '.001' : '.1'} min={settings.gradingModel === 'stockfish-wdl' ? '.001' : '.1'}
+            max={settings.gradingModel === 'stockfish-wdl' ? 1 : 100} required
+            value={settings.expectedPoints[grade] * (settings.gradingModel === 'stockfish-wdl' ? 1 : 100)} disabled={busy} onChange={(event) => setSettings({
+              ...settings, expectedPoints: { ...settings.expectedPoints, [grade]: Number(event.target.value) / (settings.gradingModel === 'stockfish-wdl' ? 1 : 100) },
             })} /></label>)}
       </fieldset>
       <div className="engine-actions">

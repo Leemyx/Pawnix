@@ -138,6 +138,10 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
       {task.error && <p className="chess-message error" role="alert">{task.error}</p>}
       {result && graph && <>
         {result.source && <p className="engine-summary">Saved review · {result.source.engine || 'Stockfish'}</p>}
+        {result.accuracy && <p>Game accuracy · {(['white', 'black'] as const).flatMap((side) => {
+          const value = result.accuracy?.[side]
+          return value ? [`${side === 'white' ? 'White' : 'Black'} ${value.percent.toFixed(1)}% (${value.moves} moves)`] : []
+        }).join(' · ')}</p>}
         {result.precision != null && <p>Precision {result.precision.toFixed(1)}% over {result.scoredPlies} half-moves with centipawn scores.</p>}
         <section className="review-moments" aria-label="Important moments">
           <h3>Important moments</h3>

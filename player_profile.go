@@ -86,6 +86,7 @@ func (app *App) buildPlayerProfile(ctx context.Context, player string, publish f
 	opts := intelligence.DefaultOptions()
 	settings, _ := app.BrilliancePreferences()
 	opts.Thresholds = settings.ExpectedPoints
+	opts.GradingModel = settings.GradingModel
 	opts.ProbeDepth = min(12, max(8, status.Config.Depth))
 	opts.VerifyDepth = opts.ProbeDepth + 1
 	opts.ProbeMS = min(600, status.Config.TimeMS)

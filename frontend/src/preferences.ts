@@ -2,11 +2,13 @@ import { languages, type Language } from './localization.ts'
 
 export const workspaceThemes = ['graphite', 'midnight', 'light'] as const
 export const boardThemes = ['violet', 'walnut', 'slate', 'jade'] as const
+export const pieceThemes = ['kaneo', 'chessnut'] as const
 
 export type Preferences = {
   language: Language
   workspace: typeof workspaceThemes[number]
   board: typeof boardThemes[number]
+  pieceTheme: typeof pieceThemes[number]
   coordinates: boolean
   animations: boolean
   liveClassifications: boolean
@@ -21,7 +23,7 @@ export type Preferences = {
 
 export const defaultPreferences: Preferences = {
   language: 'en', liveClassifications: false,
-  workspace: 'graphite', board: 'violet', coordinates: true, animations: true, premove: false, visualTeaching: true,
+  workspace: 'graphite', board: 'violet', pieceTheme: 'kaneo', coordinates: true, animations: true, premove: false, visualTeaching: true,
   moveClassifications: true, boardClassifications: true, historyClassifications: true,
   classificationAnimations: true, classificationAnimationMode: "full",
 }
@@ -36,6 +38,7 @@ export function parsePreferences(saved: string | null): Preferences {
       language: languages.includes(data.language!) ? data.language! : defaultPreferences.language,
       workspace: workspaceThemes.includes(data.workspace!) ? data.workspace! : defaultPreferences.workspace,
       board: boardThemes.includes(data.board!) ? data.board! : defaultPreferences.board,
+      pieceTheme: pieceThemes.includes(data.pieceTheme!) ? data.pieceTheme! : defaultPreferences.pieceTheme,
       coordinates: typeof data.coordinates === 'boolean' ? data.coordinates : defaultPreferences.coordinates,
       animations: typeof data.animations === 'boolean' ? data.animations : defaultPreferences.animations,
       liveClassifications: data.liveClassifications === true,
