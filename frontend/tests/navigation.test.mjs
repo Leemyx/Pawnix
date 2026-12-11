@@ -2,6 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { currentRoute, lessonGroups, navigation } from '../src/navigation.ts'
 
+test('board awareness replaces the replay menu item while preserving the replay link', () => {
+  const menu = navigation.flatMap((group) => group.sections)
+  assert.ok(menu.some((section) => section.id === 'awareness'))
+  assert.ok(!menu.some((section) => section.id === 'replay'))
+  for (const id of ['awareness', 'replay']) {
+    globalThis.window = { location: { hash: '#' + id } }
+    assert.equal(currentRoute().section.id, id)
+  }
+})
+
 test('opens profile examples at a valid position and preserves plain game links', () => {
   globalThis.window = { location: { hash: '#analysis/42/13' } }
   assert.equal(currentRoute().gameId, 42)

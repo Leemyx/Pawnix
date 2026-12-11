@@ -53,7 +53,7 @@ function MoveNavigation({ ply, total, loading, onJump }: { ply: number; total: n
 }
 
 export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineStatus, engineError, playingStyle, onPlayingStyleChange,
-  engineName, engineChoice, engineChoices, onEngineChoice, onCoach }: {
+  engineName, engineChoice, engineChoices, onEngineChoice, onCoach, onAwareness }: {
   active: boolean
   gameId?: number
   gamePly: number
@@ -67,6 +67,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   engineChoices: readonly string[]
   onEngineChoice: (choice: string) => void
   onCoach: (position: CoachPosition) => void
+  onAwareness: (position: { fen: string; orientation: Color }) => void
 }) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
@@ -392,6 +393,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
                   (reviewedMove && reviewedBest ? replaySAN(fen, reviewedMove.lan, reviewedBest.Variation) ?? [reviewedMove] : []),
                 reviewed: moveClass ? { move: study.moves[ply - 1], classification: moveClass, review: playedReview } : undefined,
               })}>{t('labCoach')}</button>
+              <button type="button" className="chess-button" disabled={loading}
+                onClick={() => onAwareness({ fen, orientation })}>{t('awarenessOpen')}</button>
               {!loading && !status.result && !reviewTask.busy && liveTeachingMove && recommendedLine &&
                 <button type="button" className="chess-button" onClick={() => setContinuation(recommendedLine.replay)}>
                   {t('labContinuation')}

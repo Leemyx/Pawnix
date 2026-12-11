@@ -4,6 +4,14 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { parsePreferences, defaultPreferences } from '../src/preferences.ts'
 
+test('awareness assistance defaults to level four and persists valid choices', () => {
+  assert.equal(parsePreferences(null).awarenessMaximum, 4)
+  assert.equal(parsePreferences('{"awarenessMaximum":6}').awarenessMaximum, 4)
+  const saved = parsePreferences('{"awarenessMaximum":5,"awarenessHighlight":false}')
+  assert.equal(saved.awarenessMaximum, 5)
+  assert.equal(saved.awarenessHighlight, false)
+})
+
 test('classification preferences preserve independent board, history and animation controls', () => {
   assert.deepEqual(parsePreferences(JSON.stringify({
     moveClassifications: false, boardClassifications: false, historyClassifications: true, classificationAnimations: false,

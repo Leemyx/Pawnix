@@ -8,7 +8,7 @@ import { message } from '../localization'
 import { usePreferences } from '../preferencesContext'
 
 
-export function MoveBoard({ fen, orientation, enabled, lastMove, classification, classificationReview, provisionalGrade, gradeEntrance, hint, teaching, premoveColor, queuedMove, onPremove, onMove }: {
+export function MoveBoard({ fen, orientation, enabled, lastMove, classification, classificationReview, provisionalGrade, gradeEntrance, hint, teaching, awarenessFocus, premoveColor, queuedMove, onPremove, onMove }: {
   fen: string
   orientation: Color
   enabled: boolean
@@ -19,6 +19,7 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
   classification?: string
   hint?: BoardMove
   teaching?: BoardMove
+  awarenessFocus?: Square
   premoveColor?: Color
   queuedMove?: Premove
   onPremove?: (move: Premove) => void
@@ -65,7 +66,7 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
       legalTargets={premove ? undefined : targets} movable={movable} lastMove={lastMove} classification={classification} classificationReview={classificationReview} provisionalGrade={provisionalGrade} gradeEntrance={gradeEntrance}
       queuedMove={queuedMove} checkedKing={checkedKing}
       arrows={hint ? [{ ...hint, rank: 1 }] : []}
-      teaching={teaching}
+      teaching={teaching} awarenessFocus={awarenessFocus}
       onMove={enabled || premove ? choose : undefined} onSelect={enabled || premove ? (square) => {
         if (selected && targets.has(square)) choose(selected, square)
         else { setPromotion(undefined); setSelected(movable.has(square) ? square : undefined) }

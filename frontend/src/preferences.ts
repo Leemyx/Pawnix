@@ -3,6 +3,7 @@ import { languages, type Language } from './localization.ts'
 export const workspaceThemes = ['graphite', 'midnight', 'light'] as const
 export const boardThemes = ['violet', 'walnut', 'slate', 'jade'] as const
 export const pieceThemes = ['kaneo', 'chessnut'] as const
+export const awarenessLevels = [1, 2, 3, 4, 5] as const
 
 export type Preferences = {
   language: Language
@@ -14,6 +15,8 @@ export type Preferences = {
   liveClassifications: boolean
   premove: boolean
   visualTeaching: boolean
+  awarenessMaximum: typeof awarenessLevels[number]
+  awarenessHighlight: boolean
   moveClassifications: boolean
   boardClassifications: boolean
   historyClassifications: boolean
@@ -25,6 +28,7 @@ export const defaultPreferences: Preferences = {
   language: 'en', liveClassifications: false,
   workspace: 'graphite', board: 'violet', pieceTheme: 'kaneo', coordinates: true, animations: true, premove: false, visualTeaching: true,
   moveClassifications: true, boardClassifications: true, historyClassifications: true,
+  awarenessMaximum: 4, awarenessHighlight: true,
   classificationAnimations: true, classificationAnimationMode: "full",
 }
 
@@ -44,6 +48,8 @@ export function parsePreferences(saved: string | null): Preferences {
       liveClassifications: data.liveClassifications === true,
       premove: typeof data.premove === 'boolean' ? data.premove : defaultPreferences.premove,
       visualTeaching: typeof data.visualTeaching === 'boolean' ? data.visualTeaching : defaultPreferences.visualTeaching,
+      awarenessMaximum: awarenessLevels.find((level) => level === data.awarenessMaximum) ?? defaultPreferences.awarenessMaximum,
+      awarenessHighlight: typeof data.awarenessHighlight === 'boolean' ? data.awarenessHighlight : defaultPreferences.awarenessHighlight,
       moveClassifications: typeof data.moveClassifications === 'boolean' ? data.moveClassifications : defaultPreferences.moveClassifications,
       boardClassifications: typeof data.boardClassifications === 'boolean' ? data.boardClassifications : defaultPreferences.boardClassifications,
       historyClassifications: typeof data.historyClassifications === 'boolean' ? data.historyClassifications : defaultPreferences.historyClassifications,

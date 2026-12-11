@@ -163,3 +163,11 @@ Shared React components place the badge at the destination corner, show accessib
 - Every new schema change needs a migration and upgrade coverage. Database export uses a staged SQLite snapshot and publishes it under an unused filename. [SQLite VACUUM INTO](https://www.sqlite.org/lang_vacuum.html#vacuum_with_an_into_clause)
 
 [Wails release](https://github.com/wailsapp/wails/releases/tag/v2.17.1) · [Wails Windows requirements](https://v2.wails.io/docs/gettingstarted/installation/) · [SQLite driver](https://pkg.go.dev/modernc.org/sqlite) · [Vite requirements](https://vite.dev/guide/)
+
+## Board Awareness Coach
+
+Analysis Lab sends the displayed FEN and orientation to a separate practice board. This works at any cursor position in a completed game or imported study. The coach keeps its own practice moves and uses the shared draw rules, move input, promotion controls and square rendering. Direct entry starts on the standard board. Mistake Replay remains on its existing route and has an entry from the coach.
+
+The frontend builds awareness evidence with chess.js. Checks take priority, followed by possible captures by the opponent, captures of uncovered targets and loose pieces. Hypothetical opponent captures use legal move generation with the turn changed and the en passant field cleared. Square coverage uses geometric attacks. It can include pinned pieces and does not establish whether a recapture or exchange is sound. The primary observation uses stable board order to break importance ties. Levels 1–4 reveal a general cue, an orientation-relative region, a piece and an explanation. The maximum level and visual highlight preference persist with the workspace settings.
+
+Setting the maximum to 5 enables a separate request for a continuation. The Go bridge uses the existing Stockfish manager and search cache with one line, a limit of depth 14 and a search budget of at most 1.2 seconds, subject to the configured engine limits. The study-task lifecycle cancels the request on position changes or navigation. React validates the returned UCI line with chess.js before opening the shared continuation player. Board observations make no engine or model requests. The source and Stockfish search use the current FEN snapshot, so repetition from before the handoff is outside the practice session.

@@ -5,6 +5,7 @@ import { currentRoute, navigation, settingsSections } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
 import { AnalysisLab } from './chess/AnalysisLab'
+import { BoardAwarenessCoach, type AwarenessPosition } from './chess/BoardAwarenessCoach'
 import { useChessComSync } from './chess/ChessComImport'
 import { GameSyncPanel, useLinkedGameSync } from './chess/GameSync'
 import { MyGames } from './chess/MyGames'
@@ -41,6 +42,7 @@ export function App() {
   const libraryRevision = chessCom.revision + linkedSync.revision
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
   const [coachPosition, setCoachPosition] = useState<CoachPosition>()
+  const [awarenessPosition, setAwarenessPosition] = useState<AwarenessPosition>()
   const [preferences, setPreferences] = useState(() => parsePreferences(localStorage.getItem(preferencesKey)))
   const [onboarding, setOnboarding] = useState(() =>
     readOnboarding(localStorage.getItem(onboardingKey), localStorage.getItem(preferencesKey) !== null))
@@ -185,6 +187,7 @@ export function App() {
             {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessComPlayer}
               stockfishReady={engine.status?.kind === 'ready'} />}
             {section.id === 'coach' && <CoachWorkspace position={coachPosition} />}
+            {section.id === 'awareness' && <BoardAwarenessCoach source={awarenessPosition} />}
             <div hidden={section.id !== 'play'}>
               <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessComPlayer} />
             </div>
@@ -196,6 +199,7 @@ export function App() {
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status}
                 stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
                 engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine}
+                onAwareness={(position) => { setAwarenessPosition(position); window.location.hash = 'awareness' }}
                 onCoach={(position) => { setCoachPosition(position); window.location.hash = 'coach' }} />
             </div>
             {section.planned && <PlannedSection section={section} />}

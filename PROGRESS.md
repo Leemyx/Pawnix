@@ -1,5 +1,15 @@
 # Pawnix progress
 
+## 2026-12-11 — Board Awareness Coach, increment A
+
+Added a separate practice board with legal move input, undo, reset and board rotation. **Practice board awareness** in Analysis Lab opens the displayed position in the coach, including positions reached through My Games or the FEN and PGN import tools. The coach occupies the former Mistake Replay sidebar entry. The replay route and saved exercise workflow remain accessible through the coach.
+
+The strongest verified observation starts at a general cue. On request, it expands to a board region, the relevant piece and an explanation. Checks, legal captures, hypothetical captures by the opponent and uncovered pieces use local chess rules. The board marks focus only from level 3 if enabled. Assistance and highlighting preferences persist. Enabling level 5 adds an explicit Stockfish continuation request, with a bounded, cancellable search and legal replay. Hints 1–4 run without Stockfish or LM Studio.
+
+Verification passed on Windows with `go test ./...` using Stockfish 19, `go vet ./...`, all 81 frontend tests, TypeScript checking and the Windows x64 Wails production build. A headless smoke test of the built frontend used local Wails fixtures to verify the Analysis Lab handoff, hint progression, orientation, explicit reveal and the Mistake Replay route. The Go continuation test separately used real Stockfish to verify a Black mate-in-one.
+
+Increment A analyzes basic board cues and starts from a FEN snapshot. The imported position carries no earlier repetition history. Training difficulty and broader observations are next in increment B. Recognition, manual screen capture and adaptive statistics are scheduled in increments C–E.
+
 
 
 

@@ -39,6 +39,7 @@ type Props = {
   animation?: BoardMove
   checkedKing?: Square
   coordinates?: boolean
+  awarenessFocus?: Square
   arrows?: BoardArrow[]
   provisionalArrows?: boolean
   teaching?: TeachingArrow
@@ -49,7 +50,7 @@ type Props = {
 
 export function Chessboard({
   pieces, orientation, selected, legalTargets, movable, lastMove, classification, classificationReview, provisionalGrade, gradeEntrance = true, queuedMove, animation,
-  checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
+  checkedKing, coordinates, awarenessFocus, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
   const t = (key: Message) => message(preferences.language, key)
@@ -169,6 +170,7 @@ export function Chessboard({
           (queuedMove?.from === square || queuedMove?.to === square) && 'queued-square',
           canDrag && 'movable-square',
           teachingStart && 'teaching-start', teachingEnd && 'teaching-end',
+          awarenessFocus === square && 'awareness-focus',
         ].filter(Boolean).join(' ')
         const label = [
           square, t(piece ? boardPieceNames[piece.color][piece.type] : 'boardEmpty'),
@@ -176,6 +178,7 @@ export function Chessboard({
           checkedKing === square && t('boardInCheck'),
           lastMove?.from === square ? t('boardMoveStart') : lastMove?.to === square && t('boardMoveEnd'),
           teachingStart ? t('boardSuggestedStart') : teachingEnd && t('boardSuggestedEnd'),
+          awarenessFocus === square && t('awarenessFocus'),
           classificationText,
         ].filter(Boolean).join(', ')
         return (

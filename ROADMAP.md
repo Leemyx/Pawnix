@@ -52,6 +52,16 @@ Use Lila and scalachess as behavioral references and review their licenses befor
 - [CC0 opening dataset](https://github.com/lichess-org/chess-openings), [Stockfish](https://github.com/official-stockfish/Stockfish), [Stockfish FAQ](https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html), [Chess.com classification guide](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)
 
 
+## Board Awareness Coach
+
+| Increment | Scope | Status |
+| --- | --- | --- |
+| A | Internal practice board, deterministic observations, progressive hints, and explicit bounded Stockfish replay | Implemented |
+| B | Configurable training difficulty from 100–2500+, educational ranking, hint specificity, and more verified defensive, tactical and positional observations | Next |
+| C | Local image import and clipboard paste, crop selection, lightweight board recognition, manual correction and confirmation of missing chess state | Planned |
+| D | User-initiated capture for offline training with the same local correction and validation flow | Planned |
+| E | Local performance and concept statistics, with opt-in adaptive difficulty | Planned |
+
 ## Product increments
 
 | Increment | Scope | Status |
