@@ -199,7 +199,7 @@ func (d *Detector) applyOpening(ctx context.Context, pos *chess.Position, review
 }
 
 func tacticalGrade(color chess.Color, review *Review) bool {
-	return review.Class == Blunder || review.Class == MissedOpportunity ||
+	return review.MissedMate > 0 || review.Class == Blunder || review.Class == MissedOpportunity ||
 		(review.Played.Score.Kind == "mate" && relative(color, review.Played.Score) > 0)
 }
 

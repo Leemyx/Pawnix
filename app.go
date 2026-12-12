@@ -14,29 +14,31 @@ import (
 
 // App defines the desktop API consumed by the frontend.
 type App struct {
-	ctx           context.Context
-	pubAPI        *pubapi.Client
-	gameSync      *integrations.Service
-	store         *storage.Store
-	storageErr    error
-	restoreSafety string
-	restoreError  string
-	engine        *engine.Manager
-	patricia      *engine.Manager
-	lc0           *engine.Manager
-	maia          *engine.Manager
-	engineSave    sync.Mutex
-	verifyMu      sync.Mutex
-	verifyStop    context.CancelFunc
-	verifyID      int
-	verifyName    string
-	activeName    string
-	activeID      int
-	taskID        string
-	taskExclusive bool
-	taskCancel    context.CancelFunc
-	lastCompare   *verifiedComparison
-	lastReview    *verifiedReview
+	ctx            context.Context
+	pubAPI         *pubapi.Client
+	gameSync       *integrations.Service
+	store          *storage.Store
+	storageErr     error
+	restoreSafety  string
+	restoreError   string
+	engine         *engine.Manager
+	patricia       *engine.Manager
+	lc0            *engine.Manager
+	maia           *engine.Manager
+	engineSave     sync.Mutex
+	verifyMu       sync.Mutex
+	verifyStop     context.CancelFunc
+	verifyID       int
+	verifyName     string
+	activeName     string
+	activeID       int
+	taskID         string
+	taskGeneration uint64
+	taskExclusive  bool
+	taskCancel     context.CancelFunc
+	lastCompare    *verifiedComparison
+	lastReview     *verifiedReview
+	studyChances   map[[32]byte]intelligence.ExpectedPoints // guarded by verifyMu
 }
 
 type verifiedComparison struct {

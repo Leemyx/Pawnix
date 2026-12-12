@@ -134,7 +134,7 @@ func (d *Detector) profileMove(ctx context.Context, pos *chess.Position, move *c
 	if review.Played == nil || review.Best.Depth < minDepth {
 		return nil, false, nil
 	}
-	if review.Best.UCI == played {
+	if review.Best.UCI == played || review.MissedMate > 0 {
 		return nil, true, nil
 	}
 	if review.LossCP != nil {

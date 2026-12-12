@@ -11,6 +11,10 @@ import (
 
 type reviewHistoryKey struct{}
 
+func WithPriorChance(ctx context.Context, previous *ExpectedPoints) context.Context {
+	return context.WithValue(ctx, priorMovePointsKey{}, previous)
+}
+
 type reviewHistory struct {
 	start, root string
 	moves       []string

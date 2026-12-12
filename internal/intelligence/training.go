@@ -61,6 +61,9 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 		if err != nil {
 			return nil, err
 		}
+		if !review.Stable() || review.MissedMate > 0 {
+			continue
+		}
 		solution := review.Best
 		if review.MissedSacrifice {
 			solution = review.Exceptional
@@ -114,6 +117,9 @@ func (d *Detector) ExerciseAtPly(ctx context.Context, pgn string, ply int) (*Tra
 	review, err := d.review(withGameHistory(ctx, game.Positions(), moves, ply), pos, move)
 	if err != nil {
 		return nil, "", err
+	}
+	if !review.Stable() {
+		return nil, "", errors.New("the evaluation is still provisional. Reanalyze before saving this exercise")
 	}
 	solution := review.Best
 	switch review.Class {

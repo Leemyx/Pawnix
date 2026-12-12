@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { message, type Language } from '../localization'
 import { usePreferences } from '../preferencesContext'
 import { formatScore } from './enginePresentation'
+import { expectedPointsRole } from './classificationPresentation'
 
 const classifications = {
   Forced: ['→', '#89929E', 'gradeForced', 'gradeForcedHelp'],
@@ -77,10 +78,10 @@ export function MoveExplanationPanel({ review, perspective = 'w', showLabel = tr
     {review.Best && review.Played?.Score.kind && <p>Best {review.Best.SAN} {formatScore(review.Best.Score, perspective)} · Played {review.Played.SAN} {formatScore(review.Played.Score, perspective)}</p>}
     {review.Played?.Variation?.length ? <p>{review.Played.Variation.join(' ')} · Depth {review.Played.Depth}{review.Confidence ? ' · ' + review.Confidence : ''}</p> : null}
     {review.Evidence?.length ? <ul>{review.Evidence.map((note, index) => <li key={index}>{note}</li>)}</ul> : null}
-    {review.WinChance && <p>Win% · {(100 * review.WinChance.Best).toFixed(1)}% → {(100 * review.WinChance.Played).toFixed(1)}% · Lost {(100 * review.WinChance.Loss).toFixed(1)} percentage points
+    {review.WinChance && <p>Win% · {review.GradingModel === 'win-percent' && !review.MissedMate ? 'Grading scale' : 'Accuracy scale'} · {(100 * review.WinChance.Best).toFixed(1)}% → {(100 * review.WinChance.Played).toFixed(1)}% · Lost {(100 * review.WinChance.Loss).toFixed(1)} percentage points
       {review.Accuracy != null && ' · Accuracy ' + review.Accuracy.toFixed(1) + '%'}</p>}
     {review.Class === 'Book' && review.ObjectiveClass && <p>Engine grade · {classificationName(review.ObjectiveClass, language)}</p>}
-    {points && <p>{points.Approximate ? 'Estimated expected points' : 'Stockfish self-play WDL'}{review.GradingModel === 'stockfish-wdl' ? ' · Experimental grading' : ' · Diagnostic'} · {points.Best.toFixed(3)} → {points.Played.toFixed(3)} · Lost {points.Loss.toFixed(3)}</p>}
+    {points && <p>{points.Approximate ? 'Estimated expected points' : 'Stockfish self-play WDL'} · {expectedPointsRole(review)} · {points.Best.toFixed(4)} → {points.Played.toFixed(4)} · Lost {points.Loss.toFixed(4)}</p>}
   </>
 }
 

@@ -135,6 +135,13 @@ export function App() {
 
       <div className="workspace flex min-w-0 flex-col">
         <header className="topbar flex items-center justify-between">
+          <select className="compact-navigation" aria-label={t('mainNavigation')} value={section.id}
+            onChange={event => { window.location.hash = event.target.value }}>
+            {section.id === 'welcome' && <option value="welcome">{t('welcome')}</option>}
+            {navigation.map(group => <optgroup key={group.label} label={t(group.label)}>
+              {group.sections.map(item => <option key={item.id} value={item.id}>{t(item.id)}</option>)}
+            </optgroup>)}
+          </select>
           <div className="breadcrumbs flex items-center">
             <span>{t('workspace')}</span><ChevronRight size={13} aria-hidden="true" />
             <span className="current-crumb">{t(section.id)}</span>
@@ -196,7 +203,7 @@ export function App() {
             {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessComPlayer} daily={section.id === 'training'}
               defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
             <div hidden={section.id !== 'analysis'}>
-              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status}
+              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status} stockfishRevision={engine.status?.revision}
                 stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
                 engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine}
                 onAwareness={(position) => { setAwarenessPosition(position); window.location.hash = 'awareness' }}

@@ -28,12 +28,12 @@ var calibrationCases = []calibrationCase{
 	{name: "premature-bishop-sacrifice", pgn: "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Bxf7+ *", ply: 6, played: "c4f7"},
 	{name: "exposes-king-to-mate", pgn: foolsMate, ply: 2, played: "g2g4", want: Blunder},
 	{name: "weakens-kingside", pgn: foolsMate, played: "f2f3"},
-	{name: "black-delivers-mate", pgn: foolsMate, ply: 3, played: "d8h4", want: Great},
-	{name: "black-misses-mate-in-one", pgn: "1. f3 e5 2. g4 Nc6 *", ply: 3, played: "b8c6"},
+	{name: "black-delivers-mate", pgn: foolsMate, ply: 3, played: "d8h4", want: Best},
+	{name: "black-misses-mate-in-one", pgn: "1. f3 e5 2. g4 Nc6 *", ply: 3, played: "b8c6", want: Excellent},
 	{name: "verified-opera-game-sacrifice", pgn: opera, ply: 30, played: "b3b8", want: Brilliant},
 	{name: "queen-retreat-keeps-material-edge", fen: middlegameExtraRook, played: "d4e3"},
 	{name: "queen-advance-hangs-queen", fen: middlegameExtraRook, played: "d4d5", want: Blunder},
-	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Great},
+	{name: "white-delivers-back-rank-mate", fen: "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1", played: "e1e8", want: Best},
 	{name: "white-defends-back-rank", fen: "k7/8/8/8/8/8/4R2P/4r1K1 w - - 0 1", played: "e2e1"},
 	{name: "black-captures-checking-rook", fen: blackBackRankCheck, played: "e7e8", want: Great},
 	{name: "black-retreat-leaves-rook-exposed", fen: blackBackRankCheck, played: "g8f7", want: Blunder},
@@ -105,6 +105,9 @@ func TestStockfishCalibration(t *testing.T) {
 					t.Fatalf("incomplete review: %+v, %v", result, err)
 				}
 				played, best := result.Played, result.Best
+				if sample.name == "black-misses-mate-in-one" && (result.MissedMate != 1 || best.UCI != "d8h4" || result.ExpectedPoints.Approximate) {
+					t.Fatalf("missing evidence for the faster finish: %+v", result)
+				}
 				t.Logf("target=%d side=%s played=%s depth=%d score=%s:%d best=%s depth=%d score=%s:%d class=%s",
 					depth, pos.Turn(), played.UCI, played.Depth, played.Score.Kind, played.Score.Value,
 					best.UCI, best.Depth, best.Score.Kind, best.Score.Value, result.Class)

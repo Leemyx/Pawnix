@@ -2,7 +2,20 @@
 
 ## Product audit · 12 December 2026
 
-**Decision requested — approve one grading correction first.** Separate missing an immediate mate from throwing away a win. A beginner who finds a winning move should learn how to finish faster without being told the game turned against them. Preserve the engine line and show the missed mate as a separate teaching point. No application change has been made.
+**Implementation update · v7** — The scorecard below is the original baseline. See PROGRESS.md for the latest evidence. No perfect rating has been assigned.
+
+| Item | Change delivered | Remaining verification or work |
+| --- | --- | --- |
+| 1 | Preserved-win grading and missed-mate lesson | Calibrate borderline and missing-WDL cases |
+| 2 | Legal immediate recaptures and pinned-defender regressions | Longer tactical exchanges and quiet defensive priorities |
+| 3 | Shared prior context for analyzed study prefixes and resumed games | Context for skipped plies and across restarts |
+| 4 | Confidence gates for precision, accuracy and practice | Long-running profile and schedule reconciliation |
+| 5 | Grading scale, approximation, expected points and accuracy distinguished | Further special-case calibration across models |
+| 6 | Beginner cues from legal continuations | Learner testing, localization of new coaching prose and adaptive progression |
+| 7 | Decisive alternatives and incomplete sacrifice searches explained | Delayed refunds and comprehensive rejection reasons |
+| 8 | Cold/warm review test and redundant single-root verification removed | Sustained profiling, queue latency and power measurements |
+| 9 | Named compact navigation, direct Replay, focused teaching arrow | Broader accessibility and theme testing |
+| 10 | Verified local ZIP, checksum, setup guide and CI package step | Signing, clean-machine upgrade testing and image recognition |
 
 ### Evidence and scope
 

@@ -7,7 +7,7 @@ import (
 	"github.com/corentings/chess/v2"
 )
 
-const ClassificationVersion = "win-percent-v5"
+const ClassificationVersion = "win-percent-v7"
 
 const (
 	WinPercentModel   = "win-percent"
@@ -158,7 +158,7 @@ func needsGradeVerification(color chess.Color, candidates []Candidate, played st
 		return true
 	}
 	if played == first.UCI {
-		return criticalMove(color, first, second, opts)
+		return criticalMove(color, first, second, opts) || retainedWinAfterMate(color, first, second, opts)
 	}
 	points := opts.comparison(color, first, *move)
 	if criticalMove(color, first, second, opts) && points.Loss <= .015 {
@@ -180,6 +180,9 @@ func needsGradeVerification(color chess.Color, candidates []Candidate, played st
 }
 
 func criticalMove(color chess.Color, first, second Candidate, opts Options) bool {
+	if retainedWinAfterMate(color, first, second, opts) {
+		return false
+	}
 	points := winComparison(color, first, second)
 	if opts.GradingModel != StockfishWDLModel {
 		return points.Loss >= .12

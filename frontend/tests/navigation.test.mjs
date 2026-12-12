@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { currentRoute, lessonGroups, navigation } from '../src/navigation.ts'
 
-test('board awareness replaces the replay menu item while preserving the replay link', () => {
+test('board awareness and mistake replay have separate named destinations', () => {
   const menu = navigation.flatMap((group) => group.sections)
   assert.ok(menu.some((section) => section.id === 'awareness'))
-  assert.ok(!menu.some((section) => section.id === 'replay'))
+  assert.equal(menu.filter((section) => section.id === 'replay').length, 1)
   for (const id of ['awareness', 'replay']) {
     globalThis.window = { location: { hash: '#' + id } }
     assert.equal(currentRoute().section.id, id)

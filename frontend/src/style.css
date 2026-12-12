@@ -202,6 +202,22 @@ a:focus-visible { outline: 2px solid #b9aeff; outline-offset: 3px; }
   .content { padding-top: 26px; }
   .hero { min-height: 286px; }
 }
+.compact-navigation { display: none; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell .sidebar, .topbar .breadcrumbs { display: none; }
+  .compact-navigation {
+    display: block; min-width: 0; max-width: 52%; height: 38px; padding-inline: 8px;
+    border: 1px solid var(--border); border-radius: 7px; color: inherit; background: var(--panel);
+    font-size: .85rem; font-weight: 600;
+  }
+  .topbar { gap: 8px; }
+  .topbar .workspace-tools { min-width: 0; }
+  .topbar .workspace-tools select { min-width: 0; max-width: 34vw; }
+  .section-analysis .page-heading, .section-awareness .page-heading {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+}
 @media (max-width: 590px) {
   .hero::after { background: linear-gradient(90deg, #1a142a 4%, #191328d9 45%, #19132838 100%); }
   .topbar { padding-inline: 13px; }

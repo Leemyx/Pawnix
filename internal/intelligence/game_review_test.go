@@ -7,11 +7,69 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"time"
 
 	"chessnexus/internal/engine"
 )
 
 const foolsMate = "1. f3 e5 2. g4 Qh4# 0-1"
+
+func TestResumeExcludesProvisionalPrecision(t *testing.T) {
+	loss, zero := 500, 0
+	saved := []Review{
+		{Class: Blunder, Played: &Candidate{UCI: "e2e4"}, Best: &Candidate{}, Confidence: "provisional", LossCP: &loss, WinChance: &ExpectedPoints{Loss: .5}},
+		{Class: Best, Played: &Candidate{UCI: "e7e5"}, Best: &Candidate{}, Confidence: "verified", LossCP: &zero},
+	}
+	d, _ := NewDetector(incompleteAnalyzer{}, DefaultOptions())
+	result, err := d.ResumeGameReview(t.Context(), "1. e4 e5 1/2-1/2", saved, nil, nil)
+	if err != nil || result.ScoredPlies != 1 || result.Precision == nil || *result.Precision != 100 || saved[0].PriorChance() != nil {
+		t.Fatalf("provisional evidence leaked into resumed metrics: %+v %v", result, err)
+	}
+}
+
+func TestStockfishWarmReview(t *testing.T) {
+	path := os.Getenv("CHESS_NEXUS_TEST_STOCKFISH")
+	if path == "" {
+		t.Skip("requires Stockfish")
+	}
+	config := engine.Profiles()[0]
+	config.Path = path
+	manager := engine.New(config)
+	t.Cleanup(manager.Close)
+	opts := DefaultOptions()
+	opts.ProbeDepth, opts.VerifyDepth = 8, 12
+	var requests, hits int
+	d, err := NewDetector(analysisFunc(func(ctx context.Context, search engine.Search) (engine.Analysis, error) {
+		requests++
+		result, err := manager.Analyze(ctx, search)
+		if result.Cached {
+			hits++
+		}
+		return result, err
+	}), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cold []Class
+	for run := range 2 {
+		requests, hits = 0, 0
+		start := time.Now()
+		report, err := d.ReviewGame(t.Context(), foolsMate, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("review run=%d requests=%d hits=%d elapsed=%v", run, requests, hits, time.Since(start))
+		var labels []Class
+		for _, move := range report.Moves {
+			labels = append(labels, move.Class)
+		}
+		if run == 0 {
+			cold = labels
+		} else if requests == 0 || hits != requests || !slices.Equal(labels, cold) {
+			t.Fatalf("warm review diverged: %v vs %v", labels, cold)
+		}
+	}
+}
 
 func TestGameReviewCancellationAndUnfinishedGame(t *testing.T) {
 	opts := DefaultOptions()

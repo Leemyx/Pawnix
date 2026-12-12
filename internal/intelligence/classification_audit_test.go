@@ -48,14 +48,14 @@ func TestTerminalPositionOverridesEngineEstimate(t *testing.T) {
 	detector, err := NewDetector(analysisFunc(func(_ context.Context, search engine.Search) (engine.Analysis, error) {
 		return engine.Analysis{Lines: []engine.Line{
 			{Rank: 1, Depth: search.Depth, Score: engine.Score{Kind: "cp", Value: 500,
-				WDL: &engine.WDL{Win: 1000}}, Moves: []string{"c7c8q"}},
+				WDL: &engine.WDL{Win: 1000}}, PriorScore: &engine.Score{Kind: "cp", Value: 500}, Moves: []string{"c7c8q"}},
 		}}, nil
 	}), DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	candidates, err := detector.search(t.Context(), pos, []string{"c7c8q"}, 1, false)
-	if err != nil || candidates[0].Score.Kind != "draw" {
+	if err != nil || candidates[0].Score.Kind != "draw" || detector.options.unstableScore(chess.White, candidates[0]) {
 		t.Fatalf("stalemate retained the engine estimate: %+v, %v", candidates, err)
 	}
 }

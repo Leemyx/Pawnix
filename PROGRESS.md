@@ -1,5 +1,25 @@
 # Pawnix progress
 
+## 2026-12-12 — Review reliability, teaching and Windows package
+
+Version win-percent-v7 carries stable prior evidence into sequential study reviews, rejects invalid cache entries, clears stale grades on Stockfish revision changes and protects replacement requests from late cleanup. Excluded provisional grades from precision and practice. After this exposed a false provisional grade for Qe6 stalemate, legal terminal outcomes now override stale engine iteration history. Verified the original training save, duplicate save, alternative answer and replay workflow. Added decisive-alternative evidence for rejected sacrifices and skipped redundant verification when one proposed root already matches unrestricted Stockfish.
+
+Board Awareness checks legal recaptures before suggesting material danger. Both colors of the queen fixture and the pinned-defender case passed. Beginner and Advanced offline explanations differ for a verified mating reply. The compact selector and direct Mistake Replay entry replace icon-only navigation at narrow widths. Visual teaching filters competing arrows.
+
+Windows verification used 128 passing top-level Go tests, zero skips, including Stockfish, Syzygy KQvK, Patricia, Lc0 CPU and DirectML, Maia and multi-engine consensus. Go vet and race checks for engine, intelligence and storage passed. The 333-root comparison recorded 12 provisional grades and 4.64 percentage points mean absolute accuracy difference from the reference across 321 cp samples. The four-ply Fool's Mate fixture took 1.355 s cold and 12 ms warm, nine of nine cache hits with identical grades. This single run does not predict large-game latency.
+
+All 84 frontend tests, TypeScript, Vite and Wails Windows amd64 production build passed. Vite flagged the main JS chunk above 500 kB. Local headless Chrome with Wails fixtures measured board widths of 300, 563 and 673 CSS pixels at 390, 680 and 1440 respectively, without horizontal overflow. The awareness handoff, hint progression, flip, explicit continuation and Replay route passed. The native window has a 640 px minimum.
+
+scripts/package-windows.ps1 verified extracted file hashes and generated a ZIP checksum. A hidden launch of the extracted build with disposable LOCALAPPDATA and WebView2 data created a 110,592-byte SQLite file. The process reported responsive with about 78 MiB working set after six seconds, excluding WebView2 children. The hidden instance needed to be stopped after CloseMainWindow did not exit within four seconds. Normal interactive shutdown, clean-machine install, upgrade and signing remain unverified. No personal database was used. See ROADMAP.md for remaining educational, performance and feature limitations.
+
+## 2026-12-12 — Preserved wins after a missed mate
+
+Implemented approved audit item 1. Version win-percent-v6 invalidates incompatible analysis signatures. Reanalyze saved games for new grades. No game data migration. Common-depth mate versus winning cp lines now use the configured expected-point bands when backed by WDL and the winning cp cutoff, or by a winning tablebase result. The review includes a separate missed-mate distance and teaching note. A second winning line suppresses the critical-gap award. Accuracy remains Win%-based. Missing WDL without tablebase evidence retains the existing fallback and can still produce a severe grade.
+
+Stockfish 19 at depths 12 and 18 after 1.f3 e5 2.g4 graded Nc6 Excellent (previously Blunder) and Qh4# Best (previously Great). White's back-rank Re8# also became Best. Independent MultiPV at depth 18 showed Kb2 +482 and Rb1 +461 cp for White. Both alternatives scored 1000/0/0. In the 333-root benchmark, Best changed 27→28, Great 13→12, Excellent 10→13, Good 18→17 and Inaccuracy 47→45. Blunders stayed at 87 and provisional results at 13. Counts are observations from these runs, not a general accuracy claim.
+
+Passed go test -count=1 -v ./... with Stockfish, Patricia and KQvK Syzygy, focused offline Coach lesson test, go vet ./..., 82 frontend tests, npm run build (TypeScript and Vite), Wails Windows amd64 build -s -m using the freshly built assets, and git diff --check. Real Lc0, DirectML, Maia and consensus tests skipped. The desktop rendering of the new lesson was not manually inspected.
+
 ## 2026-12-11 — Board Awareness Coach, increment A
 
 Added a separate practice board with legal move input, undo, reset and board rotation. **Practice board awareness** in Analysis Lab opens the displayed position in the coach, including positions reached through My Games or the FEN and PGN import tools. The coach occupies the former Mistake Replay sidebar entry. The replay route and saved exercise workflow remain accessible through the coach.

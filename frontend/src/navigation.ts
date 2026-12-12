@@ -57,6 +57,7 @@ export const navigation: { label: Message; sections: Section[] }[] = [
     sections: [
       lessons,
       { id: 'awareness', label: 'Board Awareness Coach', icon: Eye, summary: 'awarenessSummary' },
+      replay,
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'trainingSummary' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'playSummary' },
       { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'openingsSummary' },

@@ -122,10 +122,17 @@ func (app *App) VerifyEngineAnalysis(name string, id int, fen string, legalMoves
 	// Include Stockfish's unrestricted best move even when the other
 	// engine missed it. Compare the entire set under the same search.
 	best, err := app.engine.Analyze(ctx, engine.Search{FEN: fen, LegalMoves: legalMoves, Lines: 1})
-	if err != nil || len(best.Lines) == 0 {
+	if err != nil {
 		return nil, err
 	}
+	if len(best.Lines) == 0 || len(best.Lines[0].Moves) == 0 {
+		return nil, engine.ErrIncompleteSearch
+	}
 	bestMove := best.Lines[0].Moves[0]
+	if len(roots) == 1 && roots[0] == bestMove {
+		// The unrestricted search already evaluated the entire requested set.
+		return best.Lines, nil
+	}
 	if !slices.Contains(roots, bestMove) {
 		if len(roots) == 5 {
 			roots = roots[:4]

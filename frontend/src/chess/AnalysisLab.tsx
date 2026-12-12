@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color, type Move, type Square } from 'chess.js'
 import {
   ArrowDownUp, Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCopy,
@@ -52,12 +52,13 @@ function MoveNavigation({ ply, total, loading, onJump }: { ply: number; total: n
   </div>
 }
 
-export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineStatus, engineError, playingStyle, onPlayingStyleChange,
+export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfishRevision, engineStatus, engineError, playingStyle, onPlayingStyleChange,
   engineName, engineChoice, engineChoices, onEngineChoice, onCoach, onAwareness }: {
   active: boolean
   gameId?: number
   gamePly: number
   stockfishReady: boolean
+  stockfishRevision?: number
   engineStatus?: engine.Status
   engineError: string
   playingStyle: PlayingStyle
@@ -113,47 +114,47 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
     (openingTimeline?.study === study ? openingTimeline.entries[ply] : undefined) ??
     (savedReview && ply === study.moves.length ? savedReview.opening : undefined)
   )
-  const requestedMoves = useRef(new WeakSet<Move>())
-  const sessionReviews = useRef(new WeakMap<Move, intelligence.Review>())
+  const requestedMoves = useMemo(() => new WeakSet<Move>(), [stockfishRevision])
+  const sessionReviews = useMemo(() => new WeakMap<Move, intelligence.Review>(), [stockfishRevision])
   const [reviewRevision, setReviewRevision] = useState(0)
   const currentMove = study.moves[ply - 1]
   const rememberReview = useCallback((result: intelligence.Review) => {
-    if (currentMove && currentMove.lan === result.Played?.UCI && sessionReviews.current.get(currentMove) !== result) {
-      sessionReviews.current.set(currentMove, result)
+    if (currentMove && currentMove.lan === result.Played?.UCI && sessionReviews.get(currentMove) !== result) {
+      sessionReviews.set(currentMove, result)
       setReviewRevision(value => value + 1)
     }
-  }, [currentMove])
-  const moveReviewTask = useStudyTask<{ move: Move; result: intelligence.Review }>()
+  }, [currentMove, sessionReviews])
+  const moveReviewTask = useStudyTask<{ move: Move; revision?: number; result: intelligence.Review }>()
   useEffect(() => () => {
-    if (currentMove && !sessionReviews.current.has(currentMove)) requestedMoves.current.delete(currentMove)
+    if (currentMove && !sessionReviews.has(currentMove)) requestedMoves.delete(currentMove)
     moveReviewTask.cancel()
-  }, [active, currentMove])
+  }, [active, currentMove, sessionReviews, requestedMoves])
   useEffect(() => {
     if (active && moveReviewTask.result?.move === currentMove) {
       const result = moveReviewTask.result
-      if (result) rememberReview(result.result)
+      if (result && result.revision === stockfishRevision) rememberReview(result.result)
     }
-  }, [active, currentMove, moveReviewTask.result, rememberReview])
+  }, [active, currentMove, moveReviewTask.result, rememberReview, stockfishRevision])
   const moveReviews = useMemo(() => study.moves.map((move, index) =>
-    savedReview?.moves[index] ?? sessionReviews.current.get(move)), [study.moves, savedReview, reviewRevision])
+    savedReview?.moves[index] ?? sessionReviews.get(move)), [study.moves, savedReview, reviewRevision, sessionReviews])
   const playedReview = moveReviews[ply - 1]
   const moveClass = playedReview?.Played?.UCI === study.moves[ply - 1]?.lan ? playedReview?.Class : undefined
   const analyzedScore = playedReview?.Played?.Score
   const reviewScore = analyzedScore?.kind ? analyzedScore : ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined
   const queuedGrade = Boolean(active && !loading && !completedSavedGame && stockfishReady && preferences.moveClassifications &&
-    !reviewTask.busy && currentMove && !moveClass && !requestedMoves.current.has(currentMove))
+    !reviewTask.busy && currentMove && !moveClass && !requestedMoves.has(currentMove))
   function classify(move: Move) {
-    requestedMoves.current.add(move)
+    requestedMoves.add(move)
     const history = study.moves.slice(0, ply - 1).map(item => item.lan)
     void moveReviewTask.run(async id => ({
-      move, result: await ReviewStudyMoveWithHistory(id, move.before, move.lan, study.initialFen, history),
+      move, revision: stockfishRevision, result: await ReviewStudyMoveWithHistory(id, move.before, move.lan, study.initialFen, history),
     }))
   }
   useEffect(() => {
     if (!queuedGrade || !currentMove || moveReviewTask.busy) return
     const timer = window.setTimeout(() => classify(currentMove), 240)
     return () => window.clearTimeout(timer)
-  }, [queuedGrade, currentMove, moveReviewTask.busy])
+  }, [queuedGrade, currentMove, moveReviewTask.busy, stockfishRevision])
   const canReview = active && !loading && completedSavedGame
   const canCompare = active && !loading && !reviewTask.busy && !moveReviewTask.busy
   const availableViews: AnalysisView[] = canReview ? ['engine', 'moves', 'review', 'compare'] : ['engine', 'moves', 'compare']
@@ -221,7 +222,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
     ? coloredLines.find((line) => line.uci === teachingMove?.lan)?.colorRank : undefined
   const comparisonIsAlternative = comparisonMove && (bestRank !== undefined || (reviewedMove && comparisonMove.lan !== reviewedMove.lan))
   const teachingColorRank = liveColorRank ?? (comparisonIsAlternative ? 2 : undefined)
-  const teachingArrows = completed && rawLines?.length ? arrows : reviewArrows
+  const teachingArrows = (completed && rawLines?.length ? arrows : reviewArrows)
+    .filter(line => !teachingMove || (line.from === teachingMove.from && line.to === teachingMove.to))
   const isTeachingBest = Boolean(teachingMove && (teachingMove.lan === bestUci || (!liveTeachingMove && teachingMove === reviewedMove)))
   const showBestArrow = teachingArrows.some((line) => (line.colorRank ?? line.rank) === 1)
   const waitingForTeachingMove = loading || analysis.busy || Boolean(
@@ -374,7 +376,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             </div>
             <MoveNavigation ply={ply} total={study.moves.length} loading={loading} onJump={jump} />
             <div className="board-controls">
-              {!completedSavedGame && currentMove && (!moveClass || moveClass === 'Unclassified') && preferences.moveClassifications && !loading &&
+              {!completedSavedGame && currentMove && (!moveClass || moveClass === 'Unclassified' || playedReview?.Confidence === 'provisional') && preferences.moveClassifications && !loading &&
                 (moveReviewTask.busy ? <button type="button" className="chess-button" onClick={moveReviewTask.cancel}>
                   {t('openingCancelCheck')}
                 </button> : <button type="button" className="chess-button" disabled={!stockfishReady || reviewTask.busy}

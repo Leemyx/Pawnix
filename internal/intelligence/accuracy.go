@@ -25,7 +25,7 @@ type GameAccuracy struct {
 // first root and then each played position on a consistent White scale.
 func aggregateAccuracy(moves []Review, positions []*chess.Position) *GameAccuracy {
 	win := make([]*float64, len(moves)+1)
-	if first := moves[0].WinChance; first != nil {
+	if first := moves[0].PriorChance(); first != nil {
 		value := first.Best * 100
 		if positions[0].Turn() == chess.Black {
 			value = 100 - value
@@ -33,7 +33,7 @@ func aggregateAccuracy(moves []Review, positions []*chess.Position) *GameAccurac
 		win[0] = &value
 	}
 	for i, move := range moves {
-		if move.Accuracy != nil && move.Confidence != "provisional" {
+		if move.Accuracy != nil && move.Stable() {
 			value := 100 * winFraction(chess.White, move.Played.Score)
 			win[i+1] = &value
 		}
@@ -46,7 +46,7 @@ func aggregateAccuracy(moves []Review, positions []*chess.Position) *GameAccurac
 	var white, black totals
 	window := min(len(win), max(2, min(8, len(moves)/10)))
 	for i, move := range moves {
-		if move.Accuracy == nil || move.Confidence == "provisional" {
+		if move.Accuracy == nil || !move.Stable() {
 			continue
 		}
 		start := min(len(win)-window, max(0, i-window+2))

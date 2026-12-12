@@ -71,6 +71,52 @@ func TestWinPercentPriority(t *testing.T) {
 	}
 }
 
+func TestMissedMateRetainsWin(t *testing.T) {
+	for _, side := range []chess.Color{chess.White, chess.Black} {
+		for _, model := range []string{WinPercentModel, StockfishWDLModel} {
+			opts := DefaultOptions()
+			opts.GradingModel = model
+			sign := relative(side, engine.Score{Value: 1})
+			best := Candidate{UCI: "best", SAN: "Qh4#", Depth: 20, Score: engine.Score{Kind: "mate", Value: sign}}
+			wdl := engine.WDL{Win: 999, Draw: 1}
+			if side == chess.Black {
+				wdl.Win, wdl.Loss = 0, 999
+			}
+			move := Candidate{UCI: "played", Depth: 20, Score: engine.Score{Kind: "cp", Value: sign * 286, WDL: &wdl}}
+			lines := []Candidate{best, move}
+			got := gradeWithPrior(side, lines, move.UCI, opts, &ExpectedPoints{Loss: .4})
+			if got.Class != Excellent || got.MissedMate != 1 || got.ExpectedPoints.Loss != .0005 ||
+				got.WinChance.Loss <= .20 || len(got.Evidence) != 1 || !strings.Contains(got.Evidence[0], "Qh4#") {
+				t.Fatalf("%v %s missed finish: %+v", side, model, got)
+			}
+			if grade(side, lines, best.UCI, opts).Class != Best || !needsGradeVerification(side, lines, best.UCI, opts) {
+				t.Fatal("an alternative win should suppress criticality without skipping verification")
+			}
+			for _, score := range []engine.Score{
+				{Kind: "draw"}, {Kind: "mate", Value: -sign}, {Kind: "cp", Value: -sign * 300},
+			} {
+				lines[1].Score = score
+				result := grade(side, lines, move.UCI, opts)
+				want := Blunder
+				if model == StockfishWDLModel && score.Kind == "draw" {
+					want = MissedOpportunity
+				}
+				if result.Class != want || result.MissedMate != 0 {
+					t.Fatalf("%v %s lost win %+v: %+v", side, model, score, result)
+				}
+			}
+			lines[1].Score = engine.Score{Kind: "cp", Value: sign * 286}
+			if result := grade(side, lines, move.UCI, opts); result.MissedMate != 0 || !result.ExpectedPoints.Approximate {
+				t.Fatal("cp fallback was treated as independent evidence")
+			}
+			lines[1].Score = engine.Score{Kind: "cp", Tablebase: true, Value: sign}
+			if result := grade(side, lines, move.UCI, opts); result.MissedMate != 1 || result.Class != Excellent {
+				t.Fatal("tablebase win lost its outcome")
+			}
+		}
+	}
+}
+
 func TestInitialBookMovesAndNoReentry(t *testing.T) {
 	pos := chess.StartingPosition()
 	d := Detector{options: DefaultOptions()}
@@ -143,5 +189,37 @@ func TestGreatFlipChecksChildFromOriginalMoversPerspective(t *testing.T) {
 	review := Review{Class: Best, Played: &played, WinChance: &points, GradingModel: WinPercentModel}
 	if err := d.verifyGreatFlip(t.Context(), root, probe, &review); err != nil || review.Class != Great {
 		t.Fatalf("verified Black continuation: %+v, %v", review, err)
+	}
+}
+
+func TestStudyAndResumedReviewSharePriorEvidence(t *testing.T) {
+	// Synthetic root scores isolate the grading rule from search variance.
+	opts := DefaultOptions()
+	opts.CandidateLines = 2
+	d, err := NewDetector(analysisFunc(func(_ context.Context, req engine.Search) (engine.Analysis, error) {
+		return engine.Analysis{Lines: []engine.Line{
+			{Rank: 1, Depth: req.Depth, Score: engine.Score{Kind: "cp", Value: -400}, Moves: []string{"e7e5"}},
+			{Rank: 2, Depth: req.Depth, Score: engine.Score{Kind: "cp", Value: 0}, Moves: []string{"c7c5"}},
+		}}, nil
+	}), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := chess.StartingPosition()
+	move, _ := legalMove(start, "e2e4")
+	for _, confidence := range []string{"verified", "provisional"} {
+		first := Review{Class: Mistake, Confidence: confidence, Played: &Candidate{UCI: "e2e4"}, Best: &Candidate{}, WinChance: &ExpectedPoints{Loss: .15}}
+		report, err := d.ResumeGameReview(t.Context(), "1. e4 c5 1/2-1/2", []Review{first}, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := d.ReviewPositionWithHistory(WithPriorChance(t.Context(), first.PriorChance()), start.Update(&move).String(), "c7c5", start.String(), []string{"e2e4"})
+		want := MissedOpportunity
+		if confidence == "provisional" {
+			want = Blunder
+		}
+		if err != nil || got.Class != want || report.Moves[1].Class != want {
+			t.Fatalf("prior %s: study %s, game %s, error %v", confidence, got.Class, report.Moves[1].Class, err)
+		}
 	}
 }

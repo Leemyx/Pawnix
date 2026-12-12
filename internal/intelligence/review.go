@@ -61,6 +61,7 @@ type Review struct {
 	Confidence        string            `json:"Confidence,omitempty"`
 	Evidence          []string          `json:"Evidence,omitempty"`
 	MissedSacrifice   bool              `json:"MissedSacrifice,omitempty"`
+	MissedMate        int               `json:"MissedMate,omitempty"`
 	ExpectedPoints    *ExpectedPoints   `json:"ExpectedPoints,omitempty"`
 	WinChance         *ExpectedPoints   `json:"WinChance,omitempty"`
 	Accuracy          *float64          `json:"Accuracy,omitempty"`
@@ -80,6 +81,25 @@ type Review struct {
 type Exercise struct {
 	FEN, Played, Solution string
 	Continuation          []string
+}
+
+// Stable reports whether a completed grade can inform later decisions.
+func (r Review) Stable() bool {
+	return r.Class != Unclassified && r.Confidence != "provisional" && r.Confidence != "insufficient"
+}
+
+func (r Review) PriorChance() *ExpectedPoints {
+	if !r.Stable() {
+		return nil
+	}
+	return r.WinChance
+}
+
+func (r Review) MateLesson() string {
+	if r.MissedMate <= 0 || r.Best == nil {
+		return ""
+	}
+	return fmt.Sprintf("You kept a winning position. %s would have forced checkmate in %d. The grade uses Stockfish expected points because the win was preserved.", r.Best.SAN, r.MissedMate)
 }
 
 // PlayedEvidence describes geometry and the legal reply of an engine-reviewed move.
@@ -262,15 +282,18 @@ func (d *Detector) search(ctx context.Context, pos *chess.Position, roots []stri
 		score := line.Score
 		if strings.HasSuffix(variation[0], "#") {
 			score = engine.Score{Kind: "mate", Value: relative(pos.Turn(), engine.Score{Value: 1})}
+			line.PriorScore = nil // Legal mate supersedes the engine's earlier estimate.
 		} else {
 			move, _ := legalMove(pos, line.Moves[0])
 			child := pos.Update(&move)
 			if len(child.ValidMovesUnsafe()) == 0 {
 				score = engine.Score{Kind: "draw"}
+				line.PriorScore = nil
 			} else if score.Kind == "cp" && score.Value == 0 {
 				setup, err := chess.FEN(child.String())
 				if err == nil && chess.NewGame(setup).Outcome() == chess.Draw {
 					score = engine.Score{Kind: "draw"}
+					line.PriorScore = nil
 				}
 			}
 		}
@@ -404,16 +427,29 @@ func (d *Detector) review(ctx context.Context, pos *chess.Position, played strin
 	if verificationPending || len(candidates) < 2 || candidates[0].Depth < max(d.options.ProbeDepth+1, d.options.VerifyDepth-2) {
 		return review, nil
 	}
+	if review.MissedMate > 0 {
+		return review, nil
+	}
 	if err := d.verifyGreatFlip(ctx, pos, probe[0], &review); err != nil {
 		return Review{}, err
 	}
 	for i := range candidates[:min(2, len(candidates))] {
 		move := &candidates[i]
 		if !d.competitive(pos.Turn(), candidates, move) {
+			if i == 0 && move.UCI == played {
+				if alt := d.decisiveAlternative(pos.Turn(), candidates, move); alt != nil {
+					if legal, ok := legalMove(pos, played); ok && len(d.offers(pos, legal)) > 0 {
+						review.Evidence = append(review.Evidence, fmt.Sprintf("Stockfish also found a winning alternative at depth %d (%s). This rules out Brilliant.", alt.Depth, strings.Join(alt.Variation, " ")))
+					}
+				}
+			}
 			continue
 		}
 		if err := d.verifySacrifice(ctx, pos, move); err != nil {
 			if errors.Is(err, engine.ErrIncompleteSearch) {
+				if move.UCI == played {
+					review.Evidence = append(review.Evidence, "The sacrifice check did not finish. The grade reflects the root analysis only.")
+				}
 				continue
 			}
 			return Review{}, err

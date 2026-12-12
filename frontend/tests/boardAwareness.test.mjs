@@ -3,6 +3,21 @@ import test from 'node:test'
 import { Chess } from 'chess.js'
 import { awarenessRegion, inspectAwareness, replayAwarenessLine } from '../src/chess/boardAwareness.ts'
 
+test('a losing hypothetical queen capture does not distract from winning the queen', () => {
+  for (const fen of ['6k1/8/8/3q4/3P1N2/2P5/8/6K1 w - - 0 1', '6k1/8/2p5/3p1n2/3Q4/8/8/6K1 b - - 0 1']) {
+    const observations = inspectAwareness(new Chess(fen))
+    assert.equal(observations[0].category, 'tactical-opportunity')
+    assert.equal(observations[0].focus.type, 'q')
+    assert.ok(!observations.some(item => item.category === 'immediate-danger'))
+  }
+})
+
+test('a pinned defender cannot recapture after the attack', () => {
+  const hints = inspectAwareness(new Chess('4k3/4n3/8/3p4/8/8/8/K2QR3 w - - 0 1'))
+  const target = hints.find(item => item.focus.square === 'd5')
+  assert.deepEqual(target.evidence.defenders, [])
+})
+
 test('a check takes priority for either color, with evidence for the attacking square', () => {
   for (const [fen, king] of [
     ['4k3/8/8/4r3/8/8/8/4K3 w - - 0 1', 'e1'],

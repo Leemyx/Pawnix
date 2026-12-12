@@ -21,14 +21,22 @@ export type AwarenessObservation = {
 
 const piecePriority = { k: 6, q: 5, r: 4, b: 3, n: 3, p: 1 }
 
+// Inspect the resulting board. Geometric defenders can be pinned, and
+// pulling a piece off a file can uncover a previously hidden recapture.
 function captureTargets(moves: Move[]) {
-  const targets = new Map<Square, Square[]>()
+  const targets = new Map<Square, { attackers: Square[]; defenders: Square[] }>()
   for (const move of moves) {
     if (!move.captured) continue
     const square = move.isEnPassant() ? (move.to[0] + move.from[1]) as Square : move.to
-    const attackers = targets.get(square) ?? []
+    const after = new Chess(move.after)
+    const defenders = after.moves({ verbose: true }).filter(reply => reply.to === move.to && reply.captured)
+      .map(reply => reply.from)
+    if (defenders.length && !move.promotion && piecePriority[move.piece] >= piecePriority[move.captured]) continue
+    const previous = targets.get(square)
+    if (previous && !previous.defenders.length && defenders.length) continue
+    const attackers = previous && Boolean(previous.defenders.length) === Boolean(defenders.length) ? previous.attackers : []
     if (!attackers.includes(move.from)) attackers.push(move.from)
-    targets.set(square, attackers)
+    targets.set(square, { attackers, defenders: [...new Set(defenders)] })
   }
   return targets
 }
@@ -61,16 +69,16 @@ export function inspectAwareness(position: Chess): AwarenessObservation[] {
   for (const piece of pieces) {
     if (piece.type === 'k') continue
     const own = piece.color === side
-    const attackers = (own ? threats : captures).get(piece.square)
-    const defenders = position.attackers(piece.square, piece.color)
+    const capture = (own ? threats : captures).get(piece.square)
+    const defenders = capture?.defenders ?? position.attackers(piece.square, piece.color)
     const priority = piecePriority[piece.type]
-    if (attackers && own) {
+    if (capture && own) {
       add(defenders.length ? 'immediate-danger' : 'hanging-piece', piece,
         (defenders.length ? 52 : 64) + priority, 'legal-move',
-        { kind: 'capture', attackers, hypothetical: true, defenders })
-    } else if (attackers && !defenders.length) {
+        { kind: 'capture', attackers: capture.attackers, hypothetical: true, defenders })
+    } else if (capture) {
       add('tactical-opportunity', piece, 46 + priority, 'legal-move',
-        { kind: 'capture', attackers, hypothetical: false, defenders })
+        { kind: 'capture', attackers: capture.attackers, hypothetical: false, defenders })
     } else if (own && piece.type !== 'p' && !defenders.length) {
       add('undefended-piece', piece, 20 + priority, 'board-geometry',
         { kind: 'unprotected', defenders })

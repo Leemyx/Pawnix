@@ -2,8 +2,14 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
+	"slices"
+	"strings"
 	"time"
 
 	"chessnexus/internal/engine"
@@ -35,12 +41,14 @@ func (app *App) startStudyTask(id string, timeout time.Duration, exclusive bool)
 	}
 	ctx, cancel := context.WithTimeout(app.ctx, timeout)
 	app.taskExclusive = exclusive
+	app.taskGeneration++
+	generation := app.taskGeneration
 	app.taskID, app.taskCancel = id, cancel
 	done := func() {
 		cancel()
 		app.verifyMu.Lock()
 		defer app.verifyMu.Unlock()
-		if app.taskID == id {
+		if app.taskGeneration == generation {
 			app.taskCancel = nil
 		}
 	}
@@ -97,7 +105,10 @@ func (app *App) CompareStudyPosition(id, fen string, profile intelligence.StyleP
 	}
 	result, err := detector.Compare(ctx, fen, profile, sources)
 	app.verifyMu.Lock()
-	if err == nil && ctx.Err() == nil && app.taskID == id {
+	if err == nil && (ctx.Err() != nil || app.taskID != id) {
+		err = context.Canceled
+	}
+	if err == nil {
 		app.lastCompare = &verifiedComparison{fen: fen, style: string(profile.Style), moves: result.Moves}
 	}
 	app.verifyMu.Unlock()
@@ -112,6 +123,34 @@ func (app *App) ReviewStudyMoveWithHistory(id, fen, played, initial string, hist
 	return app.reviewStudyMove(id, fen, played, initial, history)
 }
 
+func studyPrefix(settings, initial string, moves []string) [32]byte {
+	data, _ := json.Marshal([]any{settings, initial, moves})
+	return sha256.Sum256(data)
+}
+
+func decodeStudyReview(raw, played string) (intelligence.Review, bool) {
+	var r intelligence.Review
+	if json.Unmarshal([]byte(raw), &r) != nil || r.AlgorithmVersion != intelligence.ClassificationVersion ||
+		!r.Stable() || r.Class == "" || r.Played == nil || r.Played.UCI != played ||
+		r.Classification != strings.ToLower(string(r.Class)) {
+		return intelligence.Review{}, false
+	}
+	if r.Class == intelligence.Forced {
+		return r, r.Confidence == "legal"
+	}
+	if r.Best == nil || r.Best.UCI == "" || r.Best.Depth != r.Played.Depth || r.Played.Depth < 4 ||
+		r.WinChance == nil || r.ExpectedPoints == nil || r.Accuracy == nil ||
+		(r.Confidence != "standard" && r.Confidence != "verified") {
+		return intelligence.Review{}, false
+	}
+	for _, p := range []*intelligence.ExpectedPoints{r.WinChance, r.ExpectedPoints} {
+		if p.Best < 0 || p.Best > 1 || p.Played < 0 || p.Played > 1 || p.Loss < 0 || p.Loss > 1 {
+			return intelligence.Review{}, false
+		}
+	}
+	return r, true
+}
+
 func (app *App) reviewStudyMove(id, fen, played, initial string, history []string) (intelligence.Review, error) {
 	ctx, done, err := app.startStudyTask(id, 2*time.Minute, initial != "")
 	if err != nil {
@@ -124,18 +163,33 @@ func (app *App) reviewStudyMove(id, fen, played, initial string, history []strin
 	if err != nil {
 		return intelligence.Review{}, err
 	}
-	payload, _ := json.Marshal(struct {
-		FEN, Played, Initial string
-		History              []string
-	}{fen, played, initial, history})
-	signature, signatureErr := reviewSignature(string(payload), status, options)
-	var result intelligence.Review
-	if signatureErr == nil && app.store != nil {
-		if evidence, cacheErr := app.store.MoveClassification(ctx, signature); cacheErr == nil {
-			_ = json.Unmarshal([]byte(evidence), &result)
+	settings, signatureErr := reviewSignature("study", status, options)
+	var previous *intelligence.ExpectedPoints
+	if initial != "" && len(history) > 0 && signatureErr == nil {
+		key := studyPrefix(settings, initial, history)
+		app.verifyMu.Lock()
+		chance, found := app.studyChances[key]
+		app.verifyMu.Unlock()
+		if found {
+			previous = &chance
+			ctx = intelligence.WithPriorChance(ctx, previous)
 		}
 	}
-	if result.AlgorithmVersion != intelligence.ClassificationVersion {
+	payload, _ := json.Marshal([]any{settings, fen, played, initial, history, previous})
+	signature := fmt.Sprintf("%x", sha256.Sum256(payload))
+	var result intelligence.Review
+	var hit bool
+	if signatureErr == nil && app.store != nil {
+		if evidence, cacheErr := app.store.MoveClassification(ctx, signature); cacheErr == nil {
+			result, hit = decodeStudyReview(evidence, played)
+			if !hit {
+				log.Print("Discarding invalid study review cache entry")
+			}
+		} else if !errors.Is(cacheErr, sql.ErrNoRows) && ctx.Err() == nil {
+			log.Printf("Study review cache read failed: %v", cacheErr)
+		}
+	}
+	if !hit {
 		if initial != "" {
 			result, err = detector.ReviewPositionWithHistory(ctx, fen, played, initial, history)
 		} else {
@@ -145,9 +199,11 @@ func (app *App) reviewStudyMove(id, fen, played, initial string, history []strin
 			result.Analysis = &intelligence.GameReviewSource{Engine: status.Name, Config: status.Config, Options: options, SavedAt: time.Now().UTC().Format(time.RFC3339)}
 		}
 		if err == nil && ctx.Err() == nil && signatureErr == nil && app.store != nil &&
-			result.Class != intelligence.Unclassified && result.Confidence != "provisional" && app.engine.Status().Revision == status.Revision {
+			result.Stable() && app.engine.Status().Revision == status.Revision {
 			if evidence, marshalErr := json.Marshal(result); marshalErr == nil {
-				_ = app.store.SaveMoveClassification(ctx, signature, string(evidence))
+				if saveErr := app.store.SaveMoveClassification(ctx, signature, string(evidence)); saveErr != nil && ctx.Err() == nil {
+					log.Printf("Study review cache write failed: %v", saveErr)
+				}
 			}
 		}
 	}
@@ -159,6 +215,16 @@ func (app *App) reviewStudyMove(id, fen, played, initial string, history []strin
 	}
 	app.verifyMu.Lock()
 	if err == nil && ctx.Err() == nil && app.taskID == id {
+		if initial != "" && signatureErr == nil {
+			key := studyPrefix(settings, initial, append(slices.Clone(history), played))
+			if app.studyChances == nil || len(app.studyChances) >= 2048 {
+				app.studyChances = make(map[[32]byte]intelligence.ExpectedPoints)
+			}
+			delete(app.studyChances, key)
+			if chance := result.PriorChance(); chance != nil {
+				app.studyChances[key] = *chance
+			}
+		}
 		app.lastReview = &verifiedReview{fen: fen, played: played, review: result}
 	}
 	app.verifyMu.Unlock()

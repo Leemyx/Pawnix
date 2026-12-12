@@ -94,7 +94,7 @@ func (app *App) explainVerifiedMove(id, fen, uci, focus string, allowModel bool)
 		evidence = append(intelligence.PlanCoachingFacts(fen, move.UCI), evidence...)
 	}
 	input.Facts = focusedFacts(focus, objective, line, move.PV, evidence)
-	return app.explainCoach(id, input, allowModel)
+	return app.explainCoach(id, input, allowModel, move.UCI, move.PV)
 }
 
 func (app *App) ExplainReviewedMove(id, fen, played, focus string) (coach.Explanation, error) {
@@ -156,7 +156,10 @@ func (app *App) explainReviewedMove(id, fen, played, focus string, allowModel bo
 		evidence = append(evidence, intelligence.CoachingFact{Kind: intelligence.EvidenceSacrifice, Text: fmt.Sprintf("Verified sacrifice: %s, with acceptance %s and %s.", exceptional.SAN, sacrifice.Acceptance.SAN, sacrifice.Compensation)})
 	}
 	input.Facts = focusedFacts(focus, objective, "Played continuation: "+strings.Join(actual.Variation, " "), actual.Variation, evidence)
-	return app.explainCoach(id, input, allowModel)
+	if lesson := review.MateLesson(); lesson != "" {
+		input.Facts = append([]string{lesson}, input.Facts...)
+	}
+	return app.explainCoach(id, input, allowModel, actual.UCI, actual.Variation)
 }
 
 func scoreFact(san string, depth int, score engine.Score) string {
@@ -218,7 +221,7 @@ func focusedFacts(focus string, objective []string, line string, pv []string, ev
 	return facts
 }
 
-func (app *App) explainCoach(id string, input coach.Context, allowModel bool) (coach.Explanation, error) {
+func (app *App) explainCoach(id string, input coach.Context, allowModel bool, played string, variation []string) (coach.Explanation, error) {
 	switch input.Focus {
 	case "Strength", "Threats", "Reply", "Plan", "Sacrifice", "Practicality":
 	default:
@@ -259,6 +262,17 @@ func (app *App) explainCoach(id string, input coach.Context, allowModel bool) (c
 		}
 	}
 	result := coach.Explain(ctx, config, input)
+	if (config.Level == "Beginner" || config.Level == "") && result.Mode == "Verified evidence" {
+		if cue := intelligence.BeginnerCue(input.FEN, played, variation); cue != "" {
+			limit := 4
+			if config.Length == "Brief" {
+				limit = 2
+			}
+			// Preserve the answer to the selected question first.
+			result.Facts = slices.Insert(result.Facts, min(1, len(result.Facts)), cue)
+			result.Facts = result.Facts[:min(limit, len(result.Facts))]
+		}
+	}
 	if !allowModel {
 		result.Mode = "Offline Coach"
 	} else if config.Model == "" && note == "" {

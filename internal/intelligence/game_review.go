@@ -73,8 +73,8 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 			review = saved[i]
 		} else {
 			reviewContext := context.WithValue(withGameHistory(ctx, positions, moves, i), bookEligibilityKey{}, inBook)
-			if i > 0 && result.Moves[i-1].Confidence != "provisional" {
-				reviewContext = context.WithValue(reviewContext, priorMovePointsKey{}, result.Moves[i-1].WinChance)
+			if i > 0 {
+				reviewContext = WithPriorChance(reviewContext, result.Moves[i-1].PriorChance())
 			}
 			review, err = d.review(reviewContext, pos, played)
 			if err != nil {
@@ -106,10 +106,10 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 			metrics[key] = row
 		}
 		row.Moves++
-		if review.Class == Blunder && review.Confidence != "provisional" {
+		if review.Class == Blunder && review.Stable() {
 			row.Blunders++
 		}
-		if review.LossCP != nil {
+		if review.LossCP != nil && review.Stable() {
 			points := 100 * math.Exp(-float64(*review.LossCP)/150)
 			quality += points
 			row.Quality += points

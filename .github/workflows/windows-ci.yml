@@ -40,3 +40,5 @@ jobs:
       - name: Test frontend
         working-directory: frontend
         run: npm test
+      - name: Package and verify Windows archive
+        run: ./scripts/package-windows.ps1

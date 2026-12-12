@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Chess } from 'chess.js'
-import { boardIndicatorPosition, consumeClassificationAnimation } from '../src/chess/classificationPresentation.ts'
+import { boardIndicatorPosition, consumeClassificationAnimation, expectedPointsRole } from '../src/chess/classificationPresentation.ts'
 import { parsePreferences } from '../src/preferences.ts'
+
+test('preserved wins identify the grading evidence without relabelling older reviews', () => {
+  assert.equal(expectedPointsRole({ MissedMate: 1, GradingModel: 'win-percent' }), 'Grading basis · Missed mate')
+  assert.equal(expectedPointsRole({ GradingModel: 'stockfish-wdl' }), 'Experimental grading')
+  assert.equal(expectedPointsRole({}), 'Diagnostic')
+})
 
 test('destination badge follows both orientations, including underpromotion', () => {
   const board = new Chess('7k/P7/8/8/8/8/8/6K1 w - - 0 1')

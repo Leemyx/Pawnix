@@ -51,6 +51,51 @@ func TestCoachUsesStoredReviewAndOptionalProfileOffline(t *testing.T) {
 	}
 }
 
+func TestOfflineCoachMissedMate(t *testing.T) {
+	store, err := storage.Open(t.Context(), filepath.Join(t.TempDir(), "finish.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	app := App{ctx: t.Context(), store: store}
+	if _, err := app.SaveCoachConfig(coach.Config{Length: "Brief"}); err != nil {
+		t.Fatal(err)
+	}
+	const fen = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2"
+	app.lastReview = &verifiedReview{fen: fen, played: "b8c6", review: intelligence.Review{
+		Played: &intelligence.Candidate{UCI: "b8c6", SAN: "Nc6", Variation: []string{"Nc6", "d3"}},
+		Best:   &intelligence.Candidate{UCI: "d8h4", SAN: "Qh4#", Variation: []string{"Qh4#"}},
+		Class:  intelligence.Excellent, MissedMate: 1,
+	}}
+	got, err := app.ExplainReviewedMoveOffline("finish", fen, "b8c6", "Plan")
+	if err != nil || len(got.Facts) == 0 || !strings.Contains(got.Facts[0], "Qh4#") || !strings.Contains(got.Facts[0], "winning") {
+		t.Fatalf("missed finish lesson: %+v, %v", got, err)
+	}
+}
+
+func TestOfflineCoachLevelChangesInstruction(t *testing.T) {
+	store, err := storage.Open(t.Context(), filepath.Join(t.TempDir(), "level.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	app := App{ctx: t.Context(), store: store}
+	const fen = "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2"
+	app.lastReview = &verifiedReview{fen: fen, played: "g2g4", review: intelligence.Review{
+		Played: &intelligence.Candidate{UCI: "g2g4", SAN: "g4", Variation: []string{"g4", "Qh4#"}},
+		Best:   &intelligence.Candidate{UCI: "b1c3", SAN: "Nc3"}, Class: intelligence.Blunder,
+	}}
+	for _, level := range []string{"Beginner", "Advanced"} {
+		if _, err := app.SaveCoachConfig(coach.Config{Length: "Brief", Level: level}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := app.ExplainReviewedMoveOffline("level", fen, "g2g4", "Reply")
+		if err != nil || strings.Contains(strings.Join(got.Facts, " "), "checkmate with the queen") != (level == "Beginner") {
+			t.Fatalf("%s cue: %+v %v", level, got, err)
+		}
+	}
+}
+
 func TestExplicitOfflineCoachSkipsConfiguredModel(t *testing.T) {
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

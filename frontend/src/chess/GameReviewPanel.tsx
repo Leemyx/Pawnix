@@ -189,7 +189,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
             {selected.DefensiveResource && <p>Stockfish found an exceptional defensive resource.</p>}
           </details>
           </>}
-          {practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
+          {selected.Confidence !== 'provisional' && practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
         </div>}
       </>}
       {continuation && <ContinuationDialog {...continuation} orientation={orientation} onClose={() => setContinuation(undefined)} />}

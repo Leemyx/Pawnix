@@ -3,6 +3,11 @@ import type { Preferences } from '../preferences'
 
 type Motion = Preferences['classificationAnimationMode']
 
+export function expectedPointsRole(review: { MissedMate?: number; GradingModel?: string }) {
+  if (review.MissedMate) return 'Grading basis · Missed mate'
+  return review.GradingModel === 'stockfish-wdl' ? 'Experimental grading' : 'Diagnostic'
+}
+
 export function boardIndicatorPosition(order: readonly Square[], destination: Square) {
   const index = order.indexOf(destination)
   if (index < 0) return undefined

@@ -47,20 +47,38 @@ func (d *Detector) competitive(color chess.Color, candidates []Candidate, candid
 		materiallyWorse(color, *candidate, candidates[0], d.options.NearBestCP+1) {
 		return false
 	}
+	return d.decisiveAlternative(color, candidates, candidate) == nil
+}
+
+func (d *Detector) decisiveAlternative(color chess.Color, candidates []Candidate, candidate *Candidate) *Candidate {
 	winning := d.options.WinningCP
 	if candidate.Score.Kind == "mate" && relative(color, candidate.Score) > 0 {
 		winning *= 2
 	}
 	for _, alternative := range candidates {
 		if alternative.UCI != candidate.UCI && defensible(color, alternative, winning) {
-			return false
+			return &alternative
 		}
 	}
-	return true
+	return nil
 }
 
 func grade(color chess.Color, candidates []Candidate, played string, opts Options) Review {
 	return gradeWithPrior(color, candidates, played, opts, nil)
+}
+
+// A mate score saturates Win%. Only override that comparison when the
+// alternative has independent outcome evidence, never a cp-derived estimate.
+func retainedWinAfterMate(color chess.Color, best, move Candidate, opts Options) bool {
+	if best.Score.Kind != "mate" || relative(color, best.Score) <= 0 ||
+		move.Score.Kind != "cp" || best.Depth != move.Depth {
+		return false
+	}
+	if move.Score.Tablebase {
+		return relative(color, move.Score) > 0
+	}
+	score, approximate := expectedScore(color, move.Score)
+	return !approximate && relative(color, move.Score) >= opts.WinningCP && score >= .85
 }
 
 func gradeWithPrior(color chess.Color, candidates []Candidate, played string, opts Options, previous *ExpectedPoints) Review {
@@ -92,6 +110,12 @@ func gradeWithPrior(color chess.Color, candidates []Candidate, played string, op
 	r.GradingModel = WinPercentModel
 	if opts.GradingModel == StockfishWDLModel {
 		r.GradingModel = StockfishWDLModel
+	}
+	if retainedWinAfterMate(color, best, move, opts) {
+		r.MissedMate = relative(color, best.Score)
+		r.Class = opts.pointThresholds().grade(points.Loss)
+		r.Evidence = []string{r.MateLesson()}
+		return r
 	}
 	if r.GradingModel == WinPercentModel {
 		r.Class = winPercentGrade(color, candidates, move, chance, opts, previous)
