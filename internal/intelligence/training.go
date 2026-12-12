@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"chessnexus/internal/engine"
+	"chessnexus/internal/gamepgn"
 	"github.com/corentings/chess/v2"
 )
 
@@ -37,7 +38,7 @@ func (d *Detector) ExerciseFromGame(ctx context.Context, pgn, side string, style
 		return nil, err
 	}
 	game := chess.NewGame(load)
-	if game.Outcome() == chess.NoOutcome {
+	if gamepgn.Outcome(game, pgn) == chess.NoOutcome {
 		return nil, errors.New("training requires a completed game")
 	}
 	moves, positions := game.Moves(), game.Positions()
@@ -101,7 +102,7 @@ func (d *Detector) ExerciseAtPly(ctx context.Context, pgn string, ply int) (*Tra
 		return nil, "", err
 	}
 	game := chess.NewGame(load)
-	if game.Outcome() == chess.NoOutcome {
+	if gamepgn.Outcome(game, pgn) == chess.NoOutcome {
 		return nil, "", errors.New("training requires a completed game")
 	}
 	moves := game.Moves()

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"chessnexus/internal/gamepgn"
 	"chessnexus/internal/storage"
 	"github.com/corentings/chess/v2"
 )
@@ -268,10 +269,7 @@ func ParseCompletedPGN(pgn, timeClass string) (storage.GameInput, bool) {
 		return storage.GameInput{}, false
 	}
 	game := chess.NewGame(load)
-	result := string(game.Outcome())
-	if result == "*" {
-		result = strings.TrimSpace(game.GetTagPair("Result"))
-	}
+	result := string(gamepgn.Outcome(game, pgn))
 	if result != "1-0" && result != "0-1" && result != "1/2-1/2" {
 		return storage.GameInput{}, false
 	}

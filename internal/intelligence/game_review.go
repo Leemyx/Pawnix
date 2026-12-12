@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"chessnexus/internal/engine"
+	"chessnexus/internal/gamepgn"
 	"chessnexus/internal/storage"
 	"github.com/corentings/chess/v2"
 )
@@ -43,7 +44,7 @@ func (d *Detector) ResumeGameReview(ctx context.Context, pgn string, saved []Rev
 	}
 	game := chess.NewGame(load)
 	moves, positions := game.Moves(), game.Positions()
-	switch game.Outcome() {
+	switch gamepgn.Outcome(game, pgn) {
 	case chess.WhiteWon, chess.BlackWon, chess.Draw:
 	default:
 		return GameReview{}, errors.New("review requires a completed game")

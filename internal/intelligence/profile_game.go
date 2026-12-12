@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"chessnexus/internal/gamepgn"
 	"chessnexus/internal/storage"
 	"github.com/corentings/chess/v2"
 )
@@ -46,7 +47,7 @@ func (d *Detector) ProfileGame(ctx context.Context, source storage.ProfileGame, 
 	}
 	game := chess.NewGame(load)
 	moves, positions := game.Moves(), game.Positions()
-	switch game.Outcome() {
+	switch gamepgn.Outcome(game, pgn) {
 	case chess.WhiteWon, chess.BlackWon, chess.Draw:
 	default:
 		return ProfileGameResult{}, errors.New("the profile uses completed games")

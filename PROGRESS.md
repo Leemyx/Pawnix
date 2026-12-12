@@ -13,6 +13,18 @@ Increment A analyzes basic board cues and starts from a FEN snapshot. The import
 
 
 
+
+
+## 2026-12-06 — Drawn PGN review
+
+The Go PGN reader could return an unfinished outcome for a game terminated by 1/2-1/2. Completed-game review and the other PGN consumers now recover the recorded outcome after legal replay. Tests cover draws with and without a Result tag, unfinished movetext, misleading comments, and saving a Stockfish report for a previously imported draw. The full Go suite with Stockfish 19 and Syzygy, Go vet, 74 frontend tests, TypeScript checking and the Windows x64 Wails build passed.
+
+
+## 2026-12-06 — Manual analysis for saved games
+
+Analysis Lab lets players replay completed saved games before starting Stockfish review. Analyze game runs the full report once and uses the existing pause and checkpoint controls. After completion, moving through the game reads the saved grades immediately. Explicit Engine and Compare views still offer current-position analysis. The Go suite, Go vet, 74 frontend tests, TypeScript checking and the Windows x64 Wails build passed.
+
+
 ## 2026-12-06 — Automatic public game sync
 
 Settings links one public Chess.com username and one public Lichess username. Linking validates the public profile and starts an initial import. Overview and My Games request an incremental refresh on entry, My Games shows sync status and counts, and a ten-minute background ticker runs while Pawnix is open. Imports reuse PGN validation and SQLite deduplication and retain provider IDs, players, ratings, timestamps and URLs. Existing reviews and imported games remain available after unlinking.

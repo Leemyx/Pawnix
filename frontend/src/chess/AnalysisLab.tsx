@@ -84,6 +84,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const [savedStudy, setSavedStudy] = useState<Study>()
   const reviewTask = useGameReview(active ? gameId : undefined)
   const loading = gameId !== undefined && gameId !== openedGame
+  const completedSavedGame = Boolean(gameId && study === savedStudy && study.result !== '*' && study.moves.length)
   const [busy, setBusy] = useState(false)
   const { preferences, update } = usePreferences()
   const t = (key: Message) => message(preferences.language, key)
@@ -139,7 +140,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const moveClass = playedReview?.Played?.UCI === study.moves[ply - 1]?.lan ? playedReview?.Class : undefined
   const analyzedScore = playedReview?.Played?.Score
   const reviewScore = analyzedScore?.kind ? analyzedScore : ply === 0 ? savedReview?.moves[0]?.Best?.Score : undefined
-  const queuedGrade = Boolean(active && !loading && stockfishReady && preferences.moveClassifications &&
+  const queuedGrade = Boolean(active && !loading && !completedSavedGame && stockfishReady && preferences.moveClassifications &&
     !reviewTask.busy && currentMove && !moveClass && !requestedMoves.current.has(currentMove))
   function classify(move: Move) {
     requestedMoves.current.add(move)
@@ -153,7 +154,15 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
     const timer = window.setTimeout(() => classify(currentMove), 240)
     return () => window.clearTimeout(timer)
   }, [queuedGrade, currentMove, moveReviewTask.busy])
-  const analysis = usePositionAnalysis(fen, legal.length, active && !loading && !reviewTask.busy && !queuedGrade && !moveReviewTask.busy, engineStatus, engineName)
+  const canReview = active && !loading && completedSavedGame
+  const canCompare = active && !loading && !reviewTask.busy && !moveReviewTask.busy
+  const availableViews: AnalysisView[] = canReview ? ['engine', 'moves', 'review', 'compare'] : ['engine', 'moves', 'compare']
+  const requestedView = panelChoice?.gameId === gameId ? panelChoice?.panel : undefined
+  const view = requestedView && availableViews.includes(requestedView) && (requestedView !== 'compare' || canCompare)
+    ? requestedView : canReview ? 'review' : 'engine'
+
+  const liveEngine = !completedSavedGame || view === 'engine' || view === 'compare'
+  const analysis = usePositionAnalysis(fen, legal.length, active && liveEngine && !loading && !reviewTask.busy && !queuedGrade && !moveReviewTask.busy, engineStatus, engineName)
   const nativeLines = analysis.result?.lines
   const analysisId = analysis.result?.id
   const completed = analysis.result?.state === 'complete'
@@ -327,18 +336,22 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
   const players = [study.headers.White, study.headers.Black]
   const matchTitle = players.some((player) => player && player !== '?') ? players.map((player) => !player || player === '?' ? 'Unknown' : player).join(' vs ') : ''
 
-  const canReview = active && !loading && Boolean(gameId && study === savedStudy && study.result !== '*' && study.moves.length)
-  const canCompare = active && !loading && !reviewTask.busy && !moveReviewTask.busy
-  const availableViews: AnalysisView[] = canReview ? ['engine', 'moves', 'review', 'compare'] : ['engine', 'moves', 'compare']
-  const requestedView = panelChoice?.gameId === gameId ? panelChoice?.panel : undefined
-  const view = requestedView && availableViews.includes(requestedView) && (requestedView !== 'compare' || canCompare)
-    ? requestedView : canReview ? 'review' : 'engine'
 
   return (
     <>
       <div className="analysis-grid analysis-workbench" aria-busy={loading}>
         <div className="analysis-board-column">
           <section className="board-panel analysis-board-stage" aria-label={t('labPosition')}>
+            {canReview && !savedReview && <div className="analysis-game-action">
+              <button type="button" className="chess-button primary"
+                disabled={!stockfishReady || reviewTask.loadingSaved || reviewTask.busy || moveReviewTask.busy}
+                onClick={() => {
+                  setPanelChoice({ gameId, panel: 'review' })
+                  reviewTask.start()
+                }}>
+                {t(reviewTask.busy ? 'labAnalyzingGame' : 'labAnalyzeGame')}
+              </button>
+            </div>}
             <div className="board-status" role="status">
               <span className={'turn-marker ' + (chess.turn() === 'w' ? 'white-side' : 'black-side')} />
               <strong>{loading ? t('labLoading') : recorded || status.text}</strong>
@@ -361,7 +374,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
             </div>
             <MoveNavigation ply={ply} total={study.moves.length} loading={loading} onJump={jump} />
             <div className="board-controls">
-              {currentMove && (!moveClass || moveClass === 'Unclassified') && preferences.moveClassifications && !loading &&
+              {!completedSavedGame && currentMove && (!moveClass || moveClass === 'Unclassified') && preferences.moveClassifications && !loading &&
                 (moveReviewTask.busy ? <button type="button" className="chess-button" onClick={moveReviewTask.cancel}>
                   {t('openingCancelCheck')}
                 </button> : <button type="button" className="chess-button" disabled={!stockfishReady || reviewTask.busy}
@@ -464,7 +477,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, engineSta
           <div hidden={view !== 'review'}>
             {canReview && gameId &&
               <GameReviewPanel key={gameId} gameId={gameId} gameMoves={study.moves} ply={ply} onJump={jump} perspective={perspective}
-                orientation={orientation} task={reviewTask} stockfishReady={stockfishReady} />}
+                orientation={orientation} task={reviewTask} stockfishReady={stockfishReady} showStartButton={Boolean(savedReview)} />}
           </div>
           <div hidden={view !== 'compare'}>
             {canCompare && <ComparisonPanel key={comparisonKey} fen={fen}

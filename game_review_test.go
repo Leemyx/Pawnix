@@ -102,6 +102,20 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 	if count, err := app.SavedGameReviewProgress(game.FirstID); err != nil || count != 0 {
 		t.Fatalf("visible progress after completion = %d, %v", count, err)
 	}
+
+	drawn, err := app.store.SaveGames(ctx, []storage.GameInput{{
+		Result: "1/2-1/2", InitialFEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+		PGN: "1. e4 e5 1/2-1/2", Moves: []string{"e2e4", "e7e5"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.reviewSavedGame("draw", drawn.FirstID, nil); err != nil {
+		t.Fatalf("saved draw was rejected: %v", err)
+	}
+	if report, err := app.LoadSavedGameReview(drawn.FirstID); err != nil || report == nil || len(report.Moves) != 2 {
+		t.Fatalf("saved draw review: %+v, %v", report, err)
+	}
 }
 
 func TestLoadSavedGameReviewWithoutEngineAfterReopen(t *testing.T) {

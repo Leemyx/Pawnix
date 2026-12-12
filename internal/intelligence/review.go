@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"chessnexus/internal/engine"
+	"chessnexus/internal/gamepgn"
 	"github.com/corentings/chess/v2"
 )
 
@@ -188,7 +189,7 @@ func (d *Detector) ReviewCompletedGameMove(ctx context.Context, pgn string, ply 
 	}
 	game := chess.NewGame(load)
 	moves := game.Moves()
-	if game.Outcome() == chess.NoOutcome || ply < 0 || ply >= len(moves) {
+	if gamepgn.Outcome(game, pgn) == chess.NoOutcome || ply < 0 || ply >= len(moves) {
 		return Review{}, errors.New("select a move from a completed game")
 	}
 	position := game.Positions()[ply]

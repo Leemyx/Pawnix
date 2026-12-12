@@ -14,6 +14,20 @@ type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof Revie
 
 export function useGameReview(gameId?: number) {
   const task = useStudyTask<CompletedReview>()
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
+
+  function start() {
+    if (gameId === undefined || task.busy) return
+    setProgress({ done: 0, total: 0 })
+    void task.run(async (id) => {
+      const off = EventsOn('chess:game-review:' + id, setProgress)
+      try {
+        return { gameId, review: await ReviewSavedGame(id, gameId) }
+      } finally {
+        off()
+      }
+    })
+  }
   const [stored, setStored] = useState<{ gameId: number; result?: CompletedReview; error?: string }>()
   useEffect(() => {
     if (gameId === undefined) {
@@ -37,7 +51,7 @@ export function useGameReview(gameId?: number) {
   }, [task.result])
 
   const matching = stored?.gameId === gameId ? stored : undefined
-  return { ...task, loadingSaved: gameId !== undefined && !matching,
+  return { ...task, start, progress, loadingSaved: gameId !== undefined && !matching,
     result: matching?.result, error: task.error || matching?.error }
 }
 
@@ -57,7 +71,7 @@ function SaveMistakeControl({ gameId, ply, stockfishReady }: { gameId: number; p
   </div>
 }
 
-export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, orientation, task, stockfishReady, autoStart = false }: {
+export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, orientation, task, stockfishReady, autoStart = false, showStartButton = true }: {
   gameId: number
   gameMoves: readonly Move[]
   ply: number
@@ -67,11 +81,11 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
   task: ReturnType<typeof useGameReview>
   stockfishReady: boolean
   autoStart?: boolean
+  showStartButton?: boolean
 }) {
-  const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [savedProgress, setSavedProgress] = useState<{ done: number; error?: string }>()
   const [continuation, setContinuation] = useState<{ moves: Move[]; title: string }>()
-  const { busy, cancel } = task
+  const { busy, cancel, progress, start } = task
   const result = task.result?.gameId === gameId ? task.result.review : undefined
   const selected = result?.moves[ply - 1]
   const played = selected?.Played
@@ -97,18 +111,6 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
     return () => { current = false }
   }, [gameId, stockfishReady, busy])
 
-  function start() {
-    setProgress({ done: 0, total: 0 })
-    void task.run(async (id) => {
-      const off = EventsOn('chess:game-review:' + id, setProgress)
-      try {
-        return { gameId, review: await ReviewSavedGame(id, gameId) }
-      } finally {
-        off()
-      }
-    })
-  }
-
   useEffect(() => {
     if (autoStart && stockfishReady && !task.loadingSaved && !result && savedProgress?.done === 0 && !savedProgress.error && !autoStarted.current) {
       autoStarted.current = true
@@ -127,7 +129,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
         <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />
         <span role="status">{progress.done} / {progress.total || '…'} half-moves</span>
         <button className="chess-button" type="button" onClick={cancel}>Pause analysis</button>
-      </div> : <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady || task.loadingSaved || !savedProgress}>
+      </div> : showStartButton && <button className="chess-button" type="button" onClick={start} disabled={!stockfishReady || task.loadingSaved || !savedProgress}>
         {savedProgress?.done ? 'Resume analysis' : result ? 'Reanalyze with Stockfish' : 'Analyze every move'}
       </button>}
       {!busy && Boolean(savedProgress?.done) &&

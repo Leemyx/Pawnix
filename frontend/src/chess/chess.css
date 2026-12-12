@@ -9,6 +9,7 @@
 .analysis-board-column, .analysis-inspector { min-width: 0; display: grid; gap: 12px; }
 .analysis-board-stage .teaching-board { width: 100%; max-width: none; margin-inline: 0; }
 .analysis-board-stage .board-status strong { flex: 0 1 auto; }
+.analysis-game-action { margin-bottom: 10px; }
 .analysis-opening { margin: 0 2px 10px; color: var(--muted); font-size: 13px; }
 .analysis-opening strong { color: var(--text); }
 .analysis-views {

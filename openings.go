@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"chessnexus/internal/gamepgn"
 	"chessnexus/internal/intelligence"
 	"github.com/corentings/chess/v2"
 )
@@ -44,14 +45,15 @@ func (app *App) OpeningGames(player string) ([]OpeningGame, error) {
 		}
 		game := chess.NewGame(load)
 		positions, moves := game.Positions(), game.Moves()
-		if len(moves) == 0 || positions[0].String() != initial || game.Outcome() == chess.NoOutcome {
+		outcome := gamepgn.Outcome(game, pgn)
+		if len(moves) == 0 || positions[0].String() != initial || outcome == chess.NoOutcome {
 			continue
 		}
 		prefix := make([]string, 0, min(24, len(moves)))
 		for i, move := range moves[:min(24, len(moves))] {
 			prefix = append(prefix, notation.Encode(positions[i], move))
 		}
-		results = append(results, OpeningGame{ID: record.ID, Side: record.Side, Result: string(game.Outcome()), Moves: prefix})
+		results = append(results, OpeningGame{ID: record.ID, Side: record.Side, Result: string(outcome), Moves: prefix})
 	}
 	return results, ctx.Err()
 }

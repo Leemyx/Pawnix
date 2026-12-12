@@ -79,3 +79,32 @@ func TestStockfishCompleteGameReview(t *testing.T) {
 		t.Fatalf("phase metrics diverge from the complete game: %+v", result.Metrics)
 	}
 }
+
+func TestReviewCompletedDrawPGN(t *testing.T) {
+	detector, err := NewDetector(incompleteAnalyzer{}, DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pgn := range []string{
+		"1. e4 e5 1/2-1/2",
+		"[Result \"1/2-1/2\"]\n\n1. e4 e5 1/2-1/2 {Draw agreed.}",
+		"[Result \"1/2-1/2\"]\n\n1. e4 e5",
+	} {
+		review, err := detector.ReviewGame(t.Context(), pgn, nil)
+		if err != nil || len(review.Moves) != 2 {
+			t.Fatalf("%q: got %d reviews, %v", pgn, len(review.Moves), err)
+		}
+		if _, err := detector.ReviewCompletedGameMove(t.Context(), pgn, 0); err != nil {
+			t.Fatalf("reviewing drawn game move: %v", err)
+		}
+	}
+	for _, pgn := range []string{
+		"1. e4 e5 {This variation can end 1/2-1/2}",
+		"1. e4 e5 ; 1/2-1/2",
+		"[Result \"1/2-1/2\"]\n\n1. e4 e5 *",
+	} {
+		if _, err := detector.ReviewGame(t.Context(), pgn, nil); err == nil {
+			t.Fatalf("accepted unfinished game %q", pgn)
+		}
+	}
+}
