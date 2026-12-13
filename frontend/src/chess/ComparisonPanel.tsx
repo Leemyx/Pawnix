@@ -1,3 +1,4 @@
+import { MoveToken, MoveLine } from './MovePreview'
 import { useEffect, useState } from 'react'
 import type { Color } from 'chess.js'
 import { CompareStudyPosition, ExplainReviewedMove, ExplainReviewedMoveOffline, ExplainVerifiedMove, ExplainVerifiedMoveOffline,
@@ -154,8 +155,8 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
         <p className="engine-summary">{comparison.sources?.join(' · ')}{comparison.unavailable?.length ? ' · Unavailable: ' + comparison.unavailable.join(', ') : ''}</p>
         {!comparison.moves?.length && <p className="engine-summary">No verified moves for this style.</p>}
         {comparison.moves?.map((move) => <details className="comparison-result" key={move.uci}>
-          <summary>{move.san} · {formatScore(move.score, perspective)}{move.lossCP != null ? ' · ' + move.lossCP + ' cp loss' : ''}</summary>
-          <p>{move.pv.join(' ')}</p>
+          <summary><MoveToken fen={fen}>{move.san}</MoveToken> · {formatScore(move.score, perspective)}{move.lossCP != null ? ' · ' + move.lossCP + ' cp loss' : ''}</summary>
+          <p><MoveLine fen={fen} line={move.pv} /></p>
           <p>{move.sources?.length ? 'Proposed by ' + move.sources.join(', ') : 'Legal move shortlist'} · {move.confidence} · Depth {move.depth}</p>
           <dl className="comparison-scores">
             {([['Aggression', move.scores.aggression], ['Defense', move.scores.defense], ['Tactical', move.scores.tactical],
@@ -187,7 +188,7 @@ export function ComparisonPanel({ fen, ready, positionBusy, style, perspective, 
           onClick={() => void explanation.run(async (id) => ({
             move: 'review', focus, mode, result: await explainReview(id, previous.before, previous.lan, focus),
           }))}>Explain {previous.san}</button>}
-        <MoveExplanationPanel review={review} showLabel={false} />
+        <MoveExplanationPanel fen={previous?.before} review={review} showLabel={false} />
         {showExplanation('review')}
       </>}
     </section>

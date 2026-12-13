@@ -148,6 +148,9 @@ func (d *Detector) VerifyTrainingAlternative(ctx context.Context, pos *chess.Pos
 	if err != nil {
 		return false, err
 	}
+	if len(best) == 0 || !validTrainingScore(best[0].Score) {
+		return false, engine.ErrIncompleteSearch
+	}
 	roots := []string{move}
 	for _, root := range []string{best[0].UCI, solution} {
 		if slices.Contains(roots, root) {
@@ -159,19 +162,50 @@ func (d *Detector) VerifyTrainingAlternative(ctx context.Context, pos *chess.Pos
 	if err != nil {
 		return false, err
 	}
-	if lines[0].Depth < d.options.ProbeDepth {
+	if len(lines) == 0 || lines[0].Depth < d.options.ProbeDepth {
 		return false, errors.New("Stockfish reached insufficient depth to grade the alternative")
 	}
 	answer := find(lines, move)
-	if answer == nil {
-		return false, errors.New("Stockfish did not verify the submitted move")
+	if answer == nil || !validTrainingScore(answer.Score) {
+		return false, engine.ErrIncompleteSearch
+	}
+	for _, root := range roots[1:] {
+		line := find(lines, root)
+		if line == nil || !validTrainingScore(line.Score) {
+			return false, engine.ErrIncompleteSearch
+		}
+	}
+	// Do not record an attempt if restricting the roots lost a forced win.
+	if best[0].Score.Kind == "mate" && relative(pos.Turn(), best[0].Score) > 0 &&
+		(lines[0].Score.Kind != "mate" || relative(pos.Turn(), lines[0].Score) <= 0) {
+		return false, engine.ErrIncompleteSearch
 	}
 	return acceptableTrainingScore(pos.Turn(), answer.Score, lines[0].Score), nil
 }
 
+func validTrainingScore(score engine.Score) bool {
+	return score.Kind == "cp" || score.Kind == "draw" || (score.Kind == "mate" && score.Value != 0)
+}
+
 func acceptableTrainingScore(turn chess.Color, answer, best engine.Score) bool {
+	if !validTrainingScore(answer) || !validTrainingScore(best) {
+		return false
+	}
+	// Normalize terminal draws only for the existing training comparison.
+	// Keep the original score kind intact in the saved engine evidence.
+	if answer.Kind == "draw" {
+		answer = engine.Score{Kind: "cp"}
+	}
+	if best.Kind == "draw" {
+		best = engine.Score{Kind: "cp"}
+	}
 	got, want := relative(turn, answer), relative(turn, best)
 	if answer.Kind == "cp" && best.Kind == "cp" {
+		if answer.Tablebase && best.Tablebase {
+			a, _ := expectedScore(turn, answer)
+			b, _ := expectedScore(turn, best)
+			return a >= b
+		}
 		return want-got <= 45 && (want < -80 || got >= -80) && (want < 150 || got >= 150)
 	}
 	if best.Kind == "mate" && want > 0 {

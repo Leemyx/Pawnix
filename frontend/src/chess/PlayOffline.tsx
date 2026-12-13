@@ -308,7 +308,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
       {(saveError || ongoing && (task.error || engineError)) && <p role="alert">{saveError || task.error || engineError}</p>}
       {awaitingSave && <p role="status">Saving completed game…</p>}
     </section>}
-    {match && (!ongoing || liveEnabled) && <MoveList moves={match.study.moves} ply={shown} visible={active} provisional={!currentGame || !review.result}
+    {match && (!ongoing || liveEnabled) && <MoveList side={match.color} moves={match.study.moves} ply={shown} visible={active} provisional={!currentGame || !review.result}
       onJump={next => setCursor(next === ply ? undefined : next)}
       reviews={preferences.moveClassifications && preferences.historyClassifications
         ? match.study.moves.map((_, index) => review.result?.gameId === currentGame && currentGame

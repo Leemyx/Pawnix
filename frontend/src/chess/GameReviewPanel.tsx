@@ -1,3 +1,4 @@
+import { MoveLine, MoveToken } from './MovePreview'
 import { useEffect, useRef, useState } from 'react'
 import type { Color, Move } from 'chess.js'
 import { LoadSavedGameReview, ReviewSavedGame, SaveGameMistakeExercise, SavedGameReviewProgress } from '../../wailsjs/go/main/App'
@@ -9,11 +10,20 @@ import { errorMessage, replaySAN } from './study'
 import { ContinuationDialog } from './ContinuationDialog'
 import { MoveExplanationPanel } from './MoveClassification'
 import { ClassificationSummary } from './ClassificationSummary'
+import { usePreferences } from '../preferencesContext'
+import { message } from '../localization'
 
 type CompletedReview = { gameId: number; review: Awaited<ReturnType<typeof ReviewSavedGame>> }
 
 export function useGameReview(gameId?: number) {
   const task = useStudyTask<CompletedReview>()
+  const [fast, setFast] = useState(() => {
+    try { return localStorage.getItem('pawnix.fastReview') === 'true' } catch { return false }
+  })
+  function chooseFast(enabled: boolean) {
+    setFast(enabled)
+    try { localStorage.setItem('pawnix.fastReview', String(enabled)) } catch { /* Session only. */ }
+  }
   const [progress, setProgress] = useState({ done: 0, total: 0 })
 
   function start() {
@@ -22,7 +32,7 @@ export function useGameReview(gameId?: number) {
     void task.run(async (id) => {
       const off = EventsOn('chess:game-review:' + id, setProgress)
       try {
-        return { gameId, review: await ReviewSavedGame(id, gameId) }
+        return { gameId, review: await ReviewSavedGame(id, gameId, fast) }
       } finally {
         off()
       }
@@ -51,7 +61,7 @@ export function useGameReview(gameId?: number) {
   }, [task.result])
 
   const matching = stored?.gameId === gameId ? stored : undefined
-  return { ...task, start, progress, loadingSaved: gameId !== undefined && !matching,
+  return { ...task, start, progress, fast, chooseFast, loadingSaved: gameId !== undefined && !matching,
     result: matching?.result, error: task.error || matching?.error }
 }
 
@@ -59,15 +69,17 @@ const practiceClasses = new Set(['Blunder', 'Mistake', 'Missed Opportunity', 'Mi
 
 function SaveMistakeControl({ gameId, ply, stockfishReady }: { gameId: number; ply: number; stockfishReady: boolean }) {
   const task = useStudyTask<Awaited<ReturnType<typeof SaveGameMistakeExercise>>>()
+  const { preferences: { language } } = usePreferences()
   return <div className="review-moments">
     <div className="coordinate-actions">
-      <button className="chess-button" type="button" disabled={!stockfishReady || task.busy || Boolean(task.result)}
-        onClick={() => void task.run((id) => SaveGameMistakeExercise(id, gameId, ply - 1))}>Save as exercise</button>
-      {task.busy && <button className="chess-button" type="button" onClick={task.cancel}>Cancel</button>}
+      {task.result ? <a className="chess-button primary" href={'#training/' + task.result.id}>{message(language, 'practiceSavedNow')}</a>
+        : <button className="chess-button" type="button" disabled={!stockfishReady || task.busy}
+          onClick={() => void task.run((id) => SaveGameMistakeExercise(id, gameId, ply - 1))}>{message(language, 'saveForTraining')}</button>}
+      {task.busy && <button className="chess-button" type="button" onClick={task.cancel}>{message(language, 'labCancel')}</button>}
     </div>
-    {task.busy && <p role="status">Verifying this move for practice…</p>}
+    {task.busy && <p role="status">{message(language, 'checkingExercise')}</p>}
     {task.error && <p role="alert">{task.error}</p>}
-    {task.result && <p role="status">Saved to <a href="#training">Daily Training</a> under Best.</p>}
+    {task.result && <p role="status">{message(language, 'savedForTraining')}</p>}
   </div>
 }
 
@@ -85,6 +97,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
 }) {
   const [savedProgress, setSavedProgress] = useState<{ done: number; error?: string }>()
   const [continuation, setContinuation] = useState<{ moves: Move[]; title: string }>()
+  const { preferences: { language } } = usePreferences()
   const { busy, cancel, progress, start } = task
   const result = task.result?.gameId === gameId ? task.result.review : undefined
   const selected = result?.moves[ply - 1]
@@ -103,13 +116,13 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
     setSavedProgress(undefined)
     if (!stockfishReady || busy) return
     let current = true
-    void SavedGameReviewProgress(gameId).then((done) => {
+    void SavedGameReviewProgress(gameId, task.fast).then((done) => {
       if (current) setSavedProgress({ done })
     }).catch((cause: unknown) => {
       if (current) setSavedProgress({ done: 0, error: errorMessage(cause) })
     })
     return () => { current = false }
-  }, [gameId, stockfishReady, busy])
+  }, [gameId, stockfishReady, busy, task.fast])
 
   useEffect(() => {
     if (autoStart && stockfishReady && !task.loadingSaved && !result && savedProgress?.done === 0 && !savedProgress.error && !autoStarted.current) {
@@ -125,6 +138,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
   return (
     <section className="panel notation-panel" aria-label="Completed game analysis">
       <h2>Completed game analysis</h2>
+      {showStartButton && <ReviewSpeed task={task} />}
       {busy ? <div className="notation-actions">
         <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />
         <span role="status">{progress.done} / {progress.total || '…'} half-moves</span>
@@ -139,7 +153,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
       {!stockfishReady && !result && !task.loadingSaved && <p>Set up Stockfish in Settings to run game analysis.</p>}
       {task.error && <p className="chess-message error" role="alert">{task.error}</p>}
       {result && graph && <>
-        {result.source && <p className="engine-summary">Saved review · {result.source.engine || 'Stockfish'}</p>}
+        {result.source && <p className="engine-summary">Saved review · {result.source.engine || 'Stockfish'} · {message(language, result.source.fast ? 'reviewFast' : 'reviewConfigured')}</p>}
         {result.accuracy && <p>Game accuracy · {(['white', 'black'] as const).flatMap((side) => {
           const value = result.accuracy?.[side]
           return value ? [`${side === 'white' ? 'White' : 'Black'} ${value.percent.toFixed(1)}% (${value.moves} moves)`] : []
@@ -171,7 +185,7 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
         </div>
         <ClassificationSummary key={gameId} reviews={result.moves} moves={gameMoves} ply={ply} onJump={onJump} />
         {selected && <div className="review-evidence">
-          <MoveExplanationPanel review={selected} perspective={perspective} />
+          <MoveExplanationPanel side={orientation} fen={reviewedPosition} review={selected} perspective={perspective} />
           {best && played && <>
           {(bestReplay || playedReplay) && <div className="coordinate-actions">
             {bestReplay && <button className="chess-button" type="button"
@@ -183,16 +197,25 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
             <summary>Analysis evidence</summary>
             <p>{explainScore(played.Score, perspective)}{selected.LossCP != null ? ' · ' + selected.LossCP + ' cp lost' : ''}</p>
             <p>{depth}</p>
-            <p>Best continuation {best.Variation.join(' ')}</p>
-            {played.UCI !== best.UCI && <p>Played continuation {played.Variation.join(' ')}</p>}
-            {selected.Exceptional && <p>{selected.Exceptional.SAN} · Brilliance {selected.Exceptional.Brilliance}/100</p>}
+            <p>Best continuation <MoveLine side={orientation} fen={reviewedPosition} line={best.Variation} /></p>
+            {played.UCI !== best.UCI && <p>Played continuation <MoveLine side={orientation} fen={reviewedPosition} line={played.Variation} /></p>}
+            {selected.Exceptional && <p><MoveToken fen={reviewedPosition} side={orientation}>{selected.Exceptional.SAN}</MoveToken> · Brilliance {selected.Exceptional.Brilliance}/100</p>}
             {selected.DefensiveResource && <p>Stockfish found an exceptional defensive resource.</p>}
           </details>
           </>}
-          {selected.Confidence !== 'provisional' && practiceClasses.has(selected.Class) && <SaveMistakeControl key={ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
+          {selected.Confidence !== 'provisional' && practiceClasses.has(selected.Class) && <SaveMistakeControl key={gameId + ':' + ply} gameId={gameId} ply={ply} stockfishReady={stockfishReady} />}
         </div>}
       </>}
       {continuation && <ContinuationDialog {...continuation} orientation={orientation} onClose={() => setContinuation(undefined)} />}
     </section>
   )
+}
+
+export function ReviewSpeed({ task }: { task: ReturnType<typeof useGameReview> }) {
+  const { preferences: { language } } = usePreferences()
+  return <label className="review-speed">
+    <input type="checkbox" checked={task.fast} disabled={task.busy}
+      onChange={event => task.chooseFast(event.target.checked)} />
+    <span>{message(language, 'reviewFast')}<small>{message(language, 'reviewFastHint')}</small></span>
+  </label>
 }

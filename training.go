@@ -107,6 +107,20 @@ func decodeTrainingExercise(id int64, evidence string) (*intelligence.TrainingEx
 	return exercise, nil
 }
 
+// LoadTrainingExercise reopens a saved position without advancing its schedule.
+func (app *App) LoadTrainingExercise(id int64) (*intelligence.TrainingExercise, error) {
+	if id <= 0 {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(app.ctx, 3*time.Second)
+	defer cancel()
+	exercise, err := app.loadTrainingExercise(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return exercise, err
+}
+
 func (app *App) NextTrainingReview(style string) (*intelligence.TrainingExercise, error) {
 	if app.storageErr != nil {
 		return nil, app.storageErr

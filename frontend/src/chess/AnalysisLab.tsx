@@ -1,3 +1,4 @@
+import { PreviewOrientation } from './MovePreview'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color, type Move, type Square } from 'chess.js'
 import {
@@ -13,7 +14,7 @@ import type { engine } from '../../wailsjs/go/models'
 import { Chessboard, PieceImage, type BoardMove } from './Chessboard'
 import type { BoardArrow } from './BoardArrows'
 import { EnginePanel, EvaluationBar } from './EnginePanel'
-import { GameReviewPanel, useGameReview } from './GameReviewPanel'
+import { GameReviewPanel, ReviewSpeed, useGameReview } from './GameReviewPanel'
 import { ComparisonPanel } from './ComparisonPanel'
 import { candidateColorRank, describeVariation, keepEngineAlternatives, presentArrows } from './enginePresentation'
 import { TeachingInstruction } from './TeachingInstruction'
@@ -53,7 +54,7 @@ function MoveNavigation({ ply, total, loading, onJump }: { ply: number; total: n
 }
 
 export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfishRevision, engineStatus, engineError, playingStyle, onPlayingStyleChange,
-  engineName, engineChoice, engineChoices, onEngineChoice, onCoach, onAwareness }: {
+  engineName, engineChoice, engineChoices, onEngineChoice, onCoach }: {
   active: boolean
   gameId?: number
   gamePly: number
@@ -68,7 +69,6 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
   engineChoices: readonly string[]
   onEngineChoice: (choice: string) => void
   onCoach: (position: CoachPosition) => void
-  onAwareness: (position: { fen: string; orientation: Color }) => void
 }) {
   const [study, setStudy] = useState(newStudy)
   const [ply, setPly] = useState(0)
@@ -340,11 +340,12 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
 
 
   return (
-    <>
+    <PreviewOrientation.Provider value={orientation}>
       <div className="analysis-grid analysis-workbench" aria-busy={loading}>
         <div className="analysis-board-column">
           <section className="board-panel analysis-board-stage" aria-label={t('labPosition')}>
             {canReview && !savedReview && <div className="analysis-game-action">
+              <ReviewSpeed task={reviewTask} />
               <button type="button" className="chess-button primary"
                 disabled={!stockfishReady || reviewTask.loadingSaved || reviewTask.busy || moveReviewTask.busy}
                 onClick={() => {
@@ -408,8 +409,6 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
                   (reviewedMove && reviewedBest ? replaySAN(fen, reviewedMove.lan, reviewedBest.Variation) ?? [reviewedMove] : []),
                 reviewed: moveClass ? { move: study.moves[ply - 1], classification: moveClass, review: playedReview } : undefined,
               })}>{t('labCoach')}</button>
-              <button type="button" className="chess-button" disabled={loading}
-                onClick={() => onAwareness({ fen, orientation })}>{t('awarenessOpen')}</button>
               {!loading && !status.result && !reviewTask.busy && liveTeachingMove && recommendedLine &&
                 <button type="button" className="chess-button" onClick={() => setContinuation(recommendedLine.replay)}>
                   {t('labContinuation')}
@@ -521,6 +520,6 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
       </Dialog>}
       {active && continuation && <ContinuationDialog moves={continuation} orientation={orientation}
         onClose={() => setContinuation(undefined)} />}
-    </>
+    </PreviewOrientation.Provider>
   )
 }

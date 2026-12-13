@@ -11,17 +11,10 @@ import { replaySAN } from './study'
 import { classificationName, classificationLabel, BoardMoveIndicator, MoveExplanationPanel } from './MoveClassification'
 import { boardIndicatorPosition, consumeClassificationAnimation } from './classificationPresentation'
 
-const assets = import.meta.glob<string>(['../assets/pieces/*.svg', '../assets/pieces/kaneo/*.svg'],
-  { eager: true, query: '?url', import: 'default' })
-const pieceDirectories = { kaneo: '../assets/pieces/kaneo/', chessnut: '../assets/pieces/' } as const
+import { PieceImage } from './PieceImage'
+export { PieceImage } from './PieceImage'
 const files = 'abcdefgh'
 const squares = Array.from({ length: 64 }, (_, index) => (files[index % 8] + (8 - Math.floor(index / 8))) as Square)
-export function PieceImage({ piece }: { piece: Piece }) {
-  const { preferences } = usePreferences()
-  const src = assets[pieceDirectories[preferences.pieceTheme] + piece.color + piece.type.toUpperCase() + '.svg']
-  return <img className="chess-piece" src={src} alt="" draggable={false} />
-}
-
 export type { BoardMove } from './arrowGeometry'
 type Drag = { from: Square; pointer: number; startX: number; startY: number; moving: boolean }
 type Props = {
@@ -39,7 +32,6 @@ type Props = {
   animation?: BoardMove
   checkedKing?: Square
   coordinates?: boolean
-  awarenessFocus?: Square
   arrows?: BoardArrow[]
   provisionalArrows?: boolean
   teaching?: TeachingArrow
@@ -50,7 +42,7 @@ type Props = {
 
 export function Chessboard({
   pieces, orientation, selected, legalTargets, movable, lastMove, classification, classificationReview, provisionalGrade, gradeEntrance = true, queuedMove, animation,
-  checkedKing, coordinates, awarenessFocus, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
+  checkedKing, coordinates, arrows = [], provisionalArrows = false, teaching, showTeachingArrow = true, onSelect, onMove,
 }: Props) {
   const { preferences } = usePreferences()
   const t = (key: Message) => message(preferences.language, key)
@@ -170,7 +162,6 @@ export function Chessboard({
           (queuedMove?.from === square || queuedMove?.to === square) && 'queued-square',
           canDrag && 'movable-square',
           teachingStart && 'teaching-start', teachingEnd && 'teaching-end',
-          awarenessFocus === square && 'awareness-focus',
         ].filter(Boolean).join(' ')
         const label = [
           square, t(piece ? boardPieceNames[piece.color][piece.type] : 'boardEmpty'),
@@ -178,7 +169,6 @@ export function Chessboard({
           checkedKing === square && t('boardInCheck'),
           lastMove?.from === square ? t('boardMoveStart') : lastMove?.to === square && t('boardMoveEnd'),
           teachingStart ? t('boardSuggestedStart') : teachingEnd && t('boardSuggestedEnd'),
-          awarenessFocus === square && t('awarenessFocus'),
           classificationText,
         ].filter(Boolean).join(', ')
         return (
@@ -229,7 +219,7 @@ export function Chessboard({
         ? <ContinuationDialog moves={alternative} orientation={orientation} title={t('labContinuation')} onClose={() => setInspected(undefined)} />
         : <Dialog title={classificationName(inspected.name, preferences.language)} onClose={() => setInspected(undefined)}>
             {classificationReview && !provisionalGrade
-              ? <MoveExplanationPanel review={classificationReview} />
+              ? <MoveExplanationPanel side={orientation} fen={lastMove?.before} review={classificationReview} />
               : <p>{classificationLabel(inspected.name, preferences.language, classificationReview, provisionalGrade)}</p>}
             {alternative && <button type="button" className="chess-button" onClick={() => setInspected({ ...inspected, replay: true })}>
               {t('labContinuation')}

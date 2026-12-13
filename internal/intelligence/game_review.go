@@ -24,6 +24,7 @@ type GameReview struct {
 }
 
 type GameReviewSource struct {
+	Fast    bool          `json:"fast,omitempty"`
 	Engine  string        `json:"engine"`
 	Config  engine.Config `json:"config"`
 	Options Options       `json:"options"`

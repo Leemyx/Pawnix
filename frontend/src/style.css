@@ -214,7 +214,7 @@ a:focus-visible { outline: 2px solid #b9aeff; outline-offset: 3px; }
   .topbar { gap: 8px; }
   .topbar .workspace-tools { min-width: 0; }
   .topbar .workspace-tools select { min-width: 0; max-width: 34vw; }
-  .section-analysis .page-heading, .section-awareness .page-heading {
+  .section-analysis .page-heading {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
 }

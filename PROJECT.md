@@ -28,7 +28,7 @@ Support click-to-move, dragging, keyboard navigation, promotion, castling, en pa
 
 ## Existing study tools
 
-Mistake Replay restores positions from completed games. Track independent, assisted and revealed solutions separately. Opening practice uses legal lines and a local repertoire. Player profiles compare recent and prior samples and link recurring weaknesses to actual games. Optional LM Studio explanations select verified evidence through a loopback endpoint. Deterministic explanations work offline.
+Daily Training restores saved positions from completed games. Track independent, assisted and revealed solutions separately. Opening practice uses legal lines and a local repertoire. Player profiles compare recent and prior samples and link recurring weaknesses to actual games. Optional LM Studio explanations select verified evidence through a loopback endpoint. Deterministic explanations work offline.
 
 ## Storage, verification and distribution
 

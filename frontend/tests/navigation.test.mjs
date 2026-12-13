@@ -2,13 +2,23 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { currentRoute, lessonGroups, navigation } from '../src/navigation.ts'
 
-test('board awareness and mistake replay have separate named destinations', () => {
+test('training links select only an explicit saved exercise', () => {
+  globalThis.window = { location: { hash: '#training/42' } }
+  assert.equal(currentRoute().exerciseId, 42)
+  assert.equal(currentRoute().gameId, undefined)
+  for (const hash of ['#training', '#training/-1', '#training/9007199254740992', '#training/42/1', '#training/foo', '#replay/42', '#analysis/42']) {
+    window.location.hash = hash
+    assert.equal(currentRoute().exerciseId, undefined)
+  }
+})
+
+test('only daily training remains and retired bookmarks still reach saved exercises', () => {
   const menu = navigation.flatMap((group) => group.sections)
-  assert.ok(menu.some((section) => section.id === 'awareness'))
-  assert.equal(menu.filter((section) => section.id === 'replay').length, 1)
+  assert.equal(menu.filter(section => section.id === 'training').length, 1)
   for (const id of ['awareness', 'replay']) {
+    assert.ok(!menu.some(section => section.id === id))
     globalThis.window = { location: { hash: '#' + id } }
-    assert.equal(currentRoute().section.id, id)
+    assert.equal(currentRoute().section.id, 'training')
   }
 })
 

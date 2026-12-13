@@ -4,9 +4,9 @@ Extract both files into a new folder. The app needs Microsoft Edge WebView2 Runt
 
 ## First session
 
-1. Open Lessons to practice moving pieces. Board Awareness gives progressively more specific hints. Neither requires a language model.
+1. Open Lessons to practice moving pieces. Daily Training offers hints for exercises from completed games. Neither requires a language model.
 2. To enable analysis, choose a trusted local Stockfish executable in Settings → Engines and use Save & check. Start with Battery Saver for lighter CPU use. Additional engines and LM Studio are optional.
-3. Import a completed PGN in My Games. Open it in Analysis Lab and start review. Mistake Replay contains saved practice positions. Use local exercises or completed games only. Screenshot recognition is unavailable.
+3. Import a completed PGN in My Games. Open it in Analysis Lab and start review. Save an exercise from the review and open Daily Training to practice it. Use local exercises or completed games only. Screenshot recognition is unavailable.
 
 ## Upgrading and rolling back
 

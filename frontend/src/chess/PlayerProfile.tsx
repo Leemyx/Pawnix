@@ -1,9 +1,18 @@
+import { MoveToken, MoveLine } from './MovePreview'
 import { useEffect, useRef, useState } from 'react'
-import { GeneratePlayerProfile, PlayerProfile as LoadPlayerProfile } from '../../wailsjs/go/main/App'
+import { GamePGN, GeneratePlayerProfile, PlayerProfile as LoadPlayerProfile } from '../../wailsjs/go/main/App'
 import type { intelligence } from '../../wailsjs/go/models'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
-import { errorMessage } from './study'
+import { errorMessage, importPGN } from './study'
 import { useStudyTask } from './useStudyTask'
+
+function exampleRoot(example: intelligence.ProfileExample) {
+  let pending: Promise<string | undefined> | undefined
+  return () => pending ??= GamePGN(example.gameId).then(pgn => {
+    const move = importPGN(pgn)[0]?.moves[example.ply]
+    return move?.san === example.played ? move.before : undefined
+  }).catch(() => { pending = undefined; return undefined })
+}
 
 function WeaknessDetails({ item }: { item: intelligence.Weakness }) {
   const unit = item.category === 'time_pressure' ? 'clock-covered decisions' : 'analyzed decisions'
@@ -16,14 +25,15 @@ function WeaknessDetails({ item }: { item: intelligence.Weakness }) {
       {item.previousRate != null && <p>Previous window {item.previousRate.toFixed(1)} per 100 {unit}
         {' · Change '}{(item.rate - item.previousRate).toLocaleString(undefined, { maximumFractionDigits: 1, signDisplay: 'exceptZero' })}</p>}
       {item.count > 0 && <p>{item.practice}</p>}
-      {item.examples.length > 0 && <ul className="profile-examples">{item.examples.map((example) =>
-        <li key={example.gameId}>
+      {item.examples.length > 0 && <ul className="profile-examples">{item.examples.map((example) => {
+        const fen = exampleRoot(example)
+        return <li key={example.gameId}>
           <a href={'#analysis/' + example.gameId + '/' + example.ply}>Open game · half-move {example.ply + 1}</a>
-          <span>{example.played} → {example.best} · {example.mateSwing ? 'Forced-mate swing' : example.lossCp + ' cp lost'} · Depth {example.depth}</span>
+          <span><MoveToken fen={fen}>{example.played}</MoveToken> → <MoveToken fen={fen}>{example.best}</MoveToken> · {example.mateSwing ? 'Forced-mate swing' : example.lossCp + ' cp lost'} · Depth {example.depth}</span>
           <span>{example.evidence}</span>
-          {example.line.length > 0 && <span>{example.line.join(' ')}</span>}
-        </li>,
-      )}</ul>}
+          {example.line.length > 0 && <span><MoveLine fen={fen} line={example.line} /></span>}
+        </li>
+      })}</ul>}
     </>
   )
 }

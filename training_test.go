@@ -10,6 +10,39 @@ import (
 	"chessnexus/internal/storage"
 )
 
+func TestLoadTrainingExercise(t *testing.T) {
+	ctx := t.Context()
+	store, err := storage.Open(ctx, filepath.Join(t.TempDir(), "practice.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	app := App{ctx: ctx, store: store}
+	game, err := store.SaveGames(ctx, []storage.GameInput{{White: "Player", Black: "Opponent", Result: "*", InitialFEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", PGN: "1. e4 *", Moves: []string{"e2e4"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.SaveExercise(ctx, game.FirstID, 0, "Opening", "w", "e2e4", `{"solution":"e2e4"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := store.SaveExercise(ctx, game.FirstID, 0, "Best", "w", "d2d4", `{"solution":"d2d4"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := app.LoadTrainingExercise(second); err != nil || got == nil || got.ID != second || got.Solution != "d2d4" {
+		t.Fatalf("requested exercise: %+v %v", got, err)
+	}
+	if got, err := app.NextTrainingReview("Opening"); err != nil || got == nil || got.ID != first {
+		t.Fatalf("scheduled exercise: %+v %v", got, err)
+	}
+	for _, id := range []int64{-1, 0, second + 1} {
+		if got, err := app.LoadTrainingExercise(id); err != nil || got != nil {
+			t.Fatalf("missing exercise %d: %+v %v", id, got, err)
+		}
+	}
+}
+
 func TestTrainingAlternativesAndReplayWithStockfish(t *testing.T) {
 	path := os.Getenv("CHESS_NEXUS_TEST_STOCKFISH")
 	if path == "" {
@@ -45,6 +78,9 @@ func TestTrainingAlternativesAndReplayWithStockfish(t *testing.T) {
 	}
 	if again, err := app.SaveGameMistakeExercise("save-again", game.FirstID, 0); err != nil || again.ID != saved.ID {
 		t.Fatalf("duplicate save: %+v %v", again, err)
+	}
+	if opened, err := app.LoadTrainingExercise(saved.ID); err != nil || opened == nil || opened.ID != saved.ID || opened.Solution != saved.Solution || opened.FEN != fen {
+		t.Fatalf("direct practice: %+v %v", opened, err)
 	}
 	if due, err := app.NextTrainingReview("Best"); err != nil || due == nil || due.ID != saved.ID {
 		t.Fatalf("scheduled mistake: %+v %v", due, err)

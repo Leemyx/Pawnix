@@ -1,3 +1,4 @@
+import { MoveToken, MoveLine } from './MovePreview'
 import type { intelligence } from '../../wailsjs/go/models'
 import type { CSSProperties } from 'react'
 import { message, type Language } from '../localization'
@@ -69,14 +70,14 @@ export function BoardMoveIndicator({ style, ...props }: Omit<Parameters<typeof M
   return <MoveClassificationBadge {...props} onBoard style={style} />
 }
 
-export function MoveExplanationPanel({ review, perspective = 'w', showLabel = true }: { review: intelligence.Review; perspective?: 'w' | 'b'; showLabel?: boolean }) {
+export function MoveExplanationPanel({ fen, side, review, perspective = 'w', showLabel = true }: { fen?: string; side?: 'w' | 'b'; review: intelligence.Review; perspective?: 'w' | 'b'; showLabel?: boolean }) {
   const { preferences: { language } } = usePreferences()
   const points = review.ExpectedPoints
   return <>
     {showLabel && <strong>{classificationLabel(review.Class, language, review) ?? review.Class}</strong>}
     {review.opening?.name && review.Class !== 'Book' && <p>{review.opening.eco} · {review.opening.name}</p>}
-    {review.Best && review.Played?.Score.kind && <p>Best {review.Best.SAN} {formatScore(review.Best.Score, perspective)} · Played {review.Played.SAN} {formatScore(review.Played.Score, perspective)}</p>}
-    {review.Played?.Variation?.length ? <p>{review.Played.Variation.join(' ')} · Depth {review.Played.Depth}{review.Confidence ? ' · ' + review.Confidence : ''}</p> : null}
+    {review.Best && review.Played?.Score.kind && <p>Best <MoveToken fen={fen} side={side}>{review.Best.SAN}</MoveToken> {formatScore(review.Best.Score, perspective)} · Played <MoveToken fen={fen} side={side}>{review.Played.SAN}</MoveToken> {formatScore(review.Played.Score, perspective)}</p>}
+    {review.Played?.Variation?.length ? <p><MoveLine fen={fen} side={side} line={review.Played.Variation} /> · Depth {review.Played.Depth}{review.Confidence ? ' · ' + review.Confidence : ''}</p> : null}
     {review.Evidence?.length ? <ul>{review.Evidence.map((note, index) => <li key={index}>{note}</li>)}</ul> : null}
     {review.WinChance && <p>Win% · {review.GradingModel === 'win-percent' && !review.MissedMate ? 'Grading scale' : 'Accuracy scale'} · {(100 * review.WinChance.Best).toFixed(1)}% → {(100 * review.WinChance.Played).toFixed(1)}% · Lost {(100 * review.WinChance.Loss).toFixed(1)} percentage points
       {review.Accuracy != null && ' · Accuracy ' + review.Accuracy.toFixed(1) + '%'}</p>}

@@ -1,5 +1,39 @@
 # Pawnix progress
 
+## 2026-12-13 — Optional fast game review
+
+Added a persistent speed choice next to game analysis and reanalysis. Configured engine settings remain the default. BenchmarkReviewSpeed with Stockfish 19 on the i5-12600HX, one iteration per mode on the same 12-ply opening, took 3.18 s fast and 12.06 s Balanced. This measures detector time only and does not establish equal accuracy or typical full-game timing.
+
+Passed Go tests, vet, Stockfish checkpoint/resume integration, 84 frontend tests, TypeScript, Vite, Wails and package verification. Headless Chrome with a simulated bridge verified selection, reload persistence and the review request. Native end-to-end timing remains unverified.
+
+## 2026-12-13 — Miniature move previews
+
+Added hover previews to profile alternatives, analysis and offline histories, engine lines, comparisons, review, opening lines, teaching notation and revealed training lines. Passed 84 frontend tests, TypeScript, Vite, Go tests, vet, Wails build and Windows package verification. A Chrome pointer test with a local PGN and simulated bridge checked Nxe5, Nbd2, the following exd4, viewport bounds, pointer transparency and dismissal. Native WebView2 hover remains unverified.
+
+## 2026-12-13 — Practice a saved decision immediately
+
+Game Review now links to the exercise returned by the save operation. Opening it leaves the daily schedule intact. The confirmation, loading, failure and return controls support English, Romanian and Russian.
+
+Passed Go tests and vet, targeted Stockfish 19 training integration, 82 frontend tests, TypeScript, Vite, Wails and Windows package verification. A headless Chrome check using a simulated Wails bridge covered a missing ID, promotion, hints, continuation and return to the plan. The full native click path remains unverified.
+
+## 2026-12-12 — One training destination
+
+Removed the standalone Mistake Replay and Board Awareness Coach pages, navigation entries, Lab shortcut, dedicated Wails continuation method, unused board highlights and assistance settings. Old bookmarks resolve to Daily Training. Saved positions, attempts, schedule, exercise hints and ordinary move replay remain available. No database migration or deletion was required.
+
+After removal, the standard Go suite, go vet, 81 frontend tests, TypeScript, production build and Windows ZIP verification passed. Retired page tests were removed and remaining capture logic has focused regressions. Headless Chrome with Romanian Wails fixtures verified both legacy routes, desktop and compact navigation, a promotion retry, assisted solution and continuation. Earlier verification counts below refer to the previous build.
+
+## 2026-12-12 — Training outcomes and Romanian practice
+
+Reproduced six incorrect acceptances before the fix. The training comparator accepted a stalemate instead of a large advantage for either side, a losing line instead of a draw, missing answer and reference scores, and a directionless mate-zero score. Fixed the comparison and added validation of restricted roots before recording a result. Two decisive tablebase scores with the same outcome now compare by outcome. No changes to saved game grades, mastery intervals or the v7 review signature.
+
+Daily Training and Mistake Replay now use localized controls, hints, attempt feedback and continuation practice in English, Romanian and Russian. Board and feedback appear side by side when space permits. Local chess rules detect immediate mate opportunities and hypothetical mate threats, and explain stalemate, insufficient material or a mating reply after an unsuccessful attempt. The original game move can trigger a specific first hint. Existing backend evidence and some profile text remain in English.
+
+Added [three offline examples](tests/Antrenament-Pawnix.pgn) with a PGN import regression. The sample file is separate from the program archive and is never imported automatically. For manual review, play as Elev and inspect White's first move in game 1, White's second move in game 2 and Black's third move in game 3.
+
+Verification passed on Windows. 130 top-level Go tests with no skips, 89 frontend tests, go vet, race tests for intelligence and storage, TypeScript, Vite, Wails amd64, ZIP extraction and SHA-256 verification. The real engine suite included Stockfish, Syzygy, Patricia, Lc0 CPU and DirectML, Maia and four-engine consensus. The 333-position audit produced 12 provisional grades. The main frontend bundle still triggers Vite's 500 kB warning.
+
+Headless Chrome using local Wails fixtures verified the Romanian promotion sequence through stalemate feedback, hint, rook underpromotion, assisted result and continuation to mate. The solution remained hidden after the first attempt. Checked horizontal overflow and solution markers at widths 640, 900 and 1240. The separate English awareness smoke passed. This does not establish learner outcomes or replace native interactive testing.
+
 ## 2026-12-12 — Review reliability, teaching and Windows package
 
 Version win-percent-v7 carries stable prior evidence into sequential study reviews, rejects invalid cache entries, clears stale grades on Stockfish revision changes and protects replacement requests from late cleanup. Excluded provisional grades from precision and practice. After this exposed a false provisional grade for Qe6 stalemate, legal terminal outcomes now override stale engine iteration history. Verified the original training save, duplicate save, alternative answer and replay workflow. Added decisive-alternative evidence for rejected sacrifices and skipped redundant verification when one proposed root already matches unrestricted Stockfish.

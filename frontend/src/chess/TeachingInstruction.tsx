@@ -1,3 +1,4 @@
+import { MoveToken } from './MovePreview'
 import type { Move } from 'chess.js'
 import { message, type Message } from '../localization'
 import { usePreferences } from '../preferencesContext'
@@ -17,7 +18,7 @@ export function TeachingInstruction({ move, waiting, showBestArrow = false, best
       <p><strong>{cue.instruction}</strong></p>
       {cue.explanation && <p>{cue.explanation}</p>}
       <div className="teaching-footer">
-        <p className="teaching-notation">{t('teachNotation')} <code>{cue.san}</code></p>
+        <p className="teaching-notation">{t('teachNotation')} <code><MoveToken move={move}>{cue.san}</MoveToken></code></p>
         {showBestArrow && <span className="best-move-key rank-1">{t('teachArrow')}</span>}
         {!showBestArrow && best && <span className="best-move-key rank-1">{t('teachBest')}</span>}
       </div>

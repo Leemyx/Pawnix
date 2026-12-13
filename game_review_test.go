@@ -54,7 +54,7 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	app := &App{ctx: ctx, store: store, engine: newEngine()}
-	_, err = app.reviewSavedGame("first", game.FirstID, func(done, _ int) {
+	_, err = app.reviewSavedGame("first", game.FirstID, false, func(done, _ int) {
 		if done == 2 {
 			app.CancelStudyTask("first")
 		}
@@ -69,7 +69,10 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	app = &App{ctx: ctx, store: open(), engine: newEngine()}
-	if count, err := app.SavedGameReviewProgress(game.FirstID); err != nil || count != 2 {
+	if count, err := app.SavedGameReviewProgress(game.FirstID, true); err != nil || count != 0 {
+		t.Fatalf("fast review reused full checkpoints: %d, %v", count, err)
+	}
+	if count, err := app.SavedGameReviewProgress(game.FirstID, false); err != nil || count != 2 {
 		t.Fatalf("visible saved progress = %d, %v", count, err)
 	}
 	status := app.engine.Status()
@@ -88,7 +91,7 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 		t.Fatalf("changed verifier settings reused the same signature: %v", err)
 	}
 	var steps []int
-	result, err := app.reviewSavedGame("resume", game.FirstID, func(done, _ int) { steps = append(steps, done) })
+	result, err := app.reviewSavedGame("resume", game.FirstID, false, func(done, _ int) { steps = append(steps, done) })
 	if err != nil || !slices.Equal(steps, []int{2, 3, 4}) || len(result.Moves) != 4 || result.Moves[3].Played.SAN != "Qh4#" {
 		t.Fatalf("resumed review: %d moves, progress %v, error %v", len(result.Moves), steps, err)
 	}
@@ -99,7 +102,7 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 	if remaining, err := app.store.ReviewCheckpoints(ctx, game.FirstID, signature); err != nil || len(remaining) != 0 {
 		t.Fatalf("completed review left %d checkpoints: %v", len(remaining), err)
 	}
-	if count, err := app.SavedGameReviewProgress(game.FirstID); err != nil || count != 0 {
+	if count, err := app.SavedGameReviewProgress(game.FirstID, false); err != nil || count != 0 {
 		t.Fatalf("visible progress after completion = %d, %v", count, err)
 	}
 
@@ -110,7 +113,7 @@ func TestStockfishReviewResumesAfterReopeningDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.reviewSavedGame("draw", drawn.FirstID, nil); err != nil {
+	if _, err := app.reviewSavedGame("draw", drawn.FirstID, true, nil); err != nil {
 		t.Fatalf("saved draw was rejected: %v", err)
 	}
 	if report, err := app.LoadSavedGameReview(drawn.FirstID); err != nil || report == nil || len(report.Moves) != 2 {

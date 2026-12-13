@@ -7,14 +7,14 @@
 | Item | Change delivered | Remaining verification or work |
 | --- | --- | --- |
 | 1 | Preserved-win grading and missed-mate lesson | Calibrate borderline and missing-WDL cases |
-| 2 | Legal immediate recaptures and pinned-defender regressions | Longer tactical exchanges and quiet defensive priorities |
+| 2 | Exercise hints for recaptures, pinned defenders and immediate mate threats | Longer tactical exchanges and quiet defensive priorities |
 | 3 | Shared prior context for analyzed study prefixes and resumed games | Context for skipped plies and across restarts |
-| 4 | Confidence gates for precision, accuracy and practice | Long-running profile and schedule reconciliation |
+| 4 | Confidence gates for scores and practice, incomplete alternative checks stop before recording an attempt | Long-running profile and schedule reconciliation |
 | 5 | Grading scale, approximation, expected points and accuracy distinguished | Further special-case calibration across models |
-| 6 | Beginner cues from legal continuations | Learner testing, localization of new coaching prose and adaptive progression |
+| 6 | Beginner cues, localized practice screens, consequence-based retry hints and a three-game PGN pack | Learner testing, localization of backend prose and adaptive progression |
 | 7 | Decisive alternatives and incomplete sacrifice searches explained | Delayed refunds and comprehensive rejection reasons |
 | 8 | Cold/warm review test and redundant single-root verification removed | Sustained profiling, queue latency and power measurements |
-| 9 | Named compact navigation, direct Replay, focused teaching arrow | Broader accessibility and theme testing |
+| 9 | Named compact navigation, one training destination, focused teaching arrow | Broader accessibility and theme testing |
 | 10 | Verified local ZIP, checksum, setup guide and CI package step | Signing, clean-machine upgrade testing and image recognition |
 
 ### Evidence and scope
@@ -142,15 +142,19 @@ Use Lila and scalachess as behavioral references and review their licenses befor
 - [CC0 opening dataset](https://github.com/lichess-org/chess-openings), [Stockfish](https://github.com/official-stockfish/Stockfish), [Stockfish FAQ](https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html), [Chess.com classification guide](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)
 
 
-## Board Awareness Coach
+## Game review speed
 
-| Increment | Scope | Status |
-| --- | --- | --- |
-| A | Internal practice board, deterministic observations, progressive hints, and explicit bounded Stockfish replay | Implemented |
-| B | Configurable training difficulty from 100–2500+, educational ranking, hint specificity, and more verified defensive, tactical and positional observations | Next |
-| C | Local image import and clipboard paste, crop selection, lightweight board recognition, manual correction and confirmation of missing chess state | Planned |
-| D | User-initiated capture for offline training with the same local correction and validation flow | Planned |
-| E | Local performance and concept statistics, with opt-in adaptive difficulty | Planned |
+Compare fast and configured modes across longer middlegames, endgames and tactical positions before considering a default change. Measure grade differences and time per half-move.
+
+## Move previews
+
+Verify hover behavior in native WebView2 across display scaling settings. Consider a keyboard or touch equivalent for users without a mouse. Keep unstructured text without reliable position data as plain notation.
+
+## Training consolidation
+
+Direct practice from Game Review is available. Include a native Windows check with two due exercises in release testing. Save a third decision, open it immediately and confirm the correct position and return to the daily plan.
+
+The separate Board Awareness Coach and Mistake Replay pages were retired on 12 December 2026. Daily Training owns the existing exercise queue. Earlier references below and in the audit record historical behavior. The separate coach expansion plan is closed.
 
 ## Product increments
 

@@ -1,5 +1,5 @@
 import {
-  BookOpen, CalendarCheck, ChartNoAxesCombined, Eye, FlaskConical, History,
+  BookOpen, CalendarCheck, ChartNoAxesCombined, FlaskConical,
   LayoutGrid, LibraryBig, Settings, Sparkles, Swords, UserRound,
   type LucideIcon,
 } from 'lucide-react'
@@ -16,7 +16,6 @@ export type Section = {
 export const overview: Section = { id: 'overview', label: 'Overview', icon: LayoutGrid }
 export const settings: Section = { id: 'settings', label: 'Settings', icon: Settings }
 const welcome: Section = { id: 'welcome', label: 'Get started', icon: Sparkles }
-const replay: Section = { id: 'replay', label: 'Mistake Replay', icon: History, summary: 'replaySummary' }
 export const settingsSections = ['general', 'analysis', 'engines', 'coach', 'storage'] as const
 
 const lessons: Section = { id: 'lessons', label: 'Lessons', icon: BookOpen, summary: 'lessonsSummary' }
@@ -56,8 +55,6 @@ export const navigation: { label: Message; sections: Section[] }[] = [
     label: 'trainingGroup',
     sections: [
       lessons,
-      { id: 'awareness', label: 'Board Awareness Coach', icon: Eye, summary: 'awarenessSummary' },
-      replay,
       { id: 'training', label: 'Daily Training', icon: CalendarCheck, summary: 'trainingSummary' },
       { id: 'play', label: 'Play vs AI', icon: Swords, summary: 'playSummary' },
       { id: 'openings', label: 'Openings', icon: BookOpen, summary: 'openingsSummary' },
@@ -74,14 +71,16 @@ export const navigation: { label: Message; sections: Section[] }[] = [
 ]
 
 export function currentRoute() {
-  const [id, game, ply] = window.location.hash.slice(1).split('/')
+  const [route, game, ply] = window.location.hash.slice(1).split('/')
+  const id = route === 'replay' || route === 'awareness' ? 'training' : route
   const lesson = allLessons.find((item) => item.id === (id === lessons.id ? game : id))
-  const section = id === welcome.id ? welcome : id === replay.id ? replay : lesson ? lessons
+  const section = id === welcome.id ? welcome : lesson ? lessons
     : navigation.flatMap((group) => group.sections).find((section) => section.id === id) ?? overview
   const candidate = /^\d+$/.test(game ?? '') ? Number(game) : 0
   const gameId = section.id === 'analysis' && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined
+  const exerciseId = route === 'training' && ply === undefined && Number.isSafeInteger(candidate) && candidate > 0 ? candidate : undefined
   const cursor = /^\d+$/.test(ply ?? '') ? Number(ply) : 0
   const gamePly = gameId && Number.isSafeInteger(cursor) ? cursor : 0
   const settingsSection = section.id === 'settings' ? settingsSections.find((area) => area === game) ?? 'general' : 'general'
-  return { section, gameId, gamePly, settingsSection, lesson }
+  return { section, gameId, gamePly, exerciseId, settingsSection, lesson }
 }

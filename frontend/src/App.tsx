@@ -5,7 +5,6 @@ import { currentRoute, navigation, settingsSections } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
 import { AnalysisLab } from './chess/AnalysisLab'
-import { BoardAwarenessCoach, type AwarenessPosition } from './chess/BoardAwarenessCoach'
 import { useChessComSync } from './chess/ChessComImport'
 import { GameSyncPanel, useLinkedGameSync } from './chess/GameSync'
 import { MyGames } from './chess/MyGames'
@@ -13,7 +12,7 @@ import { EngineSettings } from './chess/EngineSettings'
 import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
 import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
-import { Training } from './chess/Training'
+import { SavedExercise, Training } from './chess/Training'
 import { LessonsChapter } from './chess/LessonsChapter'
 import { PlayerProfileView } from './chess/PlayerProfile'
 import { CoachSettings } from './CoachSettings'
@@ -33,7 +32,7 @@ const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc
 const engineChoiceKey = 'chess-nexus.analysis-engine'
 
 export function App() {
-  const [{ section, gameId, gamePly, settingsSection, lesson }, setRoute] = useState(currentRoute)
+  const [{ section, gameId, gamePly, exerciseId, settingsSection, lesson }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
   const linkedSync = useLinkedGameSync(section.id === 'overview' || section.id === 'games' ? section.id : undefined)
   const linkedChessCom = linkedSync.accounts.find(account => account.platform === 'chesscom')?.username
@@ -42,7 +41,6 @@ export function App() {
   const libraryRevision = chessCom.revision + linkedSync.revision
   const [playingStyle, setPlayingStyle] = useState(readPlayingStyle)
   const [coachPosition, setCoachPosition] = useState<CoachPosition>()
-  const [awarenessPosition, setAwarenessPosition] = useState<AwarenessPosition>()
   const [preferences, setPreferences] = useState(() => parsePreferences(localStorage.getItem(preferencesKey)))
   const [onboarding, setOnboarding] = useState(() =>
     readOnboarding(localStorage.getItem(onboardingKey), localStorage.getItem(preferencesKey) !== null))
@@ -96,7 +94,7 @@ export function App() {
 
   useEffect(() => {
     main.current?.scrollTo(0, 0)
-  }, [section, gameId, settingsSection, lesson])
+  }, [section, gameId, exerciseId, settingsSection, lesson])
 
   return (
     <PreferencesContext value={{ preferences, update: updatePreferences }}>
@@ -194,19 +192,18 @@ export function App() {
             {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessComPlayer}
               stockfishReady={engine.status?.kind === 'ready'} />}
             {section.id === 'coach' && <CoachWorkspace position={coachPosition} />}
-            {section.id === 'awareness' && <BoardAwarenessCoach source={awarenessPosition} />}
             <div hidden={section.id !== 'play'}>
               <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessComPlayer} />
             </div>
             {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessComPlayer} ready={engine.status?.kind === 'ready'} />}
             {section.id === 'lessons' && <LessonsChapter lesson={lesson} />}
-            {(section.id === 'training' || section.id === 'replay') && <Training key={section.id} chessComPlayer={chessComPlayer} daily={section.id === 'training'}
-              defaultStyle={section.id === 'replay' ? 'Best' : 'Tactical'} />}
+            {section.id === 'training' && (exerciseId
+              ? <SavedExercise key={exerciseId} id={exerciseId} />
+              : <Training chessComPlayer={chessComPlayer} />)}
             <div hidden={section.id !== 'analysis'}>
               <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status} stockfishRevision={engine.status?.revision}
                 stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
                 engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine}
-                onAwareness={(position) => { setAwarenessPosition(position); window.location.hash = 'awareness' }}
                 onCoach={(position) => { setCoachPosition(position); window.location.hash = 'coach' }} />
             </div>
             {section.planned && <PlannedSection section={section} />}

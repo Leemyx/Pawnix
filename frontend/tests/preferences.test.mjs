@@ -4,12 +4,9 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { parsePreferences, defaultPreferences } from '../src/preferences.ts'
 
-test('awareness assistance defaults to level four and persists valid choices', () => {
-  assert.equal(parsePreferences(null).awarenessMaximum, 4)
-  assert.equal(parsePreferences('{"awarenessMaximum":6}').awarenessMaximum, 4)
-  const saved = parsePreferences('{"awarenessMaximum":5,"awarenessHighlight":false}')
-  assert.equal(saved.awarenessMaximum, 5)
-  assert.equal(saved.awarenessHighlight, false)
+test('retired hint settings do not reset the language or other preferences', () => {
+  const saved = parsePreferences('{"language":"ro","visualTeaching":false,"awarenessMaximum":5,"awarenessHighlight":false}')
+  assert.deepEqual(saved, { ...defaultPreferences, language: 'ro', visualTeaching: false })
 })
 
 test('classification preferences preserve independent board, history and animation controls', () => {

@@ -1,3 +1,4 @@
+import { MoveLine } from './MovePreview'
 import { useEffect, useMemo, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color } from 'chess.js'
 import { OpeningGames, OpeningMove, PlayerProfile, ReviewStudyMove } from '../../wailsjs/go/main/App'
@@ -86,7 +87,7 @@ function OpeningBoard({ line, side }: { line: SavedLine; side: Color }) {
         <button className="chess-button" disabled={done} onClick={() => setPly(ply + 1)}>{t('openingNext')}</button>
       </>}
     </div>
-    <p>{moves.slice(0, practice ? ply : moves.length).map((move, index) => (index % 2 === 0 ? (index / 2 + 1) + '. ' : '') + move.san).join(' ')}</p>
+    <p><MoveLine moves={moves.slice(0, practice ? ply : moves.length)} side={side} numbered /></p>
     {openingReview && openingReview.opening?.name && preferences.moveClassifications &&
       <p className="engine-summary" title={classificationLabel(openingReview.Class, language, openingReview)}>
         {openingReview.opening.eco} · {openingReview.opening.name}<MoveClassification name={openingReview.Class} review={openingReview} />
@@ -122,7 +123,7 @@ function DepartureList({ line, games, ready }: { line: SavedLine; games: { game:
         {verified && <p role="status">{classificationName(verified.Class, preferences.language)}
           {preferences.moveClassifications && <MoveClassification name={verified.Class} review={verified} />}
           {verified.LossCP != null ? ' · ' + t('openingLoss', { loss: verified.LossCP }) : ''}
-          {verified.Best ? ' · ' + t('openingBestLine', { line: verified.Best.Variation.join(' ') }) : ''}</p>}
+          {verified.Best ? <> · {t('openingBestLine', { line: '' })}<MoveLine fen={deviation?.fen} line={verified.Best.Variation} /></> : ''}</p>}
       </li>
     })}</ul>
     {task.busy && <button className="chess-button" onClick={task.cancel}>{t('openingCancelCheck')}</button>}

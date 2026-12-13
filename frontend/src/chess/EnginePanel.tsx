@@ -1,3 +1,4 @@
+import { MoveToken, MoveLine } from './MovePreview'
 import type { Color } from 'chess.js'
 import { Cpu } from 'lucide-react'
 import type { engine } from '../../wailsjs/go/models'
@@ -121,9 +122,9 @@ export function EnginePanel({ status, analysis, lines, perspective, playingStyle
               <button type="button" className="engine-line" aria-pressed={selected === line.rank} data-best={line.rank === bestRank || undefined}
                 onClick={() => onSelect(line.rank)} title={scoreSource === 'Maia' ? undefined : explainScore(line.score, perspective)}>
                 <span className={'engine-rank rank-' + line.colorRank}>{line.colorRank}</span>
-                <strong>{line.san}{line.rank === bestRank && <span className="best-move-label rank-1">{t('labBestMove')}</span>}</strong>
+                <strong><MoveToken move={line.replay[0]}>{line.san}</MoveToken>{line.rank === bestRank && <span className="best-move-label rank-1">{t('labBestMove')}</span>}</strong>
                 {scoreSource !== 'Maia' && <span className="engine-score">{formatScore(line.score, perspective)}</span>}
-                <span className="engine-variation">{line.variation}</span>
+                <span className="engine-variation"><MoveLine moves={line.replay} numbered /></span>
               </button>
             </li>
           ))}

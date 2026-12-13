@@ -20,7 +20,21 @@ type GameReviewProgress struct {
 	Total int `json:"total"`
 }
 
-func (app *App) SavedGameReviewProgress(gameID int64) (int, error) {
+// Limit search work for the optional fast report only. Keep the configured
+// thread/hash limits, grading model and tactical verification rules.
+func (app *App) gameReviewOptions(config engine.Config, fast bool) intelligence.Options {
+	options := app.studyOptions(config)
+	if fast {
+		options.CandidateLines = 2
+		options.VerifyDepth = min(options.VerifyDepth, 14)
+		options.ProbeDepth = min(options.ProbeDepth, options.VerifyDepth-1, 12)
+		options.ProbeMS = min(options.ProbeMS, 250)
+		options.VerifyMS = min(options.VerifyMS, 750)
+	}
+	return options
+}
+
+func (app *App) SavedGameReviewProgress(gameID int64, fast bool) (int, error) {
 	if app.storageErr != nil {
 		return 0, app.storageErr
 	}
@@ -34,20 +48,20 @@ func (app *App) SavedGameReviewProgress(gameID int64) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	signature, err := reviewSignature(pgn, status, app.studyOptions(status.Config))
+	signature, err := reviewSignature(pgn, status, app.gameReviewOptions(status.Config, fast))
 	if err != nil {
 		return 0, err
 	}
 	return app.store.ReviewCheckpointCount(ctx, gameID, signature)
 }
 
-func (app *App) ReviewSavedGame(id string, gameID int64) (intelligence.GameReview, error) {
-	return app.reviewSavedGame(id, gameID, func(done, total int) {
+func (app *App) ReviewSavedGame(id string, gameID int64, fast bool) (intelligence.GameReview, error) {
+	return app.reviewSavedGame(id, gameID, fast, func(done, total int) {
 		runtime.EventsEmit(app.ctx, "chess:game-review:"+id, GameReviewProgress{Done: done, Total: total})
 	})
 }
 
-func (app *App) reviewSavedGame(id string, gameID int64, progress func(int, int)) (intelligence.GameReview, error) {
+func (app *App) reviewSavedGame(id string, gameID int64, fast bool, progress func(int, int)) (intelligence.GameReview, error) {
 	if app.storageErr != nil {
 		return intelligence.GameReview{}, app.storageErr
 	}
@@ -61,7 +75,7 @@ func (app *App) reviewSavedGame(id string, gameID int64, progress func(int, int)
 		return intelligence.GameReview{}, err
 	}
 	status := app.engine.Status()
-	options := app.studyOptions(status.Config)
+	options := app.gameReviewOptions(status.Config, fast)
 	signature, err := reviewSignature(pgn, status, options)
 	if err != nil {
 		return intelligence.GameReview{}, err
@@ -103,7 +117,7 @@ func (app *App) reviewSavedGame(id string, gameID int64, progress func(int, int)
 		return intelligence.GameReview{}, err
 	}
 	result.Source = &intelligence.GameReviewSource{
-		Engine: status.Name, Config: status.Config, Options: options, SavedAt: time.Now().UTC().Format(time.RFC3339),
+		Fast: fast, Engine: status.Name, Config: status.Config, Options: options, SavedAt: time.Now().UTC().Format(time.RFC3339),
 	}
 	data, err := json.Marshal(result)
 	if err != nil {

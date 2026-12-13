@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import type { Move } from 'chess.js'
 import { MoveBoard } from './MoveBoard'
-import { pieceNames } from './study'
+import { boardPieceNames } from './pieceLabels'
+import { message } from '../localization'
+import { usePreferences } from '../preferencesContext'
 
 export function TrainingContinuation({ moves, onBack }: { moves: readonly Move[]; onBack: () => void }) {
+  const { preferences: { language } } = usePreferences()
   const [index, setIndex] = useState(2)
   const [retry, setRetry] = useState(false)
   const [finished, setFinished] = useState(false)
@@ -21,22 +24,22 @@ export function TrainingContinuation({ moves, onBack }: { moves: readonly Move[]
   }
 
   return <div className="training-board-wrap">
-    <h3>Practice the continuation</h3>
-    <p role="status">{finished ? 'Continuation complete.' : retry
-      ? 'That move is legal. Try to find the move Stockfish played in the saved line.'
-      : 'Stockfish replied with ' + previous.san + '. Find the next move.'}</p>
+    <h3>{message(language, 'drillPractice')}</h3>
+    <p role="status">{finished ? message(language, 'drillFinished') : retry
+      ? message(language, 'drillOther')
+      : message(language, 'drillFollow', { move: previous.san })}</p>
     <MoveBoard key={index} fen={finished ? target.after : target.before} orientation={target.color}
       enabled={!finished} lastMove={finished ? target : previous} onMove={tryMove} />
     {!finished && <details key={'hint-' + index}>
-      <summary>Hint</summary>
-      <p>Look for a move with your {pieceNames[target.piece]}.</p>
+      <summary>{message(language, 'drillHint')}</summary>
+      <p>{message(language, 'drillPiece', { piece: message(language, boardPieceNames[target.color][target.piece]) })}</p>
     </details>}
     <div className="coordinate-actions">
-      <button className="chess-button" type="button" onClick={onBack}>Back to exercise</button>
+      <button className="chess-button" type="button" onClick={onBack}>{message(language, 'drillBackExercise')}</button>
       {finished && <button className="chess-button" type="button" onClick={() => {
         setIndex(2)
         setFinished(false)
-      }}>Practice again</button>}
+      }}>{message(language, 'drillAgain')}</button>}
     </div>
   </div>
 }

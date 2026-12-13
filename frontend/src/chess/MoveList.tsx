@@ -1,3 +1,4 @@
+import { MoveToken } from './MovePreview'
 import { useEffect, useMemo, useRef } from 'react'
 import type { Move } from 'chess.js'
 import { History } from 'lucide-react'
@@ -6,8 +7,8 @@ import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
 import { classificationLabel, MoveClassification } from './MoveClassification'
 
-export function MoveList({ moves, ply, reviews, onJump, visible, provisional = false }: {
-  moves: Move[]; ply: number; reviews?: readonly (intelligence.Review | undefined)[]; onJump: (ply: number) => void; visible: boolean; provisional?: boolean
+export function MoveList({ side, moves, ply, reviews, onJump, visible, provisional = false }: {
+  side?: 'w' | 'b'; moves: Move[]; ply: number; reviews?: readonly (intelligence.Review | undefined)[]; onJump: (ply: number) => void; visible: boolean; provisional?: boolean
 }) {
   const { preferences: { language } } = usePreferences()
   const t = (key: Message) => message(language, key)
@@ -42,7 +43,7 @@ export function MoveList({ moves, ply, reviews, onJump, visible, provisional = f
     return <button className="move-entry" type="button" aria-current={index === ply ? 'step' : undefined}
       aria-label={label ? move.san + ', ' + label : undefined} title={label || undefined}
       ref={index === ply ? active : undefined} onClick={() => onJump(index)}>
-      {move.san}{classification && <MoveClassification name={classification} review={review} provisional={provisional} />}
+      <MoveToken move={move} side={side}>{move.san}</MoveToken>{classification && <MoveClassification name={classification} review={review} provisional={provisional} />}
     </button>
   }
 
