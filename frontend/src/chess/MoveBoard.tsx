@@ -26,12 +26,12 @@ export function MoveBoard({ fen, orientation, enabled, lastMove, classification,
 }) {
   const { preferences: { language } } = usePreferences()
   const chess = useMemo(() => new Chess(fen), [fen])
-  const pieces = new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : []))
+  const pieces = useMemo(() => new Map(chess.board().flat().flatMap((piece) => piece ? [[piece.square, piece] as const] : [])), [chess])
   const checkedKing = chess.isCheck()
     ? [...pieces.values()].find((piece) => piece.type === 'k' && piece.color === chess.turn())?.square : undefined
   const [selected, setSelected] = useState<Square>()
   const [promotion, setPromotion] = useState<BoardMove>()
-  const moves = enabled ? chess.moves({ verbose: true }) : []
+  const moves = useMemo(() => enabled ? chess.moves({ verbose: true }) : [], [chess, enabled])
   const premove = !enabled && Boolean(premoveColor && onPremove)
   const selectedPiece = selected ? pieces.get(selected) : undefined
   const targets = new Set(premove && selected && selectedPiece?.color === premoveColor && selectedPiece

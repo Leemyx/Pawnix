@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, CalendarCheck, Database, FlaskConical, LibraryBig } from 'lucide-react'
+import { lazy, useEffect, useState } from 'react'
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarCheck, Swords, Database, FlaskConical, LibraryBig } from 'lucide-react'
 import { ExportDatabaseBackup, LibraryCounts, ListGames, PlayerProfile, PreviewDatabaseBackup, RecoverBackupGames, RecoverBackupReviews, StageDatabaseRestore, TrainingPlan } from '../wailsjs/go/main/App'
 import type { intelligence, storage as records } from '../wailsjs/go/models'
 import knight from './assets/knight.webp'
@@ -7,14 +7,9 @@ import type { Section } from './navigation'
 import type { StorageState } from './storage'
 import { errorMessage } from './chess/study'
 import { Dialog } from './chess/NotationDialog'
-import { message } from './localization'
+import { message, type Message } from './localization'
 import { usePreferences } from './preferencesContext'
-import pieceCopyright from './assets/pieces/COPYRIGHT.txt?raw'
-import pieceLicense from './assets/pieces/LICENSE.txt?raw'
-import kaneoLicense from './assets/licenses/kaneo-cc-by-4.0.txt?raw'
-import kaneoAttribution from './assets/pieces/kaneo/ATTRIBUTION.txt?raw'
-import chessLicense from '../node_modules/chess.js/LICENSE?raw'
-import chessGoLicense from './assets/licenses/chess-go.txt?raw'
+const ThirdPartyNotices = lazy(() => import('./ThirdPartyNotices'))
 
 export function Overview({ storage, revision }: { storage: StorageState; revision: number }) {
   const [counts, setCounts] = useState<records.LibraryCounts>()
@@ -33,54 +28,70 @@ export function Overview({ storage, revision }: { storage: StorageState; revisio
     void PlayerProfile().then((value) => { if (active) setPriority(value?.weaknesses.find((item) => item.priority === 1)) }).catch(failed)
     return () => { active = false }
   }, [storage.kind, revision])
-  const focus = plan?.skills.find((skill) => skill.due > 0)
+  const { preferences: { language } } = usePreferences()
+  const t = (key: Message) => message(language, key)
+  const focus = plan?.skills.find(skill => skill.due > 0)
+  const latest = recent?.[0]
+  const player = (name: string, white: boolean) => name === '?' ? t(white ? 'openingWhite' : 'openingBlack') : name
+  const shortcuts = [
+    ['analysis', FlaskConical], ['play', Swords], ['openings', BookOpen],
+  ] as const
   return (
-    <div className="dashboard-stack">
+    <div className="studio-home">
       <section className="hero relative overflow-hidden" aria-labelledby="hero-heading">
         <img className="hero-art" src={knight} alt="" />
         <div className="hero-copy relative">
-          <h1 id="hero-heading">Your chess workspace</h1>
-          <p>Analyze positions, revisit your games, and practice with local engines.</p>
+          <div className="studio-date">{new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</div>
+          <h1 id="hero-heading">{t('homeTitle')}</h1>
+          {latest && <p>{player(latest.white, true)} · {player(latest.black, false)}</p>}
           <div className="hero-actions">
-            <a className="primary-link inline-flex items-center" href={recent?.[0] ? '#analysis/' + recent[0].id : '#analysis'}>
-              {recent?.[0] ? 'Open latest game' : 'Open Analysis Lab'} <ArrowRight size={17} aria-hidden="true" />
+            <a className="primary-link inline-flex items-center" href={latest ? '#analysis/' + latest.id : '#analysis'}>
+              {t(latest ? 'homeLatest' : 'analysis')} <ArrowRight size={16} aria-hidden="true" />
             </a>
-            <a className="chess-button" href="#games">My Games</a>
+            <a className="chess-button" href="#games">{t('games')}</a>
           </div>
         </div>
       </section>
-      <dl className="metric-grid">
-        <div className="panel metric"><dt><LibraryBig size={16} aria-hidden="true" /> Completed games</dt><dd>{counts?.completed ?? '—'}</dd></div>
-        <div className="panel metric"><dt><FlaskConical size={16} aria-hidden="true" /> Fully analyzed</dt><dd>{counts?.reviewed ?? '—'}</dd><a className="text-link" href="#statistics">View statistics <ArrowUpRight size={14} aria-hidden="true" /></a></div>
-        <div className="panel metric"><dt><CalendarCheck size={16} aria-hidden="true" /> Reviews today</dt><dd>{plan ? <>{plan.today}<small> / 3</small></> : '—'}</dd></div>
-      </dl>
-      {unavailable && <p className="chess-message error" role="status">Some local data could not be loaded.</p>}
-      <div className="dashboard-columns overview-columns">
-        <section className="panel insight-card" aria-labelledby="games-heading">
-          <div className="card-line"><h2 id="games-heading">Recent games</h2><a className="text-link" href="#games">Open library <ArrowUpRight size={14} aria-hidden="true" /></a></div>
-          {recent?.length ? <ul className="recent-games">
-            {recent.map((game) => <li key={game.id}>
-              <a href={'#analysis/' + game.id}>
-                <span><strong>{game.white === '?' ? 'White' : game.white} vs {game.black === '?' ? 'Black' : game.black}</strong>
-                  <small>{game.playedOn.includes('?') ? 'Date unavailable' : game.playedOn.replaceAll('.', '-')}</small></span>
-                <span className="recent-result">{game.result}<ArrowUpRight size={15} aria-hidden="true" /></span>
-              </a>
-            </li>)}
-          </ul> : <p className="empty-inline">{recent ? 'Import a PGN or finish an offline match to add your first game.' : 'No recent games to show.'}</p>}
-        </section>
-        <div className="dashboard-stack">
-          <section className="panel insight-card next-practice">
-            <h2>Today’s practice</h2>
-            {focus ? <p>{focus.due} {focus.style.toLowerCase()} {focus.due === 1 ? 'exercise is ready' : 'exercises are ready'} for review.</p>
-              : priority ? <p>{priority.label}. {priority.practice}</p>
-                : <p>Build practice positions from your completed games.</p>}
-            <a className="text-link" href={focus || !priority ? '#training' : '#profile'}>
-              {focus ? 'Review exercises' : priority ? 'See your profile' : 'Open Daily Training'} <ArrowRight size={14} aria-hidden="true" />
-            </a>
-          </section>
-          <StoragePanel storage={storage} />
+      <section className="panel next-practice">
+        <div className="card-line"><h2>{t('homePractice')}</h2><CalendarCheck size={19} /></div>
+        <div className="daily-body">
+          <div className="daily-ring">
+            <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" />
+              <circle cx="40" cy="40" r="34" pathLength="100" strokeDasharray={Math.min(100, (plan?.today ?? 0) * 100 / 3) + ' 100'} /></svg>
+            <b>{plan?.today ?? '—'}<small> / 3</small></b>
+          </div>
+          <div><strong>{t('homeDaily')}</strong>
+            <p>{focus ? <>{focus.style === 'Tactical' ? t('drillTactical') : focus.style} · {t('homeReady')} ({focus.due})</>
+              : priority ? priority.label + '. ' + priority.practice : t('homeSet')}</p>
+          </div>
         </div>
-      </div>
+        <a className="chess-button" href={focus || !priority ? '#training' : '#profile'}>
+          {t(focus || !priority ? 'training' : 'profile')} <ArrowRight size={15} />
+        </a>
+      </section>
+      {unavailable && <p className="chess-message error" role="status">{t('homeError')}</p>}
+      <section className="panel recent-panel">
+        <div className="card-line"><h2>{t('homeRecent')}</h2><a className="text-link" href="#games">{t('games')} <ArrowUpRight size={14} /></a></div>
+        {recent?.length ? <ul className="recent-games">
+          {recent.map(game => <li key={game.id}>
+            <a href={'#analysis/' + game.id}>
+              <span><strong>{player(game.white, true)} <em>vs</em> {player(game.black, false)}</strong>
+                <small>{game.playedOn.includes('?') ? t('homeDate') : game.playedOn.replaceAll('.', '-')}</small></span>
+              <span className="recent-result"><b>{game.result}</b><ArrowUpRight size={15} /></span>
+            </a>
+          </li>)}
+        </ul> : <p className="empty-inline">{recent ? t('homeEmpty') : '…'}</p>}
+        <div className="home-totals">
+          <a href="#games"><LibraryBig size={18} /><span>{t('homeTotal')}</span><b>{counts?.completed ?? '—'}</b></a>
+          <a href="#statistics"><FlaskConical size={18} /><span>{t('homeDone')}</span><b>{counts?.reviewed ?? '—'}</b></a>
+        </div>
+      </section>
+      <section className="panel launch-panel">
+        <h2>{t('homeLinks')}</h2>
+        {shortcuts.map(([id,Icon]) => <a key={id} href={'#'+id}><i><Icon size={18} /></i>{t(id)}<ArrowUpRight size={16} /></a>)}
+        <a href="#settings/storage"><i><Database size={17} /></i>{t('homeStorage')}<ArrowUpRight size={16} /></a>
+      </section>
+      {(storage.kind !== 'ready' || storage.status.restoreError || storage.status.restoreSafetyBackup) && <StoragePanel storage={storage} />}
     </div>
   )
 }
@@ -230,17 +241,7 @@ export function StoragePanel({ storage, details = false }: { storage: StorageSta
             </button>
           </footer>
         </Dialog>}
-      {details && <details className="third-party-notices">
-        <summary>Third-party notices</summary>
-        <h3>Kaneo pieces</h3>
-        <pre>{kaneoAttribution + '\n' + kaneoLicense}</pre>
-        <h3>Chessnut pieces</h3>
-        <pre>{pieceCopyright + '\n' + pieceLicense}</pre>
-        <h3>chess.js</h3>
-        <pre>{chessLicense}</pre>
-        <h3>Go chess library</h3>
-        <pre>{chessGoLicense}</pre>
-      </details>}
+      {details && <ThirdPartyNotices />}
       {!details && <a className="text-link inline-flex items-center" href="#settings/storage">Storage settings <ArrowUpRight size={15} aria-hidden="true" /></a>}
     </section>
   )

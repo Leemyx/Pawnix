@@ -230,6 +230,9 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
   }
 
   return <div className="settings-stack openings-layout">
+    <section className="panel engine-panel opening-position" aria-label={line.name}>
+      <OpeningBoard key={line.id + '|' + side} line={line} side={side} />
+    </section>
     <section className="panel engine-panel opening-study">
       <h2>{t('openingStudy')}</h2>
       <div className="engine-form">
@@ -257,7 +260,6 @@ export function OpeningTrainer({ defaultPlayer, ready }: { defaultPlayer: string
         <button className="chess-button" onClick={() => persist({ ...repertoire, [side]: saved
           ? repertoire[side].filter((id) => id !== line.id) : [...repertoire[side], line.id] })}>{t(saved ? 'openingRemove' : 'openingSave')}</button>
       </div>
-      <OpeningBoard key={line.id + '|' + side} line={line} side={side} />
     </section>
     <section className="panel engine-panel">
       <h2>{message(language, 'openingRepertoire', { side: t(side === 'w' ? 'openingWhite' : 'openingBlack') })}</h2>

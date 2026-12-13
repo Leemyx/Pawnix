@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react'
+import { memo, createContext, Fragment, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Color, Move } from 'chess.js'
 import { PieceImage } from './PieceImage'
@@ -50,7 +50,7 @@ function MiniBoard({ move, side, anchor }: { move: Move; side: Color; anchor: HT
   </div>, anchor.closest('dialog') ?? document.body)
 }
 
-export function MoveToken({ move, fen, line, index = 0, side, children }: Source & { children: string }) {
+export const MoveToken = memo(function MoveToken({ move, fen, line, index = 0, side, children }: Source & { children: string }) {
   const orientation = useContext(PreviewOrientation)
   const ref = useRef<HTMLSpanElement>(null)
   const [active, setActive] = useState(false)
@@ -89,12 +89,12 @@ export function MoveToken({ move, fen, line, index = 0, side, children }: Source
     {children}
     {active && shown && ref.current && <MiniBoard anchor={ref.current} move={shown.move} side={side ?? orientation ?? shown.side} />}
   </span>
-}
+})
 
-export function MoveLine({ moves, line, fen, side, numbered }: Source & { moves?: Move[]; numbered?: boolean }) {
+export const MoveLine = memo(function MoveLine({ moves, line, fen, side, numbered }: Source & { moves?: Move[]; numbered?: boolean }) {
   return <>{(line ?? moves?.map(m => m.san) ?? []).map((san, index) => {
     const move = moves?.[index]
     const number = numbered && move && (move.color === 'w' || index === 0) ? move.before.split(' ')[5] + (move.color === 'w' ? '. ' : '... ') : ''
     return <Fragment key={index}>{index > 0 && ' '}{number}<MoveToken move={move} fen={fen} line={line} index={index} side={side}>{san}</MoveToken></Fragment>
   })}</>
-}
+})

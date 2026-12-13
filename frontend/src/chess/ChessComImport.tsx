@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImportChessCom } from '../../wailsjs/go/main/App'
 import { importMessage } from './library'
+import { message as translate } from '../localization'
+import { usePreferences } from '../preferencesContext'
 import { errorMessage } from './study'
 
 const preferenceKey = 'chess-nexus.pubapi'
@@ -49,11 +51,12 @@ export function useChessComSync(allowLegacyTimer = true) {
 }
 
 export function ChessComImport({ state }: { state: ReturnType<typeof useChessComSync> }) {
+  const { preferences: { language } } = usePreferences()
   const [draft, setDraft] = useState(state.settings)
 
   return (
     <details className="pubapi-import">
-      <summary>Import from Chess.com</summary>
+      <summary>Chess.com · {translate(language, 'historyRecent')}</summary>
       <form onSubmit={(event) => {
         event.preventDefault()
         state.setSettings(draft)
@@ -69,7 +72,7 @@ export function ChessComImport({ state }: { state: ReturnType<typeof useChessCom
           onChange={(event) => setDraft({ ...draft, contact: event.target.value })} /></label>
         <label><input type="checkbox" checked={draft.automatic}
           onChange={(event) => setDraft({ ...draft, automatic: event.target.checked })} /> Sync every 12 hours while open</label>
-        <button className="chess-button primary" disabled={state.busy}>{state.busy ? 'Importing…' : 'Sync completed games'}</button>
+        <button className="chess-button primary" disabled={state.busy}>{translate(language, state.busy ? 'historyWorking' : 'historyRecent')}</button>
       </form>
       <small>Pawnix is an independent app. Chess.com provides the public game archives.</small>
       {state.message && <p className="chess-message success" role="status">{state.message}</p>}

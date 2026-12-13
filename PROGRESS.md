@@ -1,5 +1,43 @@
 # Pawnix progress
 
+## 2026-12-13 — Public game history and source filters
+
+Added explicit full-history import, progress, cancellation and separate source views. Passed Go tests including a fourth Chess.com archive, duplicate retries, clock comments, interrupted and canceled Lichess streams, legacy source recognition and external ID collisions. Passed vet, 87 frontend tests, TypeScript and Vite. Chrome with a simulated bridge checked filters, account defaults, repeat imports and persistence. No live accounts or user records were accessed.
+
+## 2026-12-13 — Startup, drag and background work
+
+Headless Chrome at 4× CPU slowdown with a simulated bridge, 1200 × 800 and move grading disabled showed 291 home elements instead of 769. First contentful paint was 1052 ms versus 1584 ms in individual runs. During 75 mouse moves from e2 to e4, layout count fell from 74 to 2 and script time from 296 to 120 ms. Both runs had one frame interval above 24 ms. The 390 × 844 touch simulation checked dragging, retained position, timed play and navigation. The unthrottled gallery test recorded no slow intervals and 578 ms to 40 board links, previously 380–404 ms in separate runs. Lazy loading can add first-visit latency.
+
+Passed 87 frontend tests, type checking, Vite, Go tests, vet, Wails build and Windows archive verification. Chrome checks also covered profile previews, saved practice, fast review and pagination. These are fixture measurements, not guarantees for real hardware. No native mobile package was built.
+
+## 2026-12-13 — Gallery rendering performance
+
+At 1366 × 768 with 40 synthetic records, headless Chrome measured 3,827 thumbnail descendants before and 40 after. Over 90 scripted scroll intervals, 61 exceeded 24 ms before and 1 then 0 after. Pagination passed. These measurements exclude real library access and native WebView2. Passed 87 frontend tests, TypeScript, Vite, Go tests, vet, Wails and package verification.
+
+## 2026-12-13 — Full-page gallery
+
+All 40 results retain card layout. With 54 fixture games Chrome verified 40 boards, 14 on the next page, then 40 on return. Five columns fit at 1366 px and four at 1200 px. Passed 86 frontend tests, TypeScript, Vite, Go tests, vet, Wails and archive verification. Native WebView2 remains unverified.
+
+## 2026-12-13 — Compact gallery
+
+Raised the preview limit to 12 per page. A Chrome fixture verified four columns at 1366 px and two at 480 px, all 12 boards and last-move highlights. Passed 86 frontend tests, TypeScript, Vite, vet, Wails and archive verification.
+
+## 2026-12-13 — My Games gallery
+
+Three final boards now share the desktop row with details underneath. Checked Chrome fixtures at 1366 × 768 and 480 × 840. Passed 86 frontend tests, TypeScript, Vite, Go tests, vet, Wails and package verification. Native scaling remains unverified.
+
+## 2026-12-13 — My Games final positions
+
+Added final boards for the first three completed games per page. Passed 86 frontend tests, TypeScript, Vite, Go tests, vet, Wails and archive verification. Chrome with fixture games checked the three-board limit, highlights and final-position URL at 1366 and 480 pixels. Native WebView2 remains unverified.
+
+## 2026-12-13 — Beginner profile
+
+The profile presents one localized question and a position link when an example exists. Technical details remain collapsed. Passed 84 frontend tests, TypeScript, Vite, Go tests, vet, Wails and package verification. A Chrome fixture verified the collapsed report, example URL and hover previews. Native WebView2 remains unverified.
+
+## 2026-12-13 — Desktop design refresh
+
+Reworked navigation, overview, analysis, openings and offline setup. Updated shared controls, daily goals, library, settings and motion. Passed 84 frontend tests, TypeScript, Vite, Go tests, vet, Wails and Windows archive verification. A Chrome fixture checked eight layouts from 520 to 1366 CSS pixels wide, including collapsed navigation and board visibility on desktop. The 1366 × 768 overview fit without scrolling with two sample games. Native display scaling and populated long reports remain unverified.
+
 ## 2026-12-13 — Optional fast game review
 
 Added a persistent speed choice next to game analysis and reanalysis. Configured engine settings remain the default. BenchmarkReviewSpeed with Stockfish 19 on the i5-12600HX, one iteration per mode on the same 12-ply opening, took 3.18 s fast and 12.06 s Balanced. This measures detector time only and does not establish equal accuracy or typical full-game timing.

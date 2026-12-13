@@ -1,5 +1,5 @@
 import { MoveToken } from './MovePreview'
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import type { Move } from 'chess.js'
 import { History } from 'lucide-react'
 import type { intelligence } from '../../wailsjs/go/models'
@@ -7,7 +7,7 @@ import { usePreferences } from '../preferencesContext'
 import { message, type Message } from '../localization'
 import { classificationLabel, MoveClassification } from './MoveClassification'
 
-export function MoveList({ side, moves, ply, reviews, onJump, visible, provisional = false }: {
+export const MoveList = memo(function MoveList({ side, moves, ply, reviews, onJump, visible, provisional = false }: {
   side?: 'w' | 'b'; moves: Move[]; ply: number; reviews?: readonly (intelligence.Review | undefined)[]; onJump: (ply: number) => void; visible: boolean; provisional?: boolean
 }) {
   const { preferences: { language } } = usePreferences()
@@ -62,4 +62,4 @@ export function MoveList({ side, moves, ply, reviews, onJump, visible, provision
       </div>
     </section>
   )
-}
+})

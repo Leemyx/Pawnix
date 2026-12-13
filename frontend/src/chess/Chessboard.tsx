@@ -56,7 +56,28 @@ export function Chessboard({
     ? replaySAN(lastMove.before, best.UCI, best.Variation ?? []) : undefined
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
-  const [ghost, setGhost] = useState<{ from: Square; x: number; y: number }>()
+  const [ghost, setGhost] = useState<Square>()
+  const ghostNode = useRef<HTMLSpanElement>(null)
+  const pointer = useRef({ x: 0, y: 0 })
+  const dragFrame = useRef(0)
+
+  function paintDrag() {
+    dragFrame.current = 0
+    if (!board.current || !ghostNode.current) return
+    const rect = board.current.getBoundingClientRect()
+    const x = pointer.current.x - rect.left
+    const y = pointer.current.y - rect.top
+    ghostNode.current.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
+  }
+
+  useLayoutEffect(() => {
+    if (!ghost) return
+    paintDrag()
+    return () => {
+      cancelAnimationFrame(dragFrame.current)
+      dragFrame.current = 0
+    }
+  }, [ghost])
   const [focused, setFocused] = useState<Square>('e2')
   const lastMoveKey = lastMove && [lastMove.before, lastMove.from, lastMove.to, lastMove.promotion].join('|')
   const previousGrade = useRef<{ move?: string; review: typeof classificationReview }>(undefined)
@@ -115,13 +136,16 @@ export function Chessboard({
   function movePointer(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current
     if (!current || current.pointer !== event.pointerId || !board.current) return
+    pointer.current.x = event.clientX
+    pointer.current.y = event.clientY
     if (!current.moving) {
       if (Math.hypot(event.clientX - current.startX, event.clientY - current.startY) < 5) return
       current.moving = true
       if (selected !== current.from) onSelect?.(current.from)
+      setGhost(current.from)
+      return
     }
-    const bounds = board.current.getBoundingClientRect()
-    setGhost({ from: current.from, x: event.clientX - bounds.left, y: event.clientY - bounds.top })
+    if (!dragFrame.current && ghostNode.current) dragFrame.current = requestAnimationFrame(paintDrag)
   }
 
   function finishPointer(event: PointerEvent<HTMLDivElement>, cancelled: boolean) {
@@ -138,7 +162,7 @@ export function Chessboard({
     if (row >= 0 && row < 8 && column >= 0 && column < 8) onMove?.(current.from, order[row * 8 + column])
   }
 
-  const ghostPiece = ghost && pieces.get(ghost.from)
+  const ghostPiece = ghost && pieces.get(ghost)
   return (
     <div className="chessboard" ref={board} role="group" aria-label={t(orientation === 'w' ? 'boardWhiteFacing' : 'boardBlackFacing')}
       aria-describedby={keyboardHelpId}
@@ -207,7 +231,7 @@ export function Chessboard({
         {order.map((square, index) => {
           const piece = pieces.get(square)
           if (!piece) return null
-          return <span key={square} data-piece-square={square} className={ghost?.from === square ? 'board-piece drag-origin' : 'board-piece'}
+          return <span key={square} data-piece-square={square} className={ghost === square ? 'board-piece drag-origin' : 'board-piece'}
             style={{ gridColumn: index % 8 + 1, gridRow: Math.floor(index / 8) + 1 }}>
             <PieceImage piece={piece} />
           </span>
@@ -225,7 +249,7 @@ export function Chessboard({
               {t('labContinuation')}
             </button>}
           </Dialog>)}
-      {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" style={{ left: ghost.x, top: ghost.y }}>
+      {ghost && ghostPiece && <span className="chess-drag-ghost" aria-hidden="true" ref={ghostNode} style={{ left: 0, top: 0 }}>
         <PieceImage piece={ghostPiece} />
       </span>}
     </div>

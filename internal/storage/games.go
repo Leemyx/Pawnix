@@ -41,6 +41,7 @@ type GameInput struct {
 }
 
 type GameSummary struct {
+	Platform      string `json:"platform"`
 	ID            int64  `json:"id"`
 	White         string `json:"white"`
 	Black         string `json:"black"`
@@ -154,6 +155,7 @@ func (s *Store) SaveGames(ctx context.Context, games []GameInput) (ImportResult,
 }
 
 type GameFilters struct {
+	Platform      string `json:"platform"`
 	Player        string `json:"player"`
 	Side          string `json:"side"`
 	DateFrom      string `json:"dateFrom"`
@@ -172,7 +174,13 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 	if len(search) > 1024 || offset < 0 || (result != "" && result != "completed" && !validResult(result)) {
 		return GamePage{}, errors.New("invalid game filter")
 	}
-	query := `SELECT id, white, black, event, played_on, result, plies, CASE
+	// Older manual imports have PGN headers but no external game row.
+	query := `SELECT id, white, black, event, played_on, result, plies,
+ COALESCE((SELECT platform FROM external_chess_games WHERE game_id=games.id ORDER BY platform LIMIT 1),
+ CASE
+ WHEN substr(pgn,1,4096) LIKE '%[Site "Chess.com"]%' OR substr(pgn,1,4096) LIKE '%[Link "https://www.chess.com/game/%' OR substr(pgn,1,4096) LIKE '%[Site "https://www.chess.com/%' THEN 'chesscom'
+ WHEN substr(pgn,1,4096) LIKE '%[Site "https://lichess.org/%' OR substr(pgn,1,4096) LIKE '%[Site "Lichess.org"]%' THEN 'lichess'
+ ELSE 'local' END) AS game_platform, CASE
  WHEN result = '*' THEN ''
  WHEN EXISTS(SELECT 1 FROM game_reviews r WHERE r.game_id = games.id) THEN 'saved'
  WHEN EXISTS(SELECT 1 FROM review_checkpoints c WHERE c.game_id = games.id) THEN 'started'
@@ -248,7 +256,21 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 		query = "SELECT * FROM (" + query + ") WHERE analysis_state = ?"
 		args = append(args, filters.AnalysisState)
 	}
-	query += " ORDER BY id DESC LIMIT ? OFFSET ?"
+	if filters.Platform != "" {
+		if !slices.Contains([]string{"chesscom", "lichess", "local"}, filters.Platform) {
+			return GamePage{}, errors.New("invalid platform")
+		}
+		query = "SELECT * FROM (" + query + ") WHERE game_platform = ?"
+		args = append(args, filters.Platform)
+		if filters.Platform != "local" {
+			query += " ORDER BY played_on DESC, COALESCE((SELECT MAX(played_at) FROM external_chess_games WHERE game_id=id),0) DESC, id DESC"
+		} else {
+			query += " ORDER BY id DESC"
+		}
+	} else {
+		query += " ORDER BY id DESC"
+	}
+	query += " LIMIT ? OFFSET ?"
 	args = append(args, gamePageSize+1, offset)
 	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -262,7 +284,7 @@ func (s *Store) FilterGames(ctx context.Context, search, result string, offset i
 			break
 		}
 		var game GameSummary
-		if err := rows.Scan(&game.ID, &game.White, &game.Black, &game.Event, &game.PlayedOn, &game.Result, &game.Plies, &game.AnalysisState); err != nil {
+		if err := rows.Scan(&game.ID, &game.White, &game.Black, &game.Event, &game.PlayedOn, &game.Result, &game.Plies, &game.Platform, &game.AnalysisState); err != nil {
 			return GamePage{}, err
 		}
 		page.Games = append(page.Games, game)

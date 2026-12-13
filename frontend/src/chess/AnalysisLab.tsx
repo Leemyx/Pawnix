@@ -119,7 +119,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
   const [reviewRevision, setReviewRevision] = useState(0)
   const currentMove = study.moves[ply - 1]
   const rememberReview = useCallback((result: intelligence.Review) => {
-    if (currentMove && currentMove.lan === result.Played?.UCI && sessionReviews.get(currentMove) !== result) {
+    if (currentMove && currentMove.lan === result?.Played?.UCI && sessionReviews.get(currentMove) !== result) {
       sessionReviews.set(currentMove, result)
       setReviewRevision(value => value + 1)
     }
@@ -203,7 +203,8 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
     ? lines.find((line) => line.san === arrowChoice.san)?.rank : undefined
   const bestUci = completed ? rawLines?.[0]?.moves[0] : undefined
   const bestRank = lines.find((line) => line.uci === bestUci)?.rank
-  const coloredLines = lines.map((line) => ({ ...line, colorRank: candidateColorRank(line.rank, bestRank) }))
+  const coloredLines = useMemo(() => lines.map(line => ({ ...line, colorRank: candidateColorRank(line.rank, bestRank) })),
+    [lines, bestRank])
   const { arrows, provisional } = presentArrows(coloredLines, showArrows, engineName === 'Stockfish' || Boolean(rawLines),
     preferences.visualTeaching ? undefined : selectedRank)
   const comparisonKey = [gameId, ply, fen, currentMove?.before, currentMove?.lan, engineName].join('|')
@@ -265,12 +266,12 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
     return () => { active = false }
   }, [gameId, gamePly])
 
-  function jump(index: number) {
+  const jump = useCallback((index: number) => {
     setAnimation(index === ply + 1 ? study.moves[index - 1] : undefined)
     setPly(index)
     setSelected(undefined)
     setError('')
-  }
+  }, [ply, study.moves])
 
   function applyMove(from: Square, to: Square, promoted?: Promotion) {
     try {
@@ -336,6 +337,7 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
   const resultText = { '1-0': 'Recorded result · White won', '0-1': 'Recorded result · Black won', '1/2-1/2': 'Recorded result · Draw', '*': '' }
   const recorded = ply === study.moves.length && !status.result ? resultText[study.result] : ''
   const players = [study.headers.White, study.headers.Black]
+  const showHistory = view === 'moves' || (view === 'review' && !savedReview)
   const matchTitle = players.some((player) => player && player !== '?') ? players.map((player) => !player || player === '?' ? 'Unknown' : player).join(' vs ') : ''
 
 
@@ -344,20 +346,9 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
       <div className="analysis-grid analysis-workbench" aria-busy={loading}>
         <div className="analysis-board-column">
           <section className="board-panel analysis-board-stage" aria-label={t('labPosition')}>
-            {canReview && !savedReview && <div className="analysis-game-action">
-              <ReviewSpeed task={reviewTask} />
-              <button type="button" className="chess-button primary"
-                disabled={!stockfishReady || reviewTask.loadingSaved || reviewTask.busy || moveReviewTask.busy}
-                onClick={() => {
-                  setPanelChoice({ gameId, panel: 'review' })
-                  reviewTask.start()
-                }}>
-                {t(reviewTask.busy ? 'labAnalyzingGame' : 'labAnalyzeGame')}
-              </button>
-            </div>}
             <div className="board-status" role="status">
               <span className={'turn-marker ' + (chess.turn() === 'w' ? 'white-side' : 'black-side')} />
-              <strong>{loading ? t('labLoading') : recorded || status.text}</strong>
+              <strong>{loading ? t('labLoading') : recorded || (status.result || chess.inCheck() ? status.text : t(chess.turn() === 'w' ? 'coachWhiteToMove' : 'coachBlackToMove'))}</strong>
               {matchTitle && <span className="match-title" title={matchTitle}>{matchTitle}</span>}
             </div>
             {opening && <p className="analysis-opening" aria-live="polite"><strong>{opening.eco}</strong> · {opening.name}</p>}
@@ -451,8 +442,19 @@ export function AnalysisLab({ active, gameId, gamePly, stockfishReady, stockfish
               aria-pressed={view === item} disabled={item === 'compare' && !canCompare}
               onClick={() => setPanelChoice({ gameId, panel: item })}>{t(analysisViews[item])}</button>)}
           </div>
-          <div hidden={view !== 'moves'}>
-            <MoveList moves={study.moves} ply={ply} onJump={jump} visible={view === 'moves'}
+          {canReview && !savedReview && <div className="analysis-game-action">
+            <ReviewSpeed task={reviewTask} />
+            <button type="button" className="chess-button primary"
+              disabled={!stockfishReady || reviewTask.loadingSaved || reviewTask.busy || moveReviewTask.busy}
+              onClick={() => {
+                setPanelChoice({ gameId, panel: 'review' })
+                reviewTask.start()
+              }}>
+              {t(reviewTask.busy ? 'labAnalyzingGame' : 'labAnalyzeGame')}
+            </button>
+          </div>}
+          <div hidden={!showHistory}>
+            <MoveList moves={study.moves} ply={ply} onJump={jump} visible={showHistory}
               reviews={preferences.moveClassifications && preferences.historyClassifications ? moveReviews : undefined} />
           </div>
           <div hidden={view !== 'engine'}>

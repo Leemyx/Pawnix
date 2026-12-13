@@ -168,6 +168,32 @@ Shared React components place the badge at the destination corner, show accessib
 
 [Wails release](https://github.com/wailsapp/wails/releases/tag/v2.17.1) · [Wails Windows requirements](https://v2.wails.io/docs/gettingstarted/installation/) · [SQLite driver](https://pkg.go.dev/modernc.org/sqlite) · [Vite requirements](https://vite.dev/guide/)
 
+## Full public history
+
+My Games separates Chess.com, Lichess, local or unidentified PGNs and the combined view. The selected filter persists locally and applies before pagination. External game mappings take precedence over recognizable Site and Link headers from legacy PGNs.
+
+ImportGameHistory runs separately from incremental sync, with a per-provider lock, cancellation, progress events and a 90-minute deadline. Chess.com scans the complete archive index. Lichess requests a finished-game stream without the initial date and count limits. A retry scans again and skips known IDs, including intentional deletions. Each accepted record commits independently. Different provider games with matching fingerprints receive separate keys when an existing external mapping indicates a different origin. Routine account sync keeps its previous recent window and cursor.
+
+## Frontend performance
+
+React loads screen modules on demand from the embedded Vite build. BoardPage keeps matches and studies mounted after first use and skips parent updates between inactive renders. The board updates its drag overlay through a single animation frame callback, with drop coordinates computed from the release event. MatchClocks owns clock updates and delegates expiry to the authoritative match logic. Status polling pauses while the document is hidden and checks stable engines every 2.5 seconds. Active search polling keeps its existing cadence.
+
+## Library thumbnails
+
+EndingCanvas draws pieces from shared rasterized SVG tiles over a themed CSS checkerboard. It falls back to PieceImage if decoding or canvas access fails. Worker responses are batched per animation frame. The worker validates the ply count using the starting and ending move numbers and side to move, avoiding SAN history reconstruction.
+
+The library displays every result in one responsive grid in database order. Board links open the final recorded ply and captions open the game from the start.
+
+My Games loads up to 40 PGNs per page with four requests in flight. A page-scoped worker checks the ply count and derives the last position with chess.js. Page changes terminate the worker. Missing or invalid games retain cards with placeholders.
+
+## Player profile
+
+PlayerProfileView maps the highest-ranked existing finding to a localized question and links to its first example at the original ply. A native details element preserves the complete report and move previews. Ranking remains in Go.
+
+## Desktop layout
+
+studio.css is the final workspace stylesheet. It shares layout spacing and theme variables across screens. App stores the desktop navigation width preference locally and animates the existing content element to preserve mounted board state. Motion follows the animation preference and reduced-motion media query. Analysis, openings and offline play size desktop boards against viewport height. Overview reuses library and training records and links to storage settings. Restore notices remain visible on Overview.
+
 ## Whole-game search budgets
 
 The game review hook persists the optional fast setting locally and passes it to both Wails progress and review calls. gameReviewOptions limits fast searches to two initial candidates, depths 12 and 14 and per-search budgets of 250 and 750 ms, respecting lower user limits. Additional verification and grading rules remain shared. Checkpoint signatures include effective options. Report source records the mode. A completed report replaces the previous report and clears outstanding checkpoints for that game.

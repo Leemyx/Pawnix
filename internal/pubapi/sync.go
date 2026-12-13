@@ -29,6 +29,20 @@ func (c *Client) ValidateAccount(ctx context.Context, username string) error {
 // SyncArchives emits completed games in archive order and returns a checkpoint
 // only when every selected archive and its imports have succeeded.
 func (c *Client) SyncArchives(ctx context.Context, username, lastMonth string, emit func(storage.ExternalChessGame) error) (string, error) {
+	return c.walkArchives(ctx, username, lastMonth, syncAgent, false, emit, nil)
+}
+
+// ImportHistory deliberately ignores the incremental cursor, including for existing accounts.
+func (c *Client) ImportHistory(ctx context.Context, username, contact string, emit func(storage.ExternalChessGame) error, skipped func()) error {
+	agent, err := userAgent(contact)
+	if err != nil {
+		return err
+	}
+	_, err = c.walkArchives(ctx, username, "", agent, true, emit, skipped)
+	return err
+}
+
+func (c *Client) walkArchives(ctx context.Context, username, lastMonth, agent string, full bool, emit func(storage.ExternalChessGame) error, skipped func()) (string, error) {
 	if !usernamePattern.MatchString(username) {
 		return lastMonth, errors.New("enter a valid Chess.com username")
 	}
@@ -41,12 +55,15 @@ func (c *Client) SyncArchives(ctx context.Context, username, lastMonth string, e
 
 	prefix := c.base + username + "/games"
 	var index struct{ Archives []string }
-	if err := c.get(ctx, prefix+"/archives", syncAgent, &index); err != nil {
+	if err := c.get(ctx, prefix+"/archives", agent, &index); err != nil {
 		return lastMonth, err
 	}
 	months, err := selectArchives(prefix, index.Archives, lastMonth)
 	if err != nil {
 		return lastMonth, err
+	}
+	if !full && lastMonth == "" && len(months) > 3 {
+		months = months[len(months)-3:]
 	}
 	latest := lastMonth
 	for i, month := range months {
@@ -60,7 +77,7 @@ func (c *Client) SyncArchives(ctx context.Context, username, lastMonth string, e
 			}
 		}
 		var archive struct{ Games []archiveGame }
-		if err := c.get(ctx, prefix+month, syncAgent, &archive); err != nil {
+		if err := c.get(ctx, prefix+month, agent, &archive); err != nil {
 			return lastMonth, err
 		}
 		for _, source := range archive.Games {
@@ -69,6 +86,9 @@ func (c *Client) SyncArchives(ctx context.Context, username, lastMonth string, e
 			}
 			game, ok := source.completed()
 			if !ok {
+				if skipped != nil {
+					skipped()
+				}
 				continue
 			}
 			id := source.UUID
@@ -76,6 +96,9 @@ func (c *Client) SyncArchives(ctx context.Context, username, lastMonth string, e
 				id = source.URL
 			}
 			if id == "" {
+				if skipped != nil {
+					skipped()
+				}
 				continue
 			}
 			if source.White.Username != "" {
@@ -106,8 +129,5 @@ func selectArchives(prefix string, urls []string, lastMonth string) ([]string, e
 	}
 	slices.Sort(months)
 	months = slices.Compact(months)
-	if lastMonth == "" && len(months) > 3 {
-		months = months[len(months)-3:]
-	}
 	return months, nil
 }

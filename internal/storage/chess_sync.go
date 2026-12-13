@@ -2,7 +2,9 @@ package storage
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"strings"
 )
@@ -83,6 +85,17 @@ func (s *Store) SaveExternalChessGame(ctx context.Context, platform string, game
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM external_chess_games
    WHERE user_id=1 AND platform=? AND external_game_id=?)`, platform, game.ID).Scan(&exists); err != nil || exists != 0 {
 		return false, err
+	}
+	// A repeated opening, players, result and date can still be distinct games.
+	// Keep matching older manual imports by their original fingerprint first.
+	var other int
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM games g JOIN external_chess_games e ON e.game_id=g.id
+ WHERE g.fingerprint=? AND (e.platform<>? OR (?='' OR e.external_url<>?)))`, key, platform, game.URL, game.URL).Scan(&other); err != nil {
+		return false, err
+	}
+	if other != 0 {
+		digest := sha256.Sum256([]byte(key + "\x00" + platform + "\x00" + game.ID))
+		key = hex.EncodeToString(digest[:])
 	}
 	var id int64
 	searchText := strings.ToLower(strings.Join([]string{game.White, game.Black, game.Event, game.PlayedOn}, " "))

@@ -105,6 +105,21 @@ type lichessPlayer struct {
 }
 
 func readLichessGames(reader io.Reader, emit func(storage.ExternalChessGame) error) (int64, error) {
+	return scanGames(reader, emit, nil)
+}
+
+func (c *lichessClient) history(ctx context.Context, username string, emit func(storage.ExternalChessGame) error, skip func()) error {
+	query := url.Values{"pgnInJson": {"true"}, "clocks": {"true"}, "moves": {"true"}, "opening": {"false"}, "ongoing": {"false"}, "finished": {"true"}}
+	response, err := c.get(ctx, "/api/games/user/"+url.PathEscape(username)+"?"+query.Encode(), "application/x-ndjson")
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	_, err = scanGames(response.Body, emit, skip)
+	return err
+}
+
+func scanGames(reader io.Reader, emit func(storage.ExternalChessGame) error, skip func()) (int64, error) {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 64*1024), 2*1024*1024)
 	var latest int64
@@ -124,8 +139,12 @@ func readLichessGames(reader io.Reader, emit func(storage.ExternalChessGame) err
 		switch entry.Status {
 		case "mate", "resign", "stalemate", "timeout", "draw", "outoftime", "cheat", "noStart", "variantEnd":
 		default:
+			if skip != nil {
+				skip()
+			}
 			continue
 		}
+		accepted := false
 		if entry.Variant == "standard" && entry.ID != "" {
 			speed := entry.Speed
 			if speed == "correspondence" {
@@ -140,10 +159,14 @@ func readLichessGames(reader io.Reader, emit func(storage.ExternalChessGame) err
 					game.Black = entry.Players.Black.User.Name
 				}
 				event := storage.ExternalChessGame{GameInput: game, ID: entry.ID, URL: lichessOrigin + "/" + url.PathEscape(entry.ID), WhiteRating: entry.Players.White.Rating, BlackRating: entry.Players.Black.Rating, PlayedAt: entry.CreatedAt}
+				accepted = true
 				if err := emit(event); err != nil {
 					return 0, err
 				}
 			}
+		}
+		if !accepted && skip != nil {
+			skip()
 		}
 		if timestamp := max(entry.LastMoveAt, entry.CreatedAt); timestamp > 0 && timestamp < 1<<62 {
 			latest = max(latest, timestamp+1)

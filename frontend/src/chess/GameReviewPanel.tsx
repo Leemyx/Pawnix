@@ -131,13 +131,15 @@ export function GameReviewPanel({ gameId, gameMoves, ply, onJump, perspective, o
     }
   }, [autoStart, stockfishReady, result, task.loadingSaved, savedProgress])
 
+  if (!showStartButton && !busy && !savedProgress?.done && !savedProgress?.error && !task.loadingSaved && stockfishReady && !task.error && !result) return null
+
   const graph = result?.moves.flatMap((review, index) => review.Played?.Score?.kind
     ? [{ ply: index + 1, x: (index + 1) / result.moves.length * 100, y: 100 - whiteShare(review.Played.Score) }] : [])
   const moments = result ? reviewMoments(result.moves) : []
 
   return (
     <section className="panel notation-panel" aria-label="Completed game analysis">
-      <h2>Completed game analysis</h2>
+      <h2>{message(language, 'labReview')}</h2>
       {showStartButton && <ReviewSpeed task={task} />}
       {busy ? <div className="notation-actions">
         <progress aria-label="Analyzed half-moves" value={progress.total ? progress.done : undefined} max={progress.total || 1} />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Color, type Move } from 'chess.js'
 import { ExplainVerifiedMoveOffline } from '../wailsjs/go/main/App'
 import type { coach, intelligence } from '../wailsjs/go/models'
@@ -34,7 +34,7 @@ export function CoachWorkspace({ position }: { position?: CoachPosition }) {
   const lastMove = moves.at(-1)
   const fen = lastMove?.after ?? initial.fen
   const reviewed = moves.length === 0 ? initial.reviewed : undefined
-  const chess = new Chess(fen)
+  const chess = useMemo(() => new Chess(fen), [fen])
   const [recommendation, reply] = initial.line
   const demonstration = question === 'move' && moves.length === 0 ? recommendation
     : question === 'reply' && moves.length === 1 && lastMove?.lan === recommendation?.lan ? reply

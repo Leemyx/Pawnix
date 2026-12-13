@@ -172,3 +172,40 @@ func TestImportFiltersPreserveDeduplication(t *testing.T) {
 		t.Fatalf("wrong side rating = %+v, %v", page, err)
 	}
 }
+
+func TestLibraryPlatformFilters(t *testing.T) {
+	ctx := t.Context()
+	store, err := Open(ctx, filepath.Join(t.TempDir(), "sources.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	game := sampleGame()
+	for _, platform := range []string{"chesscom", "lichess"} {
+		for _, id := range []string{"1", "2", "1"} {
+			_, err := store.SaveExternalChessGame(ctx, platform, ExternalChessGame{GameInput: game, ID: id, URL: "https://example.test/" + platform + id})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	legacy := sampleGame()
+	legacy.Site = "Chess.com"
+	legacy.PGN = "[Site \"Chess.com\"]\n" + legacy.PGN
+	local := sampleGame()
+	local.Site = "Home"
+	if _, err := store.SaveGames(ctx, []GameInput{legacy, local}); err != nil {
+		t.Fatal(err)
+	}
+	for platform, n := range map[string]int{"": 6, "chesscom": 3, "lichess": 2, "local": 1} {
+		page, err := store.FilterGames(ctx, "", "completed", 0, GameFilters{Platform: platform, AnalysisState: "pending"})
+		if err != nil || len(page.Games) != n {
+			t.Fatalf("%s: %d, %v", platform, len(page.Games), err)
+		}
+		for _, g := range page.Games {
+			if platform != "" && g.Platform != platform {
+				t.Fatalf("mixed platform %v", g)
+			}
+		}
+	}
+}

@@ -142,6 +142,30 @@ Use Lila and scalachess as behavioral references and review their licenses befor
 - [CC0 opening dataset](https://github.com/lichess-org/chess-openings), [Stockfish](https://github.com/official-stockfish/Stockfish), [Stockfish FAQ](https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html), [Chess.com classification guide](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)
 
 
+## History import follow-up
+
+Reconcile live account totals against eligible public standard games. Check unusually large archive months, provider throttling and legacy records without source headers. Full import currently restarts its scan after interruption and retains committed games.
+
+## Low-power devices
+
+Measure native WebView2 cold starts and first visits to lazy-loaded routes. Before Android delivery, validate the native bridge, packaged assets, offline engine compatibility, lifecycle and memory on physical entry-level devices. Browser touch emulation covers only frontend behavior.
+
+## Library thumbnails
+
+Compare native WebView2 scroll frame times with the Chrome fixture using a real library of long games.
+
+Check the full-page gallery with long names and saved classification lists at high native display scaling.
+
+Verify the packaged worker on native WebView2 with a large local library and rapid filter changes.
+
+## Player profile follow-up
+
+Translate the optional technical report and its engine evidence. The simplified profile supports English, Romanian and Russian.
+
+## Desktop layout follow-up
+
+Check native WebView2 at 125% and 150% Windows scaling with long player names, populated review panels and keyboard navigation. Finish translating remaining English labels in older sections.
+
 ## Game review speed
 
 Compare fast and configured modes across longer middlegames, endgames and tactical positions before considering a default change. Measure grade differences and time per half-move.

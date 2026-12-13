@@ -1,37 +1,53 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Monitor, ShieldCheck } from 'lucide-react'
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, Monitor, PanelLeft, ShieldCheck } from 'lucide-react'
 import { ActivateAnalysisEngine, Lc0Status, MaiaStatus, PatriciaStatus } from '../wailsjs/go/main/App'
 import { currentRoute, navigation, settingsSections } from './navigation'
 import { Overview, PlannedSection, StoragePanel } from './views'
 import { useStorageStatus } from './storage'
-import { AnalysisLab } from './chess/AnalysisLab'
 import { useChessComSync } from './chess/ChessComImport'
 import { GameSyncPanel, useLinkedGameSync } from './chess/GameSync'
-import { MyGames } from './chess/MyGames'
-import { EngineSettings } from './chess/EngineSettings'
 import { type AnalysisEngine, useEngineStatus } from './chess/useEngine'
 import { readPlayingStyle, savePlayingStyle, type PlayingStyle } from './chess/playingStyle'
 import { PlayingStyleSelect } from './chess/PlayingStyleSelect'
-import { SavedExercise, Training } from './chess/Training'
-import { LessonsChapter } from './chess/LessonsChapter'
-import { PlayerProfileView } from './chess/PlayerProfile'
-import { CoachSettings } from './CoachSettings'
-import { CoachWorkspace, type CoachPosition } from './CoachWorkspace'
-import { PlayOffline } from './chess/PlayOffline'
-import { OpeningTrainer } from './chess/OpeningTrainer'
-import { StatisticsView } from './chess/StatisticsView'
-import { AlgorithmSettings, AppearanceSettings, OfflineSettings } from './WorkspaceSettings'
+import type { CoachPosition } from './CoachWorkspace'
 import { parsePreferences, preferencesKey, type Preferences } from './preferences'
 import { PreferencesContext } from './preferencesContext'
 import { message, type Message } from './localization'
-import { Onboarding } from './Onboarding'
 import { onboardingKey, readOnboarding, type OnboardingState } from './onboardingState'
+
+const Onboarding = lazy(() => import('./Onboarding').then(module => ({ default: module.Onboarding })))
+const CoachSettings = lazy(() => import('./CoachSettings').then(module => ({ default: module.CoachSettings })))
+const CoachWorkspace = lazy(() => import('./CoachWorkspace').then(module => ({ default: module.CoachWorkspace })))
+const AppearanceSettings = lazy(() => import('./WorkspaceSettings').then(module => ({ default: module.AppearanceSettings })))
+const OfflineSettings = lazy(() => import('./WorkspaceSettings').then(module => ({ default: module.OfflineSettings })))
+const AlgorithmSettings = lazy(() => import('./WorkspaceSettings').then(module => ({ default: module.AlgorithmSettings })))
+const EngineSettings = lazy(() => import('./chess/EngineSettings').then(module => ({ default: module.EngineSettings })))
+const AnalysisLab = lazy(() => import('./chess/AnalysisLab').then(module => ({ default: module.AnalysisLab })))
+const PlayOffline = lazy(() => import('./chess/PlayOffline').then(module => ({ default: module.PlayOffline })))
+const OpeningTrainer = lazy(() => import('./chess/OpeningTrainer').then(module => ({ default: module.OpeningTrainer })))
+const StatisticsView = lazy(() => import('./chess/StatisticsView').then(module => ({ default: module.StatisticsView })))
+const LessonsChapter = lazy(() => import('./chess/LessonsChapter').then(module => ({ default: module.LessonsChapter })))
+const MyGames = lazy(() => import('./chess/MyGames').then(module => ({ default: module.MyGames })))
+const PlayerProfileView = lazy(() => import('./chess/PlayerProfile').then(module => ({ default: module.PlayerProfileView })))
+const Training = lazy(() => import('./chess/Training').then(module => ({ default: module.Training })))
+const SavedExercise = lazy(() => import('./chess/Training').then(module => ({ default: module.SavedExercise })))
+
+// Delay heavy boards until first use, then preserve the study and match across navigation.
+const BoardPage = memo(function BoardPage({ active, children }: { active: boolean; children: ReactNode }) {
+  const [visited, setVisited] = useState(active)
+  useEffect(() => { if (active) setVisited(true) }, [active])
+  if (!visited && !active) return null
+  return <div hidden={!active}>{children}</div>
+}, (previous, next) => !previous.active && !next.active)
 
 type EngineChoice = 'Automatic' | AnalysisEngine
 const engineChoices: EngineChoice[] = ['Automatic', 'Stockfish', 'Patricia', 'Lc0', 'Maia']
 const engineChoiceKey = 'chess-nexus.analysis-engine'
 
 export function App() {
+  const [compact, setCompact] = useState(() => {
+    try { return localStorage.getItem('pawnix.compactNav') === 'true' } catch { return false }
+  })
   const [{ section, gameId, gamePly, exerciseId, settingsSection, lesson }, setRoute] = useState(currentRoute)
   const storage = useStorageStatus()
   const linkedSync = useLinkedGameSync(section.id === 'overview' || section.id === 'games' ? section.id : undefined)
@@ -48,9 +64,10 @@ export function App() {
     setOnboarding((current) => ({ ...current, ...change }))
   }
   useEffect(() => { localStorage.setItem(onboardingKey, JSON.stringify(onboarding)) }, [onboarding])
-  function updatePreferences(change: Partial<Preferences>) {
+  const updatePreferences = useCallback((change: Partial<Preferences>) => {
     setPreferences((current) => ({ ...current, ...change }))
-  }
+  }, [])
+  const preferenceValue = useMemo(() => ({ preferences, update: updatePreferences }), [preferences, updatePreferences])
   useEffect(() => { localStorage.setItem(preferencesKey, JSON.stringify(preferences)) }, [preferences])
   useEffect(() => { document.documentElement.lang = preferences.language }, [preferences.language])
   const t = (key: Message) => message(preferences.language, key)
@@ -94,11 +111,16 @@ export function App() {
 
   useEffect(() => {
     main.current?.scrollTo(0, 0)
+    const content = main.current?.firstElementChild
+    if (!content || !content.closest('[data-motion=true]') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const entrance = content.animate([{ opacity: .5, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 190, easing: 'ease-out' })
+    return () => entrance.cancel()
   }, [section, gameId, exerciseId, settingsSection, lesson])
 
   return (
-    <PreferencesContext value={{ preferences, update: updatePreferences }}>
-    <div className="shell grid" data-workspace={preferences.workspace} data-board={preferences.board} data-motion={preferences.animations}>
+    <PreferencesContext value={preferenceValue}>
+    <div className="shell grid" data-compact={compact} data-workspace={preferences.workspace} data-board={preferences.board} data-motion={preferences.animations}>
       <button className="skip-content" type="button" onClick={() => main.current?.focus()}>{t('skipContent')}</button>
       <aside className="sidebar flex flex-col" aria-label="Sidebar">
         <a className="brand flex items-center" href="#overview" aria-label="Pawnix overview">
@@ -141,6 +163,11 @@ export function App() {
             </optgroup>)}
           </select>
           <div className="breadcrumbs flex items-center">
+            <button type="button" className="rail-toggle" title={t('railToggle')} aria-label={t('railToggle')}
+              aria-expanded={!compact} onClick={() => {
+                setCompact(!compact)
+                try { localStorage.setItem('pawnix.compactNav', String(!compact)) } catch { /* Session only. */ }
+              }}><PanelLeft size={17} /></button>
             <span>{t('workspace')}</span><ChevronRight size={13} aria-hidden="true" />
             <span className="current-crumb">{t(section.id)}</span>
           </div>
@@ -153,59 +180,61 @@ export function App() {
           <div className={'content section-' + section.id}>
             {section.id !== 'overview' && <div className="page-heading">
               <h1>{t(section.id)}</h1>
-              {section.id !== 'welcome' && <p>{t(section.summary ?? 'settingsSummary')}</p>}
+              {section.id !== 'welcome' && section.id !== 'profile' && <p>{t(section.summary ?? 'settingsSummary')}</p>}
             </div>}
-            {section.id === 'welcome' && <Onboarding state={onboarding} change={updateOnboarding} engineStatus={engine.status}
-              engineError={engine.error} acceptEngine={engine.accept} chessCom={chessCom}
-              finish={() => { updateOnboarding({ complete: true }); window.location.hash = 'overview' }} />}
-            {section.id === 'overview' && <Overview storage={storage} revision={libraryRevision} />}
-            {section.id === 'statistics' && <StatisticsView username={chessComPlayer}
-              contact={chessCom.settings.contact} importRevision={libraryRevision} />}
-            {section.id === 'settings' && <div className="settings-stack">
-              <nav className="settings-sections" aria-label={t('settingsCategories')}>
-                {settingsSections.map((name) =>
-                  <a key={name} href={'#settings/' + name} className="chess-button" aria-current={settingsSection === name ? 'location' : undefined}>
-                    {t(name === 'analysis' ? 'analysisSettings' : name)}
-                  </a>)}
-              </nav>
-              {settingsSection === 'general' && <div className="settings-stack settings-grid">
-                <AppearanceSettings /><OfflineSettings />
-                <GameSyncPanel state={linkedSync} settings />
-                <section className="panel engine-panel"><h2>{t('setup')}</h2>
-                  <div className="engine-actions">
-                    {!onboarding.complete && <a className="chess-button" href="#welcome">{t('resumeSetup')}</a>}
-                    <a className="chess-button" href="#welcome" onClick={() => updateOnboarding({ step: 0, complete: false })}>{t('restartSetup')}</a>
-                  </div>
-                </section>
+            <Suspense fallback={<div role="status" className="panel notation-panel">…</div>}>
+              {section.id === 'welcome' && <Onboarding state={onboarding} change={updateOnboarding} engineStatus={engine.status}
+                engineError={engine.error} acceptEngine={engine.accept} chessCom={chessCom}
+                finish={() => { updateOnboarding({ complete: true }); window.location.hash = 'overview' }} />}
+              {section.id === 'overview' && <Overview storage={storage} revision={libraryRevision} />}
+              {section.id === 'statistics' && <StatisticsView username={chessComPlayer}
+                contact={chessCom.settings.contact} importRevision={libraryRevision} />}
+              {section.id === 'settings' && <div className="settings-stack">
+                <nav className="settings-sections" aria-label={t('settingsCategories')}>
+                  {settingsSections.map((name) =>
+                    <a key={name} href={'#settings/' + name} className="chess-button" aria-current={settingsSection === name ? 'location' : undefined}>
+                      {t(name === 'analysis' ? 'analysisSettings' : name)}
+                    </a>)}
+                </nav>
+                {settingsSection === 'general' && <div className="settings-stack settings-grid">
+                  <AppearanceSettings /><OfflineSettings />
+                  <GameSyncPanel state={linkedSync} settings />
+                  <section className="panel engine-panel"><h2>{t('setup')}</h2>
+                    <div className="engine-actions">
+                      {!onboarding.complete && <a className="chess-button" href="#welcome">{t('resumeSetup')}</a>}
+                      <a className="chess-button" href="#welcome" onClick={() => updateOnboarding({ step: 0, complete: false })}>{t('restartSetup')}</a>
+                    </div>
+                  </section>
+                </div>}
+                {settingsSection === 'analysis' && <AlgorithmSettings />}
+                {settingsSection === 'engines' && <div className="settings-stack settings-grid">
+                  <EngineSettings status={engine.status} error={engine.error} onSave={engine.accept} />
+                  <EngineSettings name="Patricia" status={patricia.status} error={patricia.error} onSave={patricia.accept} />
+                  <EngineSettings name="Lc0" status={lc0.status} error={lc0.error} onSave={lc0.accept} />
+                  <EngineSettings name="Maia" status={maia.status} error={maia.error} onSave={maia.accept} />
+                </div>}
+                {settingsSection === 'storage' && <StoragePanel storage={storage} details />}
+                {settingsSection === 'coach' && <CoachSettings />}
               </div>}
-              {settingsSection === 'analysis' && <AlgorithmSettings />}
-              {settingsSection === 'engines' && <div className="settings-stack settings-grid">
-                <EngineSettings status={engine.status} error={engine.error} onSave={engine.accept} />
-                <EngineSettings name="Patricia" status={patricia.status} error={patricia.error} onSave={patricia.accept} />
-                <EngineSettings name="Lc0" status={lc0.status} error={lc0.error} onSave={lc0.accept} />
-                <EngineSettings name="Maia" status={maia.status} error={maia.error} onSave={maia.accept} />
-              </div>}
-              {settingsSection === 'storage' && <StoragePanel storage={storage} details />}
-              {settingsSection === 'coach' && <CoachSettings />}
-            </div>}
-            {section.id === 'games' && <MyGames chessCom={chessCom} linkedSync={linkedSync} />}
-            {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessComPlayer}
-              stockfishReady={engine.status?.kind === 'ready'} />}
-            {section.id === 'coach' && <CoachWorkspace position={coachPosition} />}
-            <div hidden={section.id !== 'play'}>
-              <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessComPlayer} />
-            </div>
-            {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessComPlayer} ready={engine.status?.kind === 'ready'} />}
-            {section.id === 'lessons' && <LessonsChapter lesson={lesson} />}
-            {section.id === 'training' && (exerciseId
-              ? <SavedExercise key={exerciseId} id={exerciseId} />
-              : <Training chessComPlayer={chessComPlayer} />)}
-            <div hidden={section.id !== 'analysis'}>
-              <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status} stockfishRevision={engine.status?.revision}
-                stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
-                engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine}
-                onCoach={(position) => { setCoachPosition(position); window.location.hash = 'coach' }} />
-            </div>
+              {section.id === 'games' && <MyGames chessCom={chessCom} linkedSync={linkedSync} />}
+              {section.id === 'profile' && <PlayerProfileView defaultPlayer={chessComPlayer}
+                stockfishReady={engine.status?.kind === 'ready'} />}
+              {section.id === 'coach' && <CoachWorkspace position={coachPosition} />}
+              {section.id === 'openings' && <OpeningTrainer defaultPlayer={chessComPlayer} ready={engine.status?.kind === 'ready'} />}
+              {section.id === 'lessons' && <LessonsChapter lesson={lesson} />}
+              {section.id === 'training' && (exerciseId
+                ? <SavedExercise key={exerciseId} id={exerciseId} />
+                : <Training chessComPlayer={chessComPlayer} />)}
+              <BoardPage active={section.id === 'play'}>
+                <PlayOffline active={section.id === 'play'} ready={engine.status?.kind === 'ready'} player={chessComPlayer} />
+              </BoardPage>
+              <BoardPage active={section.id === 'analysis'}>
+                <AnalysisLab active={section.id === 'analysis'} gameId={gameId} gamePly={gamePly} engineStatus={selectedEngine.status} stockfishRevision={engine.status?.revision}
+                  stockfishReady={engine.status?.kind === 'ready'} engineError={selectedEngine.error} playingStyle={playingStyle} onPlayingStyleChange={changePlayingStyle}
+                  engineName={activeEngine} engineChoice={engineChoice} engineChoices={engineChoices} onEngineChoice={chooseEngine}
+                  onCoach={(position) => { setCoachPosition(position); window.location.hash = 'coach' }} />
+              </BoardPage>
+            </Suspense>
             {section.planned && <PlannedSection section={section} />}
           </div>
         </main>

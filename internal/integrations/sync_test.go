@@ -115,3 +115,67 @@ func TestPublicAccountsRateLimitAndRetry(t *testing.T) {
 		t.Fatalf("unlinked library: %+v, %v", games, err)
 	}
 }
+
+func TestHistoryIgnoresCursorAndHandlesInterruptedStream(t *testing.T) {
+	var broken atomic.Bool
+	broken.Store(true)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("since") || r.URL.Query().Has("max") {
+			t.Error("history was capped")
+		}
+		fmt.Fprint(w, lichessLine("old", "standard", "mate", 200, syncPGN))
+		if broken.Load() {
+			fmt.Fprintln(w, "bad")
+			return
+		}
+		fmt.Fprint(w, lichessLine("repeated", "standard", "mate", 210, syncPGN), lichessLine("unsupported", "atomic", "mate", 210, syncPGN))
+	}))
+	defer server.Close()
+	store, err := storage.Open(t.Context(), filepath.Join(t.TempDir(), "full.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	s := New(store, pubapi.New(), nil)
+	s.lichess.base = server.URL
+	first, err := s.ImportHistory(t.Context(), "lichess", "Test", "", nil)
+	if err != nil || first.Error == "" || first.Added != 1 {
+		t.Fatalf("partial %+v %v", first, err)
+	}
+	broken.Store(false)
+	second, err := s.ImportHistory(t.Context(), "lichess", "Test", "", nil)
+	if err != nil || second.Error != "" || second.Added != 1 || second.Known != 1 || second.Skipped != 1 {
+		t.Fatalf("retry %+v %v", second, err)
+	}
+	if accounts, err := s.Accounts(t.Context()); err != nil || len(accounts) != 0 {
+		t.Fatalf("changed links %v %v", accounts, err)
+	}
+}
+
+func TestHistoryCancelKeepsCommittedGames(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, lichessLine("first", "standard", "mate", 200, syncPGN))
+		w.(http.Flusher).Flush()
+		select {
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+			t.Error("request not canceled")
+		}
+	}))
+	defer server.Close()
+	store, err := storage.Open(t.Context(), filepath.Join(t.TempDir(), "cancel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	s := New(store, pubapi.New(), nil)
+	s.lichess.base = server.URL
+	result, err := s.ImportHistory(t.Context(), "lichess", "test", "", func(HistoryResult) { s.CancelHistory() })
+	if err != nil || result.Error == "" || result.Added != 1 {
+		t.Fatalf("canceled %+v %v", result, err)
+	}
+	page, err := store.FilterGames(t.Context(), "", "", 0, storage.GameFilters{Platform: "lichess"})
+	if err != nil || len(page.Games) != 1 {
+		t.Fatalf("missing saved game %+v %v", page, err)
+	}
+}

@@ -9,6 +9,7 @@ import (
 
 	"chessnexus/internal/integrations"
 	"chessnexus/internal/storage"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func (app *App) LinkedChessAccounts() ([]storage.LinkedChessAccount, error) {
@@ -100,4 +101,19 @@ func writeIntegrationResult(w http.ResponseWriter, result any, err error) {
 		result = map[string]string{"error": err.Error()}
 	}
 	_ = json.NewEncoder(w).Encode(result)
+}
+
+func (app *App) ImportGameHistory(platform, username, contact string) (integrations.HistoryResult, error) {
+	if app.storageErr != nil {
+		return integrations.HistoryResult{}, app.storageErr
+	}
+	return app.gameSync.ImportHistory(app.ctx, platform, username, contact, func(result integrations.HistoryResult) {
+		runtime.EventsEmit(app.ctx, "chess:history-progress", result)
+	})
+}
+
+func (app *App) CancelGameHistory() {
+	if app.gameSync != nil {
+		app.gameSync.CancelHistory()
+	}
 }

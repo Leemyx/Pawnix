@@ -1,6 +1,6 @@
 import { MoveFeedbackToast } from './MoveClassification'
-import { useEffect, useRef, useState } from 'react'
-import { Chess, type Color, type Move } from 'chess.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Chess, DEFAULT_POSITION, type Color, type Move } from 'chess.js'
 import { message } from '../localization'
 import type { intelligence } from '../../wailsjs/go/models'
 import { MoveList } from './MoveList'
@@ -25,6 +25,29 @@ function flag(match: OfflineMatch, now: number) {
   return flagOfflineMatch(match, now, material)
 }
 
+function MatchClocks({ match, active, onTimeout }: {
+  match: OfflineMatch; active: boolean; onTimeout: (match: OfflineMatch, stamp: number) => void
+}) {
+  const ongoing = match.study.result === '*'
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!active || !ongoing) return
+    const timer = window.setInterval(() => {
+      const stamp = performance.now()
+      const left = remaining(match, match.turn, stamp)
+      if (left <= 0) onTimeout(match, stamp)
+      else tick(Math.ceil(left / 1000))
+    }, 200)
+    return () => window.clearInterval(timer)
+  }, [active, ongoing, match, onTimeout])
+  const now = performance.now()
+  return <div className="match-clocks">
+    {(['w', 'b'] as const).map((side) => <div key={side} className={ongoing && match.turn === side ? 'active-clock' : ''}>
+      <span>{side === 'w' ? 'White' : 'Black'}</span><strong>{clockText(remaining(match, side, now))}</strong>
+    </div>)}
+  </div>
+}
+
 export function PlayOffline({ active, ready, player }: { active: boolean; ready: boolean; player: string }) {
   const { preferences } = usePreferences()
   const [color, setColor] = useState<Color>('w')
@@ -39,7 +62,6 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   })
   const [match, setMatch] = useState<OfflineMatch>()
   const [cursor, setCursor] = useState<number>()
-  const [now, setNow] = useState(() => performance.now())
   const [saved, setSaved] = useState<{ match: string; game: number }>()
   const [saveError, setSaveError] = useState('')
   const [saveRetry, setSaveRetry] = useState(0)
@@ -109,7 +131,6 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     setQueued(undefined)
     setPremoveMessage('')
     const stamp = performance.now()
-    setNow(stamp)
     const date = new Date()
     const pgnDate = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('.')
     const baseMs = minutes * 60_000
@@ -124,7 +145,6 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
 
   useEffect(() => {
     const stamp = performance.now()
-    setNow(stamp)
     setMatch((current) => {
       if (!current || current.study.result !== '*') return current
       if (active && current.startedAt === null) return { ...current, startedAt: stamp }
@@ -141,15 +161,9 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     if (!preferences.premove || !ongoing) setQueued(undefined)
   }, [preferences.premove, ongoing])
 
-  useEffect(() => {
-    if (!active || !ongoing || !match?.baseMs) return
-    const timer = window.setInterval(() => {
-      const stamp = performance.now()
-      setNow(stamp)
-      setMatch((current) => current ? flag(current, stamp) : current)
-    }, 200)
-    return () => window.clearInterval(timer)
-  }, [active, ongoing, match?.baseMs])
+  const onTimeout = useCallback((game: OfflineMatch, stamp: number) => {
+    setMatch(current => current === game ? flag(current, stamp) : current)
+  }, [])
 
   function request(hint: boolean) {
     if (!match) return
@@ -166,7 +180,6 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
 
   function move(played: Move, premove?: Move) {
     const stamp = performance.now()
-    setNow(stamp)
     setMatch((current) => {
       if (!current || current.id !== match?.id || current.study.moves.length !== ply) return current
       const timed = flag(current, stamp)
@@ -212,7 +225,6 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
 
   function endMatch(result: '1-0' | '0-1' | '1/2-1/2', reason: string) {
     const stamp = performance.now()
-    setNow(stamp)
     setMatch((current) => {
       if (current?.id !== match?.id || current?.study.result !== '*') return current
       const timed = flag(current, stamp)
@@ -220,7 +232,10 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     })
   }
 
-  const status = match ? positionStatus(match.study, ply) : undefined
+  const study = match?.study
+  const status = useMemo(() => study ? positionStatus(study, ply) : undefined, [study, ply])
+  const shownStatus = useMemo(() => study && shown !== ply ? positionStatus(study, shown) : status,
+    [study, shown, ply, status])
   const hint = !botTurn && hintRequested && validReply?.hint ? validReply.move : undefined
   const displayFen = match ? positionAt(match.study, shown) : ''
   const awaitingSave = match && !ongoing && ply > 0 && !currentGame && !saveError
@@ -236,25 +251,28 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
   const boardHint = playable ? hint : reviewedHint
 
   return <div className="settings-stack play-layout">
+    {!match && <section className="panel engine-panel offline-board match-preview" aria-label={message(preferences.language, 'boardThemePreview')}>
+      <MoveBoard fen={DEFAULT_POSITION} orientation={color} enabled={false} onMove={() => {}} />
+    </section>}
     <section className="panel engine-panel match-settings">
-      <h2>Match settings</h2>
+      <h2>{message(preferences.language, 'matchMatchSettings')}</h2>
       <div className="engine-form">
         <div className="engine-fields">
-          <label>Play as<select value={color} onChange={(event) => setColor(event.target.value as Color)}><option value="w">White</option><option value="b">Black</option></select></label>
-          <label>Difficulty<select value={level} disabled={adaptive} onChange={(event) => setLevel(Number(event.target.value))}>
+          <label>{message(preferences.language, 'matchPlayAs')}<select value={color} onChange={(event) => setColor(event.target.value as Color)}><option value="w">{message(preferences.language, 'openingWhite')}</option><option value="b">{message(preferences.language, 'openingBlack')}</option></select></label>
+          <label>{message(preferences.language, 'matchDifficulty')}<select value={level} disabled={adaptive} onChange={(event) => setLevel(Number(event.target.value))}>
             {[1, 2, 3, 4, 5].map((value) => <option key={value}>{value}</option>)}
           </select></label>
-          <label>Time per side<select value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
-            <option value={0}>Untimed</option>{[1, 3, 5, 10, 15, 30].map((value) => <option key={value} value={value}>{value} min</option>)}
+          <label>{message(preferences.language, 'matchTimePer')}<select value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
+            <option value={0}>{message(preferences.language, 'matchUntimed')}</option>{[1, 3, 5, 10, 15, 30].map((value) => <option key={value} value={value}>{value} min</option>)}
           </select></label>
-          <label>Increment<select disabled={!minutes} value={increment} onChange={(event) => setIncrement(Number(event.target.value))}>
+          <label>{message(preferences.language, 'matchIncrement')}<select disabled={!minutes} value={increment} onChange={(event) => setIncrement(Number(event.target.value))}>
             {[0, 2, 3, 5, 10].map((value) => <option key={value} value={value}>{value} sec</option>)}
           </select></label>
         </div>
-        <label><input type="checkbox" checked={adaptive} onChange={(event) => setAdaptive(event.target.checked)} /> Adaptive opponent{adaptive ? ' · Next difficulty ' + adaptiveTier : ''}</label>
-        <label><input type="checkbox" checked={training} onChange={(event) => setTraining(event.target.checked)} /> Training mode with hints on your turn</label>
+        <label><input type="checkbox" checked={adaptive} onChange={(event) => setAdaptive(event.target.checked)} /> {message(preferences.language, 'matchAdaptiveOpponent')}{adaptive ? ' · Next difficulty ' + adaptiveTier : ''}</label>
+        <label><input type="checkbox" checked={training} onChange={(event) => setTraining(event.target.checked)} /> {message(preferences.language, 'matchTrainingMode')}</label>
         <div className="engine-actions">
-          <button className="chess-button primary" disabled={!ready || Boolean(awaitingSave)} onClick={() => ongoing ? setConfirmReset(true) : start()}>New game</button>
+          <button className="chess-button primary" disabled={!ready || Boolean(awaitingSave)} onClick={() => ongoing ? setConfirmReset(true) : start()}>{message(preferences.language, 'matchNewGame')}</button>
           {confirmReset && ongoing && <>
             <button className="chess-button" onClick={() => start()}>Discard current game and restart</button>
             <button className="chess-button" onClick={() => setConfirmReset(false)}>Keep playing</button>
@@ -265,11 +283,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
     </section>
     {match && <section className="panel engine-panel training-board-wrap offline-board">
       <h2>{match.reason ?? (botTurn ? 'Stockfish to move' : 'Your turn')}</h2>
-      {match.baseMs > 0 && <div className="match-clocks">
-        {(['w', 'b'] as const).map((side) => <div key={side} className={ongoing && match.turn === side ? 'active-clock' : ''}>
-          <span>{side === 'w' ? 'White' : 'Black'}</span><strong>{clockText(remaining(match, side, now))}</strong>
-        </div>)}
-      </div>}
+      {match.baseMs > 0 && <MatchClocks match={match} active={active} onTimeout={onTimeout} />}
       <MoveBoard key={match.id + '|' + shown} fen={displayFen} orientation={match.color}
         enabled={Boolean(playable)} lastMove={shownMove} classificationReview={shownReview} provisionalGrade={!reviewedMove}
         classification={preferences.moveClassifications && preferences.boardClassifications ? classification : undefined}
@@ -293,7 +307,7 @@ export function PlayOffline({ active, ready, player }: { active: boolean; ready:
           <label>Position <select value={shown} onChange={(event) => setCursor(Number(event.target.value))}>
             <option value={0}>Start</option>{match.study.moves.map((played, index) => <option value={index + 1} key={index}>{index + 1}. {played.san}</option>)}
           </select></label>
-          <button className="chess-button" disabled={!ready || Boolean(awaitingSave) || Boolean(positionStatus(match.study, shown).result)}
+          <button className="chess-button" disabled={!ready || Boolean(awaitingSave) || Boolean(shownStatus?.result)}
             onClick={() => start({ ...match.study, moves: match.study.moves.slice(0, shown) })}>Play from this position</button>
           {currentGame && <a className="chess-button" href={'#analysis/' + currentGame + '/' + shown}>Open in Analysis Lab</a>}
           {saveError && <button className="chess-button" onClick={() => setSaveRetry((n) => n + 1)}>Retry save</button>}

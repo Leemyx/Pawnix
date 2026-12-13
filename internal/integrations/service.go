@@ -25,6 +25,7 @@ const (
 )
 
 type SyncResult struct {
+	Cooldown      bool   `json:"cooldown,omitempty"`
 	Platform      string `json:"platform"`
 	ImportedCount int    `json:"importedCount"`
 	LastSyncedAt  int64  `json:"lastSyncedAt"`
@@ -32,11 +33,13 @@ type SyncResult struct {
 }
 
 type Service struct {
-	store    *storage.Store
-	chesscom *pubapi.Client
-	lichess  *lichessClient
-	locks    map[string]*sync.Mutex
-	changed  func(SyncResult)
+	historyMu     sync.Mutex
+	historyCancel context.CancelFunc
+	store         *storage.Store
+	chesscom      *pubapi.Client
+	lichess       *lichessClient
+	locks         map[string]*sync.Mutex
+	changed       func(SyncResult)
 }
 
 func New(store *storage.Store, chesscom *pubapi.Client, changed func(SyncResult)) *Service {
@@ -136,6 +139,7 @@ func (s *Service) syncAccount(ctx context.Context, a storage.LinkedChessAccount,
 	result = SyncResult{Platform: a.Platform, LastSyncedAt: a.LastSyncedAt}
 	now := time.Now()
 	if a.LastSyncedAt > 0 && now.Sub(time.UnixMilli(a.LastSyncedAt)) < interval {
+		result.Cooldown = true
 		return result
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)

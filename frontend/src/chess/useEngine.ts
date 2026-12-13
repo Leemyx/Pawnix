@@ -20,18 +20,33 @@ export function useEngineStatus(watch: boolean, readStatus = EngineStatus) {
   useEffect(() => {
     if (!watch) return
     let active = true
+    let pending = false
     let timer: ReturnType<typeof setTimeout>
     async function poll() {
+      if (document.hidden || !active || pending) return
+      pending = true
+      let interval = 2500
       try {
         const next = await readStatus()
+        if (next.kind === 'checking') interval = 600
         if (active) accept(next)
       } catch (error) {
         if (active) setError(errorMessage(error))
       }
-      if (active) timer = setTimeout(poll, 600)
+      pending = false
+      if (active && !document.hidden) timer = setTimeout(poll, interval)
     }
+    const visibility = () => {
+      clearTimeout(timer)
+      if (!document.hidden) void poll()
+    }
+    document.addEventListener('visibilitychange', visibility)
     void poll()
-    return () => { active = false; clearTimeout(timer) }
+    return () => {
+      active = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visibility)
+    }
   }, [accept, readStatus, watch])
 
   return { status, error, accept }
